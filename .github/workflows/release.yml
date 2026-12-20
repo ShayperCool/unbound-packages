@@ -1,0 +1,59 @@
+name: Package release
+
+on:
+  push:
+    tags: ['com.unbound.*@*']
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published package tag to re-index
+        type: string
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  draft:
+    if: github.event_name == 'push'
+    environment: release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python3 -m pip install -r requirements.txt
+      - run: python3 -B -m unittest discover -s tools
+      - name: Build one reviewed package
+        run: python3 -B tools/release.py receipt --tag "$GITHUB_REF_NAME"
+      - name: Create a draft for manual verification
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* --draft --verify-tag \
+            --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes --latest=false
+
+  promote:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'release' && !github.event.release.prerelease)
+    runs-on: ubuntu-latest
+    environment: release
+    concurrency:
+      group: package-index
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python3 -m pip install -r requirements.txt
+      - name: Verify the receipt and published archive before updating the index
+        env:
+          TAG: ${{ inputs.tag || github.event.release.tag_name }}
+        run: python3 -B tools/release.py promote --tag "$TAG"

@@ -1,0 +1,2 @@
+semantic-version==2.10.0
+packaging==25.0

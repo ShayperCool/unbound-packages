@@ -1,0 +1,112 @@
+"""Metadata-only fixtures, simulated public archive responses."""
+
+import json
+import os
+from pathlib import Path
+import tarfile
+import tempfile
+import unittest
+from unittest.mock import patch
+
+import release
+import release_index as registry
+
+
+class ReleaseTests(unittest.TestCase):
+    tag = 'com.unbound.example@1.0.0'
+
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        root = Path(temp.name)
+        source = patch.object(release, 'ROOT', root)
+        source.start()
+        self.addCleanup(source.stop)
+        self.dist = root / 'dist'
+        self.source = root / 'packages/com.unbound.example'
+        self.source.mkdir(parents=True)
+        (self.source / 'LICENSE.md').write_text('test license')
+        self.manifest = self.source / 'package.json'
+        self.manifest.write_text(json.dumps(dict(name='com.unbound.example', version='1.0.0',
+            license='MIT', dependencies={'com.unity.modules.audio': '1.0.0'})))
+        self.compat = self.source / 'unbound-compat.json'
+        self.compat.write_text(json.dumps(dict(schemaVersion=1, replaces='com.unity.example',
+            compatVersion='1.2.3', supportedVersions='>=1.0.0 <2.0.0')))
+
+    def test_reproducible_hub_layout(self):
+        first = release.pack(self.tag, self.dist)
+        os.utime(self.manifest, (1000, 1000))
+        self.manifest.chmod(0o755)
+        self.assertEqual(first, release.pack(self.tag, self.dist))
+        archive = self.dist / 'com.unbound.example-1.0.0.tar.gz'
+        with tarfile.open(archive) as package:
+            self.assertEqual(package.getnames(), ['package/LICENSE.md', 'package/package.json', 'package/unbound-compat.json'])
+        [entry] = first['packages']
+        self.assertEqual(entry['engine'], '>=6.0.7')
+        self.assertEqual(entry['url'], f'{release.BASE}/{self.tag}/{archive.name}')
+        self.assertEqual(entry['dependencies'], {'com.unity.modules.audio': '1.0.0'})
+        self.assertEqual(archive.stat().st_size, entry['size'])
+        self.assertEqual((self.dist / f'{archive.name}.sha256').read_text().split(),
+                         [entry['sha256'], archive.name])
+
+    def test_invalid_metadata_and_links(self):
+        for tag in ['com.unity.example@1.0.0', 'com.unbound.invalid/../../x@1.0.0',
+                    'com.unbound.example@latest', 'com.unbound.example@1.1.0']:
+            with self.assertRaises(ValueError):
+                release.pack(tag, self.dist)
+        data = json.loads(self.compat.read_text())
+        for change in [dict(replaces='com.unity.modules.audio'), dict(supportedVersions='2.x'),
+                       dict(engine='invalid')]:
+            self.compat.write_text(json.dumps(dict(data, **change)))
+            with self.assertRaises(ValueError):
+                release.pack(self.tag, self.dist)
+        self.compat.write_text(json.dumps(data))
+        (self.source / 'linked').symlink_to(self.manifest)
+        with self.assertRaisesRegex(ValueError, 'Unsafe'):
+            release.pack(self.tag, self.dist)
+
+    def test_resolve_by_manifest_skip_internal_folders_and_reject_ambiguity(self):
+        named = self.source.with_name('com.unbound.example@2.0')
+        self.source.rename(named)
+        first = release.pack(self.tag, self.dist)
+        for name in ('Tests', 'Tests~', 'ThirdParty', 'QA', 'private'):
+            (named / name).mkdir()
+            (named / name / 'private.json').write_text('{}')
+            (named / f'{name}.meta').touch()
+        self.assertEqual(first, release.pack(self.tag, self.dist))
+        self.source.mkdir()
+        self.manifest.write_bytes((named / 'package.json').read_bytes())
+        with self.assertRaisesRegex(ValueError, 'found 2'):
+            release.pack(self.tag, self.dist)
+
+    def test_license_requirements(self):
+        data = json.loads(self.manifest.read_text())
+        for license_id in ['', 'proprietary text', 'mit']:
+            self.manifest.write_text(json.dumps(dict(data, license=license_id)))
+            with self.assertRaisesRegex(ValueError, 'SPDX'):
+                release.pack(self.tag, self.dist)
+        self.manifest.write_text(json.dumps(dict(data, license='Apache-2.0')))
+        self.assertEqual(release.pack(self.tag, self.dist)['packages'][0]['license'], 'Apache-2.0')
+        (self.source / 'LICENSE.md').unlink()
+        with self.assertRaisesRegex(ValueError, 'LICENSE'):
+            release.pack(self.tag, self.dist)
+
+    def test_verify_keep_versions_and_refuse_overwrite(self):
+        doc = registry.decode(registry.encode(release.pack(self.tag, self.dist)))
+        previous = dict(schema=1, packages=[dict(doc['packages'][0], version='0.9.0', sha256='0'*64)])
+        file = self.dist / 'com.unbound.example-1.0.0.tar.gz'
+        with patch.object(registry, 'fetch', return_value=registry.fetch(file.as_uri())):
+            merged = release.promote(previous, doc, self.tag)
+            release.promote(merged, doc, self.tag)
+            self.assertEqual([r['version'] for r in merged['packages']], ['0.9.0', '1.0.0'])
+            altered = json.loads(json.dumps(doc))
+            altered['packages'][0]['engine'] = '>=9.0.0'
+            with self.assertRaisesRegex(ValueError, 'Cannot replace'):
+                release.promote(merged, altered, self.tag)
+        with patch.object(registry, 'fetch', return_value={}):
+            with self.assertRaisesRegex(ValueError, 'published archive'):
+                release.promote(merged, doc, self.tag)
+
+
+if __name__ == '__main__':
+    unittest.main()
