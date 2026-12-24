@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "replaces": "com.unity.profiling.core",
+  "compatVersion": "1.0.3",
+  "supportedVersions": ">=1.0.0 <2.0.0",
+  "virtualPathAlias": true,
+  "asmdefGuidMap": {
+    "b46779583a009f04ba9f5f31d0e7e6ac": "Runtime/Unity.Profiling.Core.asmdef"
+  },
+  "guidMap": {
+    "d58c38c3c63b0d245b4929c913c48643": "Runtime/ProfilerCounter.cs",
+    "3fc8749a5a33bb94aaca8a1ece0d20eb": "Runtime/ProfilerCounterValue.cs",
+    "a42a172397f9187499b8ec7a93c56e85": "Runtime/ProfilerMarker1Param.cs",
+    "44423c297b53ceb48b955e8f2335a449": "Runtime/ProfilerMarker2Params.cs",
+    "e4bb7558d4e98ad4c938246fe549cdb7": "Runtime/ProfilerMarker3Params.cs",
+    "6b64b28462013f640ac8d0ab82fe61f7": "Runtime/ProfilerMarkerExtensions.cs",
+    "ec67f3c00433a81428ae8331f3a1c0fe": "Runtime/ProfilerUtility.cs"
+  }
+}

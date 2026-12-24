@@ -1,0 +1,24 @@
+{
+    "name": "Unity.2D.SpriteShape.Runtime",
+    "rootNamespace": "UnityEngine.U2D",
+    "references": [
+        "Unity.2D.Common.Runtime",
+        "Unity.Mathematics",
+        "Unity.Burst"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": true,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [
+        {
+            "name": "com.unity.burst",
+            "expression": "0.0.1",
+            "define": "ENABLE_SPRITESHAPE_BURST"
+        }
+    ],
+    "noEngineReferences": false
+}

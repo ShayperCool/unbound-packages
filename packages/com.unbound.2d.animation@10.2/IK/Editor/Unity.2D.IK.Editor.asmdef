@@ -1,0 +1,24 @@
+{
+    "name": "Unity.2D.IK.Editor",
+    "rootNamespace": "UnityEditor.U2D.IK",
+    "references": [
+        "Unity.2D.Common.Runtime",
+        "Unity.2D.Common.Editor",
+        "Unity.InternalAPIEngineBridge.001",
+        "Unity.InternalAPIEditorBridge.001",
+        "Unity.2D.IK.Runtime",
+        "Unity.2D.Animation.Runtime",
+        "Unity.2D.Animation.Editor"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

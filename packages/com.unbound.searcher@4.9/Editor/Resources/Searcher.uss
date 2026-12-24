@@ -1,0 +1,229 @@
+/* Copyright (c) 2026 Unbound Contributors
+ * SPDX-License-Identifier: MIT
+ */
+
+#windowMainVisualContainer {
+    flex-grow: 1;
+    flex-direction: column;
+    background-color: #262626;
+    border-width: 1px;
+    border-color: #1A1A1A;
+    -unity-font: resource("FlatSkin/Font/Roboto-Regular");
+    color: #D2D2D2;
+}
+
+#splitter {
+    flex-grow: 1;
+    flex-direction: row;
+}
+
+#windowResizer {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 12px;
+    height: 12px;
+    align-items: flex-end;
+    justify-content: flex-end;
+}
+
+#windowResizerIcon {
+    width: 8px;
+    height: 8px;
+    border-right-width: 2px;
+    border-bottom-width: 2px;
+    border-color: #6B6B6B;
+    margin-right: 2px;
+    margin-bottom: 2px;
+}
+
+#searcherVisualContainer {
+    flex-grow: 1;
+    flex-direction: column;
+    min-width: 200px;
+}
+
+#windowTitleContainer {
+    flex-shrink: 0;
+    background-color: #333333;
+    border-bottom-width: 1px;
+    border-color: #1F1F1F;
+    padding-left: 8px;
+    padding-right: 8px;
+    padding-top: 4px;
+    padding-bottom: 4px;
+}
+
+#windowTitleLabel {
+    -unity-font-style: bold;
+    font-size: 13px;
+    color: #E4E4E4;
+    -unity-text-align: middle-left;
+}
+
+#windowSearchBoxVisualContainer {
+    flex-shrink: 0;
+    flex-direction: row;
+    align-items: center;
+    background-color: #1F1F1F;
+    border-bottom-width: 1px;
+    border-color: #141414;
+    padding-left: 6px;
+    padding-right: 6px;
+    height: 28px;
+}
+
+#searchIcon {
+    width: 24px;
+    height: 14px;
+    flex-shrink: 0;
+    margin-right: 4px;
+    background-image: resource("FlatSkin/SearchSmallDownOff");
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+#searchIcon.Active {
+    background-image: resource("FlatSkin/SearchSmallDownOn");
+}
+
+#autoCompleteLabel {
+    position: absolute;
+    left: 36px;
+    right: 6px;
+    color: rgba(210, 210, 210, 0.35);
+    font-size: 12px;
+    -unity-text-align: middle-left;
+}
+
+#searchBox {
+    flex-grow: 1;
+    margin-left: 0;
+    margin-right: 0;
+    margin-top: 0;
+    margin-bottom: 0;
+}
+
+#searchBox > .unity-text-field__input {
+    background-color: transparent;
+    border-width: 0;
+    color: #E8E8E8;
+    font-size: 12px;
+}
+
+#windowSelectionVisualContainer {
+    flex-grow: 1;
+    flex-direction: column;
+}
+
+.unity-list-view.focusableScrollView {
+    flex-grow: 1;
+}
+
+#itemMainVisualContainer {
+    flex-direction: row;
+    align-items: center;
+    height: 25px;
+    padding-left: 4px;
+    padding-right: 6px;
+}
+
+#itemIndent {
+    flex-shrink: 0;
+    height: 100%;
+}
+
+#itemChildExpander {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    margin-right: 2px;
+}
+
+#expanderIcon {
+    width: 0;
+    height: 0;
+}
+
+#expanderIcon.Collapsed {
+    width: 6px;
+    height: 6px;
+    border-right-width: 2px;
+    border-bottom-width: 2px;
+    border-color: #B8B8B8;
+    rotate: -45deg;
+}
+
+#expanderIcon.Expanded {
+    width: 6px;
+    height: 6px;
+    border-right-width: 2px;
+    border-bottom-width: 2px;
+    border-color: #E4E4E4;
+    rotate: 45deg;
+}
+
+#itemToggle {
+    display: none;
+    flex-shrink: 0;
+    margin-right: 4px;
+}
+
+.searcher__multiselect #itemToggle {
+    display: flex;
+}
+
+.searcherMultiSelectConfirmButton {
+    display: none;
+    flex-shrink: 0;
+    height: 24px;
+    margin: 4px;
+}
+
+.searcher__multiselect .searcherMultiSelectConfirmButton {
+    display: flex;
+}
+
+#itemIconVisualElement {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    margin-right: 4px;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+#labelsContainer {
+    flex-direction: row;
+    align-items: center;
+    flex-grow: 1;
+    overflow: hidden;
+}
+
+#labelsContainer > .unity-label {
+    margin: 0;
+    padding: 0;
+    font-size: 12px;
+    color: #D6D6D6;
+    -unity-text-align: middle-left;
+}
+
+#labelsContainer > .unity-label.Highlighted {
+    color: #FFFFFF;
+    -unity-font-style: bold;
+    background-color: rgba(74, 144, 226, 0.35);
+    border-radius: 2px;
+}
+
+#windowDetailsVisualContainer {
+    flex-grow: 1;
+    flex-direction: column;
+    background-color: #2B2B2B;
+    border-left-width: 1px;
+    border-color: #1A1A1A;
+    padding: 8px;
+}
+
+#windowDetailsVisualContainer.hidden {
+    display: none;
+}

@@ -1,0 +1,8 @@
+.terrain-brush-popup {
+    padding: 4px 6px;
+    min-width: 180px;
+}
+.terrain-brush-popup__header {
+    -unity-font-style: bold;
+    margin-bottom: 4px;
+}

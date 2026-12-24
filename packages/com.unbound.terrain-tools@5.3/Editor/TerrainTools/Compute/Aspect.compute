@@ -1,0 +1,35 @@
+#pragma kernel AspectRemap
+
+Texture2D<float> In_BaseMaskTex;
+Texture2D<float> In_HeightTex;
+Texture2D<float> RemapTex;
+RWTexture2D<float> OutputTex;
+
+float4 AspectValues; // xy: direction, z: epsilon
+float EffectStrength;
+int RemapTexRes;
+
+[numthreads(8, 8, 1)]
+void AspectRemap(uint3 id : SV_DispatchThreadID)
+{
+    uint w, h, hw, hh;
+    OutputTex.GetDimensions(w, h);
+    if (id.x >= w || id.y >= h) return;
+
+    In_HeightTex.GetDimensions(hw, hh);
+    float2 uv = (float2(id.xy) + 0.5) / float2(max(w, 1u), max(h, 1u));
+    int2 p = clamp(int2(uv * float2(hw, hh)), int2(0, 0), int2((int)hw - 1, (int)hh - 1));
+    int2 maxP = int2((int)hw - 1, (int)hh - 1);
+    int eps = max((int)round(AspectValues.z), 1);
+
+    float gx = In_HeightTex[clamp(p + int2(eps, 0), int2(0, 0), maxP)] - In_HeightTex[clamp(p + int2(-eps, 0), int2(0, 0), maxP)];
+    float gz = In_HeightTex[clamp(p + int2(0, eps), int2(0, 0), maxP)] - In_HeightTex[clamp(p + int2(0, -eps), int2(0, 0), maxP)];
+    float2 g = float2(gx, gz);
+    float len = length(g);
+    float align = len > 1e-6 ? (dot(g / len, normalize(AspectValues.xy + float2(1e-6, 0.0))) * 0.5 + 0.5) : 0.5;
+
+    int rIdx = clamp((int)(saturate(align) * (float)max(RemapTexRes - 1, 1)), 0, max(RemapTexRes - 1, 0));
+    float remapped = RemapTex[int2(rIdx, 0)];
+    float baseMask = In_BaseMaskTex[id.xy];
+    OutputTex[id.xy] = lerp(baseMask, baseMask * remapped, saturate(EffectStrength));
+}

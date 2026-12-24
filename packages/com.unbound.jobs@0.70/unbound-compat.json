@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "replaces": "com.unity.jobs",
+  "compatVersion": "0.70.0-preview.7",
+  "supportedVersions": ">=0.0.1 <1.0.0",
+  "replacesVersionRange": ">=0.0.1 <1.0.0",
+  "virtualPathAlias": true,
+  "asmdefGuidMap": {
+    "8a2eafa29b15f444eb6d74f94a930e1d": "Unity.Jobs/Unity.Jobs.asmdef",
+    "2bb176a0c096af749bb43b1e2fb1ea1c": "Unity.Jobs.CodeGen/Unity.Jobs.CodeGen.asmdef",
+    "afeff65e837084b99a097325b19df8f4": "Unity.Jobs.Tests/Unity.Jobs.Tests.asmdef"
+  },
+  "guidMap": {
+    "e1ad49baa13c3de469054c981650f4b7": "Unity.Jobs/Empty.cs",
+    "6c5ebbfb2cf4e834e8fd841b0c322a6d": "Unity.Jobs.CodeGen/Empty.cs",
+    "4cb02f423f2a849bbb450557aa021cf0": "Unity.Jobs.Tests/VettingTest.cs"
+  }
+}

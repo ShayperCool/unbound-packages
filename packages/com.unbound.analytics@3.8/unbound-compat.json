@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "replaces": "com.unity.analytics",
+  "compatVersion": "3.8.0",
+  "supportedVersions": ">=3.0.0 <4.0.0",
+  "virtualPathAlias": true,
+  "asmdefGuidMap": {
+    "0fda7ebe61ab2164383d10e32efb9c6e": "DataPrivacy/Unity.Analytics.DataPrivacy.asmdef",
+    "9811a7ba202944de58374f6369b5bceb": "Editor/Analytics.asmdef"
+  },
+  "guidMap": {
+    "250da6dd970222440987b2219ada094d": "Editor/AnalyticsEditorCallbacks.cs",
+    "599a5fd92bab81a4ab02e52d0b1b1c60": "DataPrivacy/DataPrivacyIcon.png",
+    "5e7c9ab97e5884e4eaa5967e9024f39d": "Editor/AnalyticsEventTracker icon.png",
+    "71b11355001648444b41d17fd36c150d": "DataPrivacy/DataPrivacyButton.prefab",
+    "a5ebb11c6fc3a2f498bd89593f7744aa": "DataPrivacy/DataPrivacyButton.cs",
+    "bff25ea4cf0d3d841b6787b9f649f21b": "DataPrivacy/DataPrivacy.cs"
+  }
+}

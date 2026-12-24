@@ -1,0 +1,4 @@
+/* Clean-room Unbound Shader Graph stylesheet: HlslFunctionView */
+.HlslFunctionView {
+    flex-direction: column;
+}

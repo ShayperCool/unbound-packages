@@ -1,0 +1,66 @@
+#pragma kernel KAutoExposureAvgLuminance_fixed
+#pragma kernel KAutoExposureAvgLuminance_progressive
+
+StructuredBuffer<uint> _HistogramBuffer;
+Texture2D<float> _Source;
+RWTexture2D<float> _Destination;
+float4 _Params1; // x: lowPercent, y: highPercent, z: minBrightness, w: maxBrightness
+float4 _Params2; // x: speedDown, y: speedUp, z: exposureCompensation, w: deltaTime
+float4 _ScaleOffsetRes;
+
+float ComputeAverageLuminance()
+{
+    uint totalCount = 0;
+    for (uint i = 0; i < 128; i++)
+        totalCount += _HistogramBuffer[i];
+
+    if (totalCount == 0)
+        return clamp(0.18, _Params1.z, _Params1.w);
+
+    float lowThreshold = float(totalCount) * _Params1.x;
+    float highThreshold = float(totalCount) * _Params1.y;
+    float accum = 0.0;
+    float weightedLogSum = 0.0;
+    float weightTotal = 0.0;
+
+    // Bin 0 holds near-black pixels; include in percentile accumulation, average geometric luminance over bins 1..127
+    accum += float(_HistogramBuffer[0]);
+
+    for (uint b = 1; b < 128; b++)
+    {
+        float count = float(_HistogramBuffer[b]);
+        float prev = accum;
+        accum += count;
+        float lo = max(prev, lowThreshold);
+        float hi = min(accum, highThreshold);
+        if (hi > lo)
+        {
+            float w = hi - lo;
+            float binNorm = (float(b) - 1.0) / 126.0;
+            float log2Lum = (binNorm - _ScaleOffsetRes.y) / max(_ScaleOffsetRes.x, 1e-5);
+            weightedLogSum += log2Lum * w;
+            weightTotal += w;
+        }
+    }
+
+    float avgLum = weightTotal > 0.0 ? exp2(weightedLogSum / weightTotal) : _Params1.z;
+    return clamp(avgLum, _Params1.z, _Params1.w);
+}
+
+[numthreads(1, 1, 1)]
+void KAutoExposureAvgLuminance_fixed(uint3 id : SV_DispatchThreadID)
+{
+    float avgLum = ComputeAverageLuminance();
+    _Destination[uint2(0, 0)] = _Params2.z / max(avgLum, 1e-4);
+}
+
+[numthreads(1, 1, 1)]
+void KAutoExposureAvgLuminance_progressive(uint3 id : SV_DispatchThreadID)
+{
+    float avgLum = ComputeAverageLuminance();
+    float target = _Params2.z / max(avgLum, 1e-4);
+    float prev = max(_Source[uint2(0, 0)], 1e-4);
+    float speed = target > prev ? _Params2.y : _Params2.x;
+    float adapted = prev + (target - prev) * (1.0 - exp(-_Params2.w * speed));
+    _Destination[uint2(0, 0)] = adapted;
+}

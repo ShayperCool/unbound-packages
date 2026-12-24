@@ -1,0 +1,4 @@
+.analytics-debug-root {
+    background-color: #dcdcdc;
+    color: #1f1f1f;
+}

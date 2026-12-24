@@ -1,0 +1,13 @@
+{
+  "name": "com.unbound.transport",
+  "version": "2.7.5",
+  "displayName": "Unbound Transport",
+  "description": "Clean-room MIT-licensed replacement for com.unity.transport (2.7), providing low-level UDP, IPC, and WebSocket networking with composable reliability, fragmentation, sequencing, and simulator pipeline stages.",
+  "unity": "6000.0",
+  "license": "MIT",
+  "dependencies": {
+    "com.unbound.burst": "1.8.24",
+    "com.unbound.collections": "2.6.7",
+    "com.unbound.mathematics": "1.3.2"
+  }
+}

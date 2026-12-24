@@ -1,0 +1,26 @@
+#pragma kernel MultiScaleVODownsample2
+
+Texture2D<float> _SourceDepth;
+RWTexture2D<float> _Result;
+float4 _DstSize; // x: dstW, y: dstH, z: srcW, w: srcH
+
+[numthreads(8, 8, 1)]
+void MultiScaleVODownsample2(uint3 id : SV_DispatchThreadID)
+{
+    uint dstW = (uint)_DstSize.x;
+    uint dstH = (uint)_DstSize.y;
+    if (id.x >= dstW || id.y >= dstH)
+        return;
+
+    int maxX = max(int(_DstSize.z) - 1, 0);
+    int maxY = max(int(_DstSize.w) - 1, 0);
+    int2 p = int2(id.xy * 2);
+
+    float d0 = _SourceDepth.Load(int3(min(p + int2(0, 0), int2(maxX, maxY)), 0));
+    float d1 = _SourceDepth.Load(int3(min(p + int2(1, 0), int2(maxX, maxY)), 0));
+    float d2 = _SourceDepth.Load(int3(min(p + int2(0, 1), int2(maxX, maxY)), 0));
+    float d3 = _SourceDepth.Load(int3(min(p + int2(1, 1), int2(maxX, maxY)), 0));
+
+    // Point-subsample exact surface depth to preserve planar surfaces and crisp silhouettes
+    _Result[id.xy] = d0;
+}

@@ -1,0 +1,21 @@
+{
+  "name": "com.unbound.splines",
+  "version": "2.9.2",
+  "displayName": "Unbound Splines",
+  "description": "Clean-room MIT-licensed Unbound replacement for com.unity.splines (2.9, compatible with 2.0-2.9), providing 3D cubic Bezier splines, NativeSpline, SplineData, procedural extrusion, runtime animation/instantiation, Burst-compatible jobs, GPU compute buffer support, and Editor tools.",
+  "unity": "6000.0",
+  "license": "MIT",
+  "keywords": [
+    "splines",
+    "bezier",
+    "curves",
+    "paths",
+    "unbound"
+  ],
+  "dependencies": {
+    "com.unbound.mathematics": "1.3.2",
+    "com.unbound.collections": "2.6.7",
+    "com.unbound.burst": "1.8.30",
+    "com.unity.modules.imgui": "1.0.0"
+  }
+}

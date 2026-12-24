@@ -1,0 +1,8 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements">
+    <ui:VisualElement name="SpriteFrameInspectorRoot">
+        <ui:TextField name="NameField" label="Name" />
+        <uie:RectField name="PositionField" label="Position" />
+        <uie:Vector4Field name="BorderField" label="Border" />
+        <uie:Vector2Field name="PivotField" label="Pivot" />
+    </ui:VisualElement>
+</ui:UXML>

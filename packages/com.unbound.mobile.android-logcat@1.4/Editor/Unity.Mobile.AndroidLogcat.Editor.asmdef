@@ -1,0 +1,16 @@
+{
+    "name": "Unity.Mobile.AndroidLogcat.Editor",
+    "rootNamespace": "Unity.Android.Logcat",
+    "references": [],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

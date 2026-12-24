@@ -1,0 +1,27 @@
+{
+    "name": "Unity.ResourceManager",
+    "rootNamespace": "UnityEngine.ResourceManagement",
+    "references": [
+        "Unity.Profiling.Core"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [
+        {
+            "name": "Unity",
+            "expression": "2021.2.0a19",
+            "define": "ENABLE_ASYNC_ASSETBUNDLE_UWR"
+        },
+        {
+            "name": "com.unity.services.ccd.management",
+            "expression": "[2.0.0,4.0.0)",
+            "define": "ENABLE_CCD"
+        }
+    ],
+    "noEngineReferences": false
+}

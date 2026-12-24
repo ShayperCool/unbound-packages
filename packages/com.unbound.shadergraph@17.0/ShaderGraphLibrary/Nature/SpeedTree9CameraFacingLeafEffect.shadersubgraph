@@ -1,0 +1,120 @@
+{
+    "m_SGVersion": 3,
+    "m_Type": "UnityEditor.ShaderGraph.GraphData",
+    "m_ObjectId": "st9_cfle_root",
+    "m_Properties": [
+        { "m_Id": "st9_cfle_prop_pos" },
+        { "m_Id": "st9_cfle_prop_bb" }
+    ],
+    "m_Keywords": [],
+    "m_Dropdowns": [],
+    "m_Nodes": [
+        { "m_Id": "st9_cfle_node_pos" },
+        { "m_Id": "st9_cfle_node_bb" },
+        { "m_Id": "st9_cfle_node_uv2" },
+        { "m_Id": "st9_cfle_node_uv3" },
+        { "m_Id": "st9_cfle_node_cf" },
+        { "m_Id": "st9_cfle_out" }
+    ],
+    "m_Edges": [
+        { "m_OutputSlot": { "m_Node": { "m_Id": "st9_cfle_node_pos" }, "m_SlotId": 0 }, "m_InputSlot": { "m_Node": { "m_Id": "st9_cfle_node_cf" }, "m_SlotId": 0 } },
+        { "m_OutputSlot": { "m_Node": { "m_Id": "st9_cfle_node_bb" }, "m_SlotId": 0 }, "m_InputSlot": { "m_Node": { "m_Id": "st9_cfle_node_cf" }, "m_SlotId": 1 } },
+        { "m_OutputSlot": { "m_Node": { "m_Id": "st9_cfle_node_uv2" }, "m_SlotId": 0 }, "m_InputSlot": { "m_Node": { "m_Id": "st9_cfle_node_cf" }, "m_SlotId": 2 } },
+        { "m_OutputSlot": { "m_Node": { "m_Id": "st9_cfle_node_uv3" }, "m_SlotId": 0 }, "m_InputSlot": { "m_Node": { "m_Id": "st9_cfle_node_cf" }, "m_SlotId": 3 } },
+        { "m_OutputSlot": { "m_Node": { "m_Id": "st9_cfle_node_cf" }, "m_SlotId": 4 }, "m_InputSlot": { "m_Node": { "m_Id": "st9_cfle_out" }, "m_SlotId": 1 } }
+    ],
+    "m_VertexContext": { "m_Blocks": [] },
+    "m_FragmentContext": { "m_Blocks": [] },
+    "m_Path": "Nature/SpeedTree",
+    "m_GraphPrecision": 1,
+    "m_PreviewMode": 2,
+    "m_OutputNode": { "m_Id": "st9_cfle_out" },
+    "m_ActiveTargets": []
+}
+
+{
+    "m_SGVersion": 1,
+    "m_Type": "UnityEditor.ShaderGraph.Internal.Vector3ShaderProperty",
+    "m_ObjectId": "st9_cfle_prop_pos",
+    "m_Guid": { "m_GuidSerialized": "14cc25ba-b995-478e-9d66-13c304e58e96" },
+    "m_Name": "ObjectSpacePosition",
+    "m_DefaultReferenceName": "Vector3_DF61F3B",
+    "m_GeneratePropertyBlock": true,
+    "m_Value": { "x": 0.0, "y": 0.0, "z": 0.0, "w": 0.0 }
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.Internal.BooleanShaderProperty",
+    "m_ObjectId": "st9_cfle_prop_bb",
+    "m_Guid": { "m_GuidSerialized": "e666ebd7-9d99-4192-8bea-f431baeaedf5" },
+    "m_Name": "IsBillboard",
+    "m_DefaultReferenceName": "_IsBillboard",
+    "m_GeneratePropertyBlock": true,
+    "m_Value": false
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.PropertyNode",
+    "m_ObjectId": "st9_cfle_node_pos",
+    "m_Property": { "m_Id": "st9_cfle_prop_pos" },
+    "m_Slots": [ { "m_Id": "st9_cfle_s_ppos" } ]
+}
+{ "m_Type": "UnityEditor.ShaderGraph.Vector3MaterialSlot", "m_ObjectId": "st9_cfle_s_ppos", "m_Id": 0, "m_DisplayName": "ObjectSpacePosition", "m_SlotType": 1, "m_ShaderOutputName": "Out" }
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.PropertyNode",
+    "m_ObjectId": "st9_cfle_node_bb",
+    "m_Property": { "m_Id": "st9_cfle_prop_bb" },
+    "m_Slots": [ { "m_Id": "st9_cfle_s_pbb" } ]
+}
+{ "m_Type": "UnityEditor.ShaderGraph.BooleanMaterialSlot", "m_ObjectId": "st9_cfle_s_pbb", "m_Id": 0, "m_DisplayName": "IsBillboard", "m_SlotType": 1, "m_ShaderOutputName": "Out" }
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.UVNode",
+    "m_ObjectId": "st9_cfle_node_uv2",
+    "m_OutputChannel": 2,
+    "m_Slots": [ { "m_Id": "st9_cfle_s_uv2" } ]
+}
+{ "m_Type": "UnityEditor.ShaderGraph.Vector4MaterialSlot", "m_ObjectId": "st9_cfle_s_uv2", "m_Id": 0, "m_DisplayName": "Out", "m_SlotType": 1, "m_ShaderOutputName": "Out" }
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.UVNode",
+    "m_ObjectId": "st9_cfle_node_uv3",
+    "m_OutputChannel": 3,
+    "m_Slots": [ { "m_Id": "st9_cfle_s_uv3" } ]
+}
+{ "m_Type": "UnityEditor.ShaderGraph.Vector4MaterialSlot", "m_ObjectId": "st9_cfle_s_uv3", "m_Id": 0, "m_DisplayName": "Out", "m_SlotType": 1, "m_ShaderOutputName": "Out" }
+
+{
+    "m_SGVersion": 1,
+    "m_Type": "UnityEditor.ShaderGraph.CustomFunctionNode",
+    "m_ObjectId": "st9_cfle_node_cf",
+    "m_SourceType": 1,
+    "m_FunctionName": "ST9CameraFacingLeaf",
+    "m_FunctionBody": "bool isFacing = (UV3.w > 0.5) || (UV2.w > 0.5);\nif (!IsBillboard && isFacing)\n{\n    float3 anchor = (UV3.w > 0.5) ? UV3.xyz : UV2.xyz;\n    float3 offset = ObjectSpacePosition - anchor;\n    float3 camRightWS = float3(UNITY_MATRIX_I_V[0].x, UNITY_MATRIX_I_V[1].x, UNITY_MATRIX_I_V[2].x);\n    float3 camUpWS = float3(UNITY_MATRIX_I_V[0].y, UNITY_MATRIX_I_V[1].y, UNITY_MATRIX_I_V[2].y);\n    float3 rightOS = SafeNormalize(mul((float3x3)UNITY_MATRIX_I_M, camRightWS));\n    float3 upOS = SafeNormalize(mul((float3x3)UNITY_MATRIX_I_M, camUpWS));\n    float3 fwdOS = SafeNormalize(cross(rightOS, upOS));\n    ObjectSpacePositionOut = anchor + offset.x * rightOS + offset.y * upOS + offset.z * fwdOS;\n}\nelse\n{\n    ObjectSpacePositionOut = ObjectSpacePosition;\n}",
+    "m_Slots": [
+        { "m_Id": "st9_cfle_cf_0" },
+        { "m_Id": "st9_cfle_cf_1" },
+        { "m_Id": "st9_cfle_cf_2" },
+        { "m_Id": "st9_cfle_cf_3" },
+        { "m_Id": "st9_cfle_cf_4" }
+    ]
+}
+{ "m_Type": "UnityEditor.ShaderGraph.Vector3MaterialSlot", "m_ObjectId": "st9_cfle_cf_0", "m_Id": 0, "m_DisplayName": "ObjectSpacePosition", "m_SlotType": 0, "m_ShaderOutputName": "ObjectSpacePosition" }
+{ "m_Type": "UnityEditor.ShaderGraph.BooleanMaterialSlot", "m_ObjectId": "st9_cfle_cf_1", "m_Id": 1, "m_DisplayName": "IsBillboard", "m_SlotType": 0, "m_ShaderOutputName": "IsBillboard" }
+{ "m_Type": "UnityEditor.ShaderGraph.Vector4MaterialSlot", "m_ObjectId": "st9_cfle_cf_2", "m_Id": 2, "m_DisplayName": "UV2", "m_SlotType": 0, "m_ShaderOutputName": "UV2" }
+{ "m_Type": "UnityEditor.ShaderGraph.Vector4MaterialSlot", "m_ObjectId": "st9_cfle_cf_3", "m_Id": 3, "m_DisplayName": "UV3", "m_SlotType": 0, "m_ShaderOutputName": "UV3" }
+{ "m_Type": "UnityEditor.ShaderGraph.Vector3MaterialSlot", "m_ObjectId": "st9_cfle_cf_4", "m_Id": 4, "m_DisplayName": "ObjectSpacePositionOut", "m_SlotType": 1, "m_ShaderOutputName": "ObjectSpacePositionOut" }
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.SubGraphOutputNode",
+    "m_ObjectId": "st9_cfle_out",
+    "m_Slots": [ { "m_Id": "st9_cfle_out_1" } ]
+}
+{ "m_Type": "UnityEditor.ShaderGraph.Vector3MaterialSlot", "m_ObjectId": "st9_cfle_out_1", "m_Id": 1, "m_DisplayName": "ObjectSpacePositionOut", "m_SlotType": 0, "m_ShaderOutputName": "ObjectSpacePositionOut" }

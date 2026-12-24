@@ -1,0 +1,22 @@
+{
+  "name": "com.unbound.purchasing",
+  "version": "5.6.2",
+  "displayName": "Unbound In-App Purchasing",
+  "description": "Clean-room MIT-licensed Unbound replacement for In-App Purchasing (5.6), providing v5 async StoreController, FakeStore, ProductCatalog, Codeless IAP components, cryptographic receipt validation (Google Play RSA-2048 SHA-1 and Apple PKCS#7/ASN.1), SubscriptionManager, platform store bridges, and Editor tooling.",
+  "unity": "6000.0",
+  "license": "MIT",
+  "dependencies": {
+    "com.unity.modules.androidjni": "1.0.0",
+    "com.unity.modules.imgui": "1.0.0",
+    "com.unity.modules.jsonserialize": "1.0.0",
+    "com.unity.modules.ui": "1.0.0",
+    "com.unity.modules.uielements": "1.0.0",
+    "com.unity.modules.unitywebrequest": "1.0.0",
+    "com.unbound.ugui": "2.0.0",
+    "com.unbound.newtonsoft-json": "3.2.1"
+  },
+  "unbound": {
+    "replaces": "com.unity.purchasing",
+    "replacesVersionRange": ">=5.0.0 <6.0.0"
+  }
+}

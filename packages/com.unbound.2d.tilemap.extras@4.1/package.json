@@ -1,0 +1,14 @@
+{
+  "name": "com.unbound.2d.tilemap.extras",
+  "version": "4.1.2",
+  "displayName": "Unbound 2D Tilemap Extras",
+  "description": "Clean-room Unbound replacement for 2D Tilemap Extras (4.1), providing RuleTile, IsometricRuleTile, HexagonalRuleTile, RuleOverrideTile, AdvancedRuleOverrideTile, AnimatedTile, GridInformation, and Tile Palette editor brushes and inspectors.",
+  "unity": "6000.0",
+  "license": "MIT",
+  "dependencies": {
+    "com.unity.modules.tilemap": "1.0.0",
+    "com.unity.modules.jsonserialize": "1.0.0",
+    "com.unity.modules.imgui": "1.0.0",
+    "com.unity.modules.imageconversion": "1.0.0"
+  }
+}

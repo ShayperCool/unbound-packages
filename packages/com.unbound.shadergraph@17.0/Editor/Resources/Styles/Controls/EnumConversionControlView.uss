@@ -1,0 +1,4 @@
+/* Clean-room Unbound Shader Graph stylesheet: EnumConversionControlView */
+.EnumConversionControlView {
+    flex-direction: column;
+}

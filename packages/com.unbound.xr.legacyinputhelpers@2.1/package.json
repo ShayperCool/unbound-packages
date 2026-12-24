@@ -1,0 +1,12 @@
+{
+  "name": "com.unbound.xr.legacyinputhelpers",
+  "displayName": "Unbound XR Legacy Input Helpers",
+  "version": "2.1.0",
+  "unity": "2019.1",
+  "description": "Clean-room Unbound replacement for XR Legacy Input Helpers providing spatial tracking pose drivers, 3DOF arm models, camera floor offset helpers, and XR InputManager seeding tools.",
+  "license": "MIT",
+  "dependencies": {
+    "com.unity.modules.vr": "1.0.0",
+    "com.unity.modules.xr": "1.0.0"
+  }
+}

@@ -1,0 +1,78 @@
+#pragma kernel InitPrimitiveCounts
+#pragma kernel FindTreeletRoots
+#pragma kernel PrepareTreeletsDispatchSize
+#pragma kernel Restructure
+#pragma multi_compile _ TOP_LEVEL
+
+#include "bvh2il.hlsl"
+
+RWStructuredBuffer<RRBvhNode> g_bvh_nodes;
+RWStructuredBuffer<uint> g_prim_counts;
+RWStructuredBuffer<uint> g_treelet_roots;
+RWStructuredBuffer<uint> g_treelet_count;
+RWStructuredBuffer<uint> g_indirect_args;
+
+uint g_num_keys;
+
+[numthreads(64, 1, 1)]
+void InitPrimitiveCounts(uint3 dtid : SV_DispatchThreadID)
+{
+    uint idx = dtid.x;
+    if (idx >= g_num_keys)
+        return;
+
+    RRBvhNode node = g_bvh_nodes[idx];
+    g_prim_counts[idx] = ((node.rightOrPrimCount & RR_BVH_LEAF_FLAG) != 0u)
+        ? (node.rightOrPrimCount & ~RR_BVH_LEAF_FLAG)
+        : 0u;
+    if (idx == 0u)
+        g_treelet_count[0] = 0u;
+}
+
+[numthreads(64, 1, 1)]
+void FindTreeletRoots(uint3 dtid : SV_DispatchThreadID)
+{
+    uint idx = dtid.x;
+    if (idx >= g_num_keys)
+        return;
+
+    uint count = g_prim_counts[idx];
+    if (count >= 4u && count <= 16u)
+    {
+        uint slot;
+        InterlockedAdd(g_treelet_count[0], 1u, slot);
+        if (slot < g_num_keys)
+            g_treelet_roots[slot] = idx;
+    }
+}
+
+[numthreads(1, 1, 1)]
+void PrepareTreeletsDispatchSize(uint3 dtid : SV_DispatchThreadID)
+{
+    if (dtid.x > 0u)
+        return;
+
+    uint count = g_treelet_count[0];
+    g_indirect_args[0] = (count + 63u) / 64u;
+    g_indirect_args[1] = 1u;
+    g_indirect_args[2] = 1u;
+}
+
+[numthreads(64, 1, 1)]
+void Restructure(uint3 dtid : SV_DispatchThreadID)
+{
+    uint idx = dtid.x;
+    if (idx >= g_treelet_count[0])
+        return;
+
+    uint rootIdx = g_treelet_roots[idx];
+    RRBvhNode root = g_bvh_nodes[rootIdx];
+    if ((root.rightOrPrimCount & RR_BVH_LEAF_FLAG) != 0u)
+        return;
+
+    RRBvhNode leftNode = g_bvh_nodes[root.leftOrFirstPrim];
+    RRBvhNode rightNode = g_bvh_nodes[root.rightOrPrimCount];
+    root.aabbMin = min(leftNode.aabbMin, rightNode.aabbMin);
+    root.aabbMax = max(leftNode.aabbMax, rightNode.aabbMax);
+    g_bvh_nodes[rootIdx] = root;
+}

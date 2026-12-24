@@ -1,0 +1,81 @@
+fileFormatVersion: 2
+guid: 7b0edca35e0b405dad7bb67ff5ecea90
+ScriptedImporter:
+  internalIDToNameTable: []
+  externalObjects: {}
+  serializedVersion: 2
+  script: {fileID: 11500000, guid: b2a9591990af98743ba3ff7cf1000886, type: 3}
+  textureImporterSettings:
+    textureType: 8
+    textureShape: 1
+    spriteMode: 2
+    spritePixelsToUnits: 8
+    spriteMeshType: 0
+    alphaSource: 1
+    enableMipMap: 0
+    sRGBTexture: 1
+    nPOTScale: 0
+    isReadable: 1
+  mosaicLayers: 1
+  characterMode: 1
+  documentAlignment: 7
+  characterData:
+    bones:
+    - name: Base
+      guid: ad0de6620b674817baac91a09af8e273
+      position: {x: 3, y: 2, z: 0}
+      rotation: {x: 0, y: 0, z: 0.707106781, w: 0.707106781}
+      length: 1
+      parentId: -1
+    - name: Hinge
+      guid: 486c039c45c349358a743a27dacb1347
+      position: {x: 1, y: -2, z: 0}
+      rotation: {x: 0, y: 0, z: 0.325568154, w: 0.945518576}
+      length: 1
+      parentId: 0
+    - name: Wrist
+      guid: d4d8752a9b6642479cd03307868e8566
+      position: {x: 2, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: -0.902585284, w: 0.430511097}
+      length: 1
+      parentId: 1
+    - name: Tip
+      guid: 4380d0ede3dc4ff09896037b93d4d676
+      position: {x: 0, y: 1, z: 0}
+      rotation: {x: 0, y: 0, z: 0.199367934, w: 0.979924705}
+      length: 1
+      parentId: 2
+    - name: Branch
+      guid: 3a332a2b7af244ddaed6103cf4255f6c
+      position: {x: -1, y: 3, z: 0}
+      rotation: {x: 0, y: 0, z: -0.430511097, w: 0.902585284}
+      length: 1
+      parentId: 1
+    - name: Anchor
+      guid: c4fd4aaa216d44e19fd5c2dba1ccc7b2
+      position: {x: 7, y: 6, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      length: 1
+      parentId: -1
+    - name: Level
+      guid: aa345db3e47b4e2ba72e33ac2c90e733
+      position: {x: 2, y: 3, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      length: 1
+      parentId: 5
+    - name: Early
+      guid: fda4d3bfc6d3495482941166d1b4b270
+      position: {x: 3, y: 4, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      length: 1
+      parentId: 8
+    - name: Late
+      guid: 0f7df41d62b84fe89d109a2d167b8687
+      position: {x: 4, y: 1, z: 0}
+      rotation: {x: 0, y: 0, z: 0.398749069, w: 0.917060074}
+      length: 1
+      parentId: 0
+    parts: []
+    dimension: {x: 8, y: 8}
+    characterGroups: []
+    pivot: {x: 0, y: 0}

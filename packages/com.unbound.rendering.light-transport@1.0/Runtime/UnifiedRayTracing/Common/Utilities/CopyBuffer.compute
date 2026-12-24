@@ -1,0 +1,18 @@
+#pragma kernel CopyBuffer
+
+StructuredBuffer<uint> _SrcBuffer;
+RWStructuredBuffer<uint> _DstBuffer;
+
+uint _SrcOffset;
+uint _DstOffset;
+uint _Count;
+
+[numthreads(64, 1, 1)]
+void CopyBuffer(uint3 id : SV_DispatchThreadID)
+{
+    uint i = id.x;
+    if (i >= _Count)
+        return;
+
+    _DstBuffer[_DstOffset + i] = _SrcBuffer[_SrcOffset + i];
+}

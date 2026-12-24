@@ -1,0 +1,19 @@
+{
+  "name": "Unity.Purchasing.AppleMacos",
+  "rootNamespace": "UnityEngine.Purchasing",
+  "references": [
+    "Unity.Purchasing",
+    "Unity.Purchasing.Utilities"
+  ],
+  "includePlatforms": [
+    "macOSStandalone"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

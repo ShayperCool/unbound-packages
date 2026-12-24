@@ -1,0 +1,3 @@
+.unbound-2d-panel {
+    flex-direction: column;
+}

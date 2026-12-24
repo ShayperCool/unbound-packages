@@ -1,0 +1,8 @@
+// Clean-room None fractal HLSL template
+#ifndef NOISE_${NOISE_NAME}_NONE_INC
+#define NOISE_${NOISE_NAME}_NONE_INC
+#include "Packages/com.unity.terrain-tools/Shaders/NoiseLib/NoiseCommon.hlsl"
+#include "Packages/com.unity.terrain-tools/Shaders/NoiseLib/Implementation/${NoiseName}Impl.hlsl"
+float ${NoiseName}None(float2 p) { return ${NoiseName}Noise2D(p); }
+float ${NoiseName}None(float3 p) { return ${NoiseName}Noise3D(p); }
+#endif

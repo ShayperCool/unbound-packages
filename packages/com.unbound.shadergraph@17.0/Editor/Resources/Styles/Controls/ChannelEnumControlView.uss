@@ -1,0 +1,4 @@
+/* Clean-room Unbound Shader Graph stylesheet: ChannelEnumControlView */
+.ChannelEnumControlView {
+    flex-direction: column;
+}

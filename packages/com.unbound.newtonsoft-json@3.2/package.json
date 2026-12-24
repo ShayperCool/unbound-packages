@@ -1,0 +1,15 @@
+{
+  "name": "com.unbound.newtonsoft-json",
+  "displayName": "Unbound Newtonsoft.Json (OSS)",
+  "version": "3.2.1",
+  "description": "Official upstream Newtonsoft.Json (13.0.3, MIT) packaged as a drop-in Unbound replacement for com.unity.nuget.newtonsoft-json.",
+  "type": "library",
+  "license": "MIT",
+  "keywords": [
+    "json",
+    "serialization",
+    "newtonsoft",
+    "oss",
+    "unbound"
+  ]
+}

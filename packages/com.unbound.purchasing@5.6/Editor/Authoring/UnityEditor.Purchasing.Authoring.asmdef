@@ -1,0 +1,30 @@
+{
+  "name": "UnityEditor.Purchasing.Authoring",
+  "rootNamespace": "UnityEditor.Purchasing.Authoring",
+  "references": [
+    "Unity.Purchasing",
+    "Unity.Purchasing.Editor.Shared",
+    "Unity.Services.DeploymentApi",
+    "UnityEditor.Purchasing.Editor.Authoring.Core"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [
+    "DEPLOYMENT_API_AVAILABLE_V1_0",
+    "UNITY_2021_3_OR_NEWER"
+  ],
+  "versionDefines": [
+    {
+      "name": "com.unity.services.deployment",
+      "expression": "1.7.2",
+      "define": "DEPLOYMENT_API_AVAILABLE_V1_0"
+    }
+  ],
+  "noEngineReferences": false
+}

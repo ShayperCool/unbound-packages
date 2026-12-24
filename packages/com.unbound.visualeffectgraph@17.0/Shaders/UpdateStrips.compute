@@ -1,0 +1,58 @@
+#pragma kernel UpdateParticleStrip
+
+RWStructuredBuffer<uint> stripDataBuffer;
+StructuredBuffer<uint> instancingIndirectAndActiveIndirect;
+
+uint stripCount;
+uint particlePerStripCount;
+uint dispatchWidth;
+uint4 instancingConstants;
+
+// Buffer layout:
+// word 0 = total alive particles across all strips
+// per strip s (base = 1 + s * 5):
+//   [base + 0] = firstIndex
+//   [base + 1] = aliveCount
+//   [base + 2] = initAliveCount
+//   [base + 3] = encodedMinAlive (0 = none; otherwise particlePerStripCount - minRelIdx, reduced via InterlockedMax)
+//   [base + 4] = encodedMaxAlive (0 = none; otherwise maxRelIdx + 1, reduced via InterlockedMax)
+// Zero-neutral encoding ensures zero-initialized buffers on frame 1 report 0 alive for empty strips.
+[numthreads(64, 1, 1)]
+void UpdateParticleStrip(uint3 groupId : SV_GroupID, uint3 groupThreadId : SV_GroupThreadID)
+{
+    uint stripIndex = (groupId.x + groupId.y * max(dispatchWidth, 1u)) * 64u + groupThreadId.x;
+    if (stripIndex >= stripCount)
+        return;
+
+    uint base = 1u + stripIndex * 5u;
+    uint firstIdx = stripDataBuffer[base + 0u];
+    uint prevAlive = stripDataBuffer[base + 1u];
+    uint encMin = stripDataBuffer[base + 3u];
+    uint encMax = stripDataBuffer[base + 4u];
+
+    uint pps = max(particlePerStripCount, 1u);
+    uint newFirst = 0u;
+    uint newAlive = 0u;
+    if (encMin > 0u && encMax > 0u && encMin <= pps && encMax <= pps)
+    {
+        uint minRel = pps - encMin;
+        uint maxRel = encMax - 1u;
+        if (minRel <= maxRel)
+        {
+            newFirst = (firstIdx + minRel) % pps;
+            newAlive = (maxRel - minRel) + 1u;
+        }
+    }
+
+    stripDataBuffer[base + 0u] = newFirst;
+    stripDataBuffer[base + 1u] = newAlive;
+    stripDataBuffer[base + 2u] = newAlive;
+    stripDataBuffer[base + 3u] = 0u;
+    stripDataBuffer[base + 4u] = 0u;
+
+    int delta = (int)newAlive - (int)prevAlive;
+    if (delta != 0)
+    {
+        InterlockedAdd(stripDataBuffer[0], asuint(delta));
+    }
+}

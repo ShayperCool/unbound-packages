@@ -1,0 +1,9 @@
+{
+  "name": "com.unbound.mathematics",
+  "version": "1.3.2",
+  "displayName": "Unbound Mathematics",
+  "description": "Clean-room HLSL-style C# mathematics library compatible with com.unity.mathematics 1.3.",
+  "unity": "6000.0",
+  "dependencies": {},
+  "license": "MIT"
+}

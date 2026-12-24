@@ -1,0 +1,18 @@
+{
+  "name": "com.unbound.render-pipelines.universal-config",
+  "version": "17.0.3",
+  "displayName": "Unbound Universal RP Config",
+  "description": "Clean-room Unbound replacement for Universal RP Config (17.0), providing ShaderOptions visible-light limit constants and the companion ShaderConfig.cs.hlsl include header.",
+  "unity": "6000.0",
+  "license": "MIT",
+  "dependencies": {},
+  "unbound": {
+    "replaces": "com.unity.render-pipelines.universal-config",
+    "replacesVersionRange": ">=17.0.0 <18.0.0",
+    "guidMap": {
+      "86bc95e6fdb13ff43aa04316542905ae": "Runtime/Unity.RenderPipelines.Universal.Config.Runtime.asmdef",
+      "956ff25f08f5e1d4a9ffc96f5803d5a1": "Runtime/ShaderConfig.cs.hlsl",
+      "99066a8873cba594d8db5121bc0b7ae0": "Runtime/ShaderConfig.cs"
+    }
+  }
+}

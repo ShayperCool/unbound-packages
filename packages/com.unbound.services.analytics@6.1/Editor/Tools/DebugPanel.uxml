@@ -1,0 +1,7 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements">
+    <ui:VisualElement name="analytics-debug-root" class="analytics-debug-root">
+        <ui:Label name="analytics-debug-header" text="Unbound Analytics Debug Panel" class="analytics-debug-header" />
+        <ui:Label name="analytics-debug-status" text="State: Uninitialized" class="analytics-debug-status" />
+        <ui:Label name="analytics-debug-stats" text="Buffered events: 0 (0 B)" class="analytics-debug-stats" />
+    </ui:VisualElement>
+</ui:UXML>

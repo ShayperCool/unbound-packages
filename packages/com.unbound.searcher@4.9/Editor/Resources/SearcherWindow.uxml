@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements">
+    <Style path="Searcher" />
+    <ui:VisualElement name="windowMainVisualContainer">
+        <ui:TwoPaneSplitView name="splitter" fixed-pane-index="0" fixed-pane-initial-dimension="300" orientation="Horizontal">
+            <ui:VisualElement name="searcherVisualContainer">
+                <ui:VisualElement name="windowTitleContainer">
+                    <ui:Label name="windowTitleLabel" text="" />
+                </ui:VisualElement>
+                <ui:VisualElement name="windowSearchBoxVisualContainer">
+                    <ui:VisualElement name="searchIcon" />
+                    <ui:Label name="autoCompleteLabel" text="" picking-mode="Ignore" />
+                    <ui:TextField name="searchBox" />
+                </ui:VisualElement>
+                <ui:VisualElement name="windowSelectionVisualContainer">
+                    <ui:ListView name="windowResultsScrollView" class="focusableScrollView" fixed-item-height="25" />
+                    <ui:Button name="confirmButton" class="searcherMultiSelectConfirmButton" text="Confirm" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="windowDetailsVisualContainer" />
+        </ui:TwoPaneSplitView>
+        <ui:VisualElement name="windowResizer" focusable="false">
+            <ui:VisualElement name="windowResizerIcon" focusable="false" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

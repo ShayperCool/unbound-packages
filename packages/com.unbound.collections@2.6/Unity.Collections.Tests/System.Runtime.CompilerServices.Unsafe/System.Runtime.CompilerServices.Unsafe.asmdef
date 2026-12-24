@@ -1,0 +1,16 @@
+{
+  "name": "System.Runtime.CompilerServices.Unsafe",
+  "rootNamespace": "System.Runtime.CompilerServices",
+  "references": [],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": true,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ],
+  "versionDefines": [],
+  "noEngineReferences": true
+}

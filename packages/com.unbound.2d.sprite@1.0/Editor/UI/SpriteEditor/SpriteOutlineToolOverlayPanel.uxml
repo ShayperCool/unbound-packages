@@ -1,0 +1,7 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:VisualElement name="SpriteOutlineOverlayRoot" class="sprite-outline-overlay">
+        <ui:Slider name="OutlineDetailSlider" label="Outline Detail" low-value="0" high-value="1" />
+        <ui:SliderInt name="AlphaToleranceSlider" label="Alpha Tolerance" low-value="0" high-value="254" />
+        <ui:Button name="GenerateButton" text="Generate" />
+    </ui:VisualElement>
+</ui:UXML>

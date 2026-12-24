@@ -1,0 +1,50 @@
+// MIT License - Copyright (c) 2026 Unbound Engine Contributors
+
+#pragma kernel MeshRaycastCS
+
+RWStructuredBuffer<float> resultHits;
+StructuredBuffer<float3> vertexBuffer;
+StructuredBuffer<int> triangleBuffer;
+float4 rayOrigin;
+float4 rayDirection;
+float epsilon;
+float infinityValue;
+uint rayCount;
+
+[numthreads(512, 1, 1)]
+void MeshRaycastCS(uint3 id : SV_DispatchThreadID)
+{
+    uint idx = id.x;
+    if (idx >= rayCount)
+        return;
+
+    resultHits[idx] = infinityValue;
+
+    uint baseTri = idx * 3u;
+    float3 v0 = vertexBuffer[triangleBuffer[baseTri]];
+    float3 v1 = vertexBuffer[triangleBuffer[baseTri + 1u]];
+    float3 v2 = vertexBuffer[triangleBuffer[baseTri + 2u]];
+
+    float3 edge1 = v1 - v0;
+    float3 edge2 = v2 - v0;
+    float3 dir = rayDirection.xyz;
+
+    float3 pvec = cross(dir, edge2);
+    float det = dot(edge1, pvec);
+    if (det < epsilon)
+        return;
+
+    float3 tvec = rayOrigin.xyz - v0;
+    float u = dot(tvec, pvec);
+    if (u < 0.0 || u > det)
+        return;
+
+    float3 qvec = cross(tvec, edge1);
+    float v = dot(dir, qvec);
+    if (v < 0.0 || (u + v) > det)
+        return;
+
+    float t = dot(edge2, qvec) / det;
+    if (t > 0.0)
+        resultHits[idx] = t;
+}

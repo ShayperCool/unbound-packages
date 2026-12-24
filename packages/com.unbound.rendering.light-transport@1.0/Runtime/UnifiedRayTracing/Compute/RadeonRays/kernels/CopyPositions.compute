@@ -1,0 +1,20 @@
+#pragma kernel CopyVertexBuffer
+
+ByteAddressBuffer _SrcVertexBuffer;
+RWStructuredBuffer<float3> _DstPositions;
+
+uint _SrcVertexStride;
+uint _SrcPositionOffset;
+uint _DstOffset;
+uint _VertexCount;
+
+[numthreads(64, 1, 1)]
+void CopyVertexBuffer(uint3 id : SV_DispatchThreadID)
+{
+    uint i = id.x;
+    if (i >= _VertexCount)
+        return;
+
+    uint addr = i * _SrcVertexStride + _SrcPositionOffset;
+    _DstPositions[_DstOffset + i] = asfloat(_SrcVertexBuffer.Load3(addr));
+}

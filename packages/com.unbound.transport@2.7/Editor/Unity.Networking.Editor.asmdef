@@ -1,0 +1,18 @@
+{
+  "name": "Unity.Networking.Editor",
+  "rootNamespace": "Unity.Networking.Editor",
+  "references": [
+    "Unity.Networking.Transport"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

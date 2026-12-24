@@ -1,0 +1,42 @@
+{
+    "name": "Unity.2D.Psdimporter.Editor",
+    "rootNamespace": "UnityEditor.U2D.PSD",
+    "references": [
+        "PsdPlugin",
+        "Unity.2D.Common.Editor",
+        "Unity.2D.Sprite.Editor",
+        "Unity.2D.Animation.Editor",
+        "Unity.2D.Animation.Runtime",
+        "Unity.InternalAPIEditorBridge.001",
+        "Unity.InternalAPIEngineBridge.001",
+        "Unity.Mathematics",
+        "Unity.Burst"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": true,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [
+        {
+            "name": "com.unity.2d.animation",
+            "expression": "0.0.1",
+            "define": "ENABLE_2D_ANIMATION"
+        },
+        {
+            "name": "com.unbound.2d.animation",
+            "expression": "0.0.1",
+            "define": "ENABLE_2D_ANIMATION"
+        },
+        {
+            "name": "Unity",
+            "expression": "2023.2.0a22",
+            "define": "USE_NEW_EDITOR_ANALYTICS"
+        }
+    ],
+    "noEngineReferences": false
+}

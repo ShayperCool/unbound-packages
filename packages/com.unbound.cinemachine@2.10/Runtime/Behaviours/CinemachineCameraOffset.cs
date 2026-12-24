@@ -1,0 +1,52 @@
+// MIT License - Copyright (c) 2026 Unbound Contributors
+using Cinemachine;
+using Cinemachine.Utility;
+using UnityEngine;
+
+[AddComponentMenu("")]
+[ExecuteAlways]
+[HelpURL("https://docs.unity3d.com/Packages/com.unity.cinemachine@2.10/manual/CinemachineCameraOffset.html")]
+[SaveDuringPlay]
+public class CinemachineCameraOffset : CinemachineExtension
+{
+    [Tooltip("Offset the camera's position by this much (camera space)")]
+    public Vector3 m_Offset = Vector3.zero;
+
+    [Tooltip("When to apply the offset")]
+    public CinemachineCore.Stage m_ApplyAfter = CinemachineCore.Stage.Aim;
+
+    [Tooltip("If applying offset after aim, re-adjust the aim to preserve the screen position of the LookAt target as much as possible")]
+    public bool m_PreserveComposition;
+
+    protected override void PostPipelineStageCallback(
+        CinemachineVirtualCameraBase vcam,
+        CinemachineCore.Stage stage, ref CameraState state, float deltaTime)
+    {
+        if (stage == m_ApplyAfter)
+        {
+            bool preserveAim = m_PreserveComposition && state.HasLookAt && stage > CinemachineCore.Stage.Body;
+
+            Vector3 screenOffset = Vector2.zero;
+            if (preserveAim)
+            {
+                screenOffset = state.RawOrientation.GetCameraRotationToTarget(
+                    state.ReferenceLookAt - state.CorrectedPosition, state.ReferenceUp);
+            }
+
+            Vector3 offset = state.RawOrientation * m_Offset;
+            state.PositionCorrection += offset;
+
+            if (!preserveAim)
+            {
+                state.ReferenceLookAt += offset;
+            }
+            else
+            {
+                Quaternion q = Quaternion.LookRotation(
+                    state.ReferenceLookAt - state.CorrectedPosition, state.ReferenceUp);
+                q = q.ApplyCameraRotation(-screenOffset, state.ReferenceUp);
+                state.RawOrientation = q;
+            }
+        }
+    }
+}

@@ -1,0 +1,18 @@
+{
+  "name": "com.unbound.feature.2d",
+  "version": "2.0.1",
+  "displayName": "2D Feature Set (Unbound Clean-Room)",
+  "description": "MIT-licensed clean-room replacement for com.unity.feature.2d combining all Unbound 2D authoring, animation, sprite, tilemap, PSD, Aseprite, SpriteShape, and Pixel Perfect packages.",
+  "unity": "6000.0",
+  "license": "MIT",
+  "dependencies": {
+    "com.unbound.2d.animation": "10.2.4",
+    "com.unbound.2d.aseprite": "1.1.11",
+    "com.unbound.2d.pixel-perfect": "5.1.1",
+    "com.unbound.2d.psdimporter": "9.1.3",
+    "com.unbound.2d.sprite": "1.0.0",
+    "com.unbound.2d.spriteshape": "10.1.1",
+    "com.unbound.2d.tilemap": "1.0.0",
+    "com.unbound.2d.tilemap.extras": "4.1.2"
+  }
+}

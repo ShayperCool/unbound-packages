@@ -1,0 +1,31 @@
+#pragma kernel KEyeHistogram
+#pragma kernel KEyeHistogramClear
+
+RWStructuredBuffer<uint> _HistogramBuffer;
+Texture2D<float4> _Source;
+float4 _ScaleOffsetRes;
+
+[numthreads(16, 1, 1)]
+void KEyeHistogramClear(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x < 128)
+        _HistogramBuffer[id.x] = 0;
+}
+
+[numthreads(16, 16, 1)]
+void KEyeHistogram(uint3 id : SV_DispatchThreadID)
+{
+    uint2 px = id.xy * 2;
+    if (px.x < (uint)_ScaleOffsetRes.z && px.y < (uint)_ScaleOffsetRes.w)
+    {
+        float3 c = max(_Source.Load(int3(px, 0)).rgb, 0.0);
+        float lum = dot(c, float3(0.2126729, 0.7151522, 0.0721750));
+        uint bin = 0u;
+        if (lum >= 1e-4)
+        {
+            float binF = saturate(log2(lum) * _ScaleOffsetRes.x + _ScaleOffsetRes.y);
+            bin = clamp((uint)(binF * 126.0 + 1.0), 1u, 127u);
+        }
+        InterlockedAdd(_HistogramBuffer[bin], 1);
+    }
+}

@@ -1,0 +1,19 @@
+{
+    "name": "Unbound.Cinemachine.UniversalTests",
+    "rootNamespace": "Unity.Cinemachine.Tests",
+    "references": [
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner",
+        "Unity.Cinemachine",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.RenderPipelines.Core.Runtime"
+    ],
+    "autoReferenced": false,
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "defineConstraints": ["UNITY_INCLUDE_TESTS", "CINEMACHINE_URP"],
+    "versionDefines": [
+        {"name": "com.unity.render-pipelines.universal", "expression": "14.0.5", "define": "CINEMACHINE_URP"},
+        {"name": "com.unbound.render-pipelines.universal", "expression": "14.0.5", "define": "CINEMACHINE_URP"}
+    ]
+}

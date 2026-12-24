@@ -1,0 +1,6 @@
+SubShader
+{
+    Lighting Off
+    Blend One Zero
+    $splice(Passes)
+}

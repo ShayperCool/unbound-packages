@@ -1,0 +1,39 @@
+{
+    "name": "Unbound.2D.Psdimporter.RegressionTests",
+    "rootNamespace": "UnityEditor.U2D.PSD.RegressionTests",
+    "references": [
+        "Unity.2D.Psdimporter.Editor",
+        "Unity.2D.Common.Editor",
+        "Unity.2D.Sprite.Editor",
+        "Unity.2D.Animation.Editor",
+        "Unity.2D.Animation.Runtime",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.unity.2d.animation",
+            "expression": "0.0.1",
+            "define": "ENABLE_2D_ANIMATION"
+        },
+        {
+            "name": "com.unbound.2d.animation",
+            "expression": "0.0.1",
+            "define": "ENABLE_2D_ANIMATION"
+        }
+    ],
+    "noEngineReferences": false
+}

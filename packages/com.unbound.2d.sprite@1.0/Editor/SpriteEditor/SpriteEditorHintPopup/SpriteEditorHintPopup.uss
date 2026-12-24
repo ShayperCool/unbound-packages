@@ -1,0 +1,4 @@
+.sprite-editor-hint-popup {
+    padding: 8px;
+    border-radius: 4px;
+}

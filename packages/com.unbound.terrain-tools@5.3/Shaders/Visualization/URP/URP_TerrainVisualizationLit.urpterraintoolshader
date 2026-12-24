@@ -1,0 +1,42 @@
+Shader "Hidden/Universal_TerrainVisualization"
+{
+    Properties
+    {
+        _HeatmapGradient ("Heatmap Gradient", 2D) = "grey" {}
+        _HeatHeightmap ("Heat Heightmap", 2D) = "grey" {}
+        _HeatmapData ("Heatmap Data", Vector) = (0,0,0,0)
+        _SplatmapTex ("Splatmap", 2D) = "grey" {}
+        _Color ("Color", Color) = (1,1,1,1)
+        _MainTex ("Main Texture", 2D) = "white" {}
+    }
+    SubShader
+    {
+        Tags { "RenderType" = "Opaque" "RenderPipeline" = "UniversalPipeline" "Queue" = "Geometry-100" }
+        Pass
+        {
+            Name "ForwardLit"
+            Tags { "LightMode" = "UniversalForward" }
+            HLSLPROGRAM
+            #pragma vertex TerrainVisVert
+            #pragma fragment TerrainVisFrag
+            #pragma multi_compile _ _HEATMAP _SPLATMAP_PREVIEW
+            #pragma multi_compile _ LOCAL_SPACE WORLD_SPACE
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.terrain-tools/Shaders/Visualization/URP/URP_TerrainVisualizationLitPass.hlsl"
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "DepthOnly"
+            Tags { "LightMode" = "DepthOnly" }
+            ZWrite On ColorMask 0
+            HLSLPROGRAM
+            #pragma vertex TerrainVisVert
+            #pragma fragment DepthFrag
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.terrain-tools/Shaders/Visualization/URP/URP_TerrainVisualizationLitPass.hlsl"
+            half4 DepthFrag(Varyings IN) : SV_Target { return 0; }
+            ENDHLSL
+        }
+    }
+}

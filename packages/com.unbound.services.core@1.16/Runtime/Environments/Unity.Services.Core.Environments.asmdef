@@ -1,0 +1,17 @@
+{
+    "name": "Unity.Services.Core.Environments",
+    "rootNamespace": "Unity.Services.Core.Environments",
+    "references": [
+        "Unity.Services.Core",
+        "Unity.Services.Core.Internal"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

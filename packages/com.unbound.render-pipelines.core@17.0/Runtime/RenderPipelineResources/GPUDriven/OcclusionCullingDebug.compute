@@ -1,0 +1,12 @@
+// Clean-room GPU Resident Drawer occlusion culling debug stats clear kernel.
+#pragma kernel ClearOcclusionDebug
+
+RWStructuredBuffer<uint> _OcclusionDebugStats;
+uint _StatsWordCount;
+
+[numthreads(64, 1, 1)]
+void ClearOcclusionDebug(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x < _StatsWordCount)
+        _OcclusionDebugStats[id.x] = 0u;
+}

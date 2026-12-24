@@ -1,0 +1,38 @@
+{
+    "name": "Unity.2D.Animation.Runtime",
+    "rootNamespace": "UnityEngine.U2D.Animation",
+    "references": [
+        "Unity.2D.Common.Runtime",
+        "Unity.InternalAPIEngineBridge.001"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": true,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [
+        {
+            "name": "com.unity.2d.common",
+            "expression": "1.0.0",
+            "define": "HAS_UNITY_2D_COMMON"
+        },
+        {
+            "name": "com.unbound.2d.common",
+            "expression": "1.0.0",
+            "define": "HAS_UNITY_2D_COMMON"
+        },
+        {
+            "name": "com.unity.render-pipelines.universal",
+            "expression": "1.0.0",
+            "define": "ENABLE_URP"
+        },
+        {
+            "name": "com.unity.collections",
+            "expression": "2.0.0-exp",
+            "define": "COLLECTIONS_2_0_OR_ABOVE"
+        }
+    ],
+    "noEngineReferences": false
+}

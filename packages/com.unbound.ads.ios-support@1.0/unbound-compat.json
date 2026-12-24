@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "replaces": "com.unity.ads.ios-support",
+  "compatVersion": "1.0.0",
+  "supportedVersions": ">=1.0.0 <2.0.0",
+  "virtualPathAlias": true,
+  "asmdefGuidMap": {
+    "00c479e63b1c74419820a39073267645": "Runtime/Unity.Advertisement.IosSupport.asmdef",
+    "782c39a29bdf44a569029c0fc1c6d458": "Editor/Unity.Advertisement.IosSupport.Editor.asmdef"
+  },
+  "guidMap": {
+    "0f3b9ec31803d4f0aa7c3b0a90910a42": "Runtime/Plugins/iOS/SkAdNetworkManager.m",
+    "25d2f3238e3504e7f90b802740ce28b4": "Runtime/Plugins/iOS/TrackingAuthorizationManager.h",
+    "42e354c20cf98414e8592511aefeb841": "Runtime/Plugins/iOS/SkAdNetworkInterface.m",
+    "46c89ccf14bf540fbbfe2b3fc0adbc8e": "Runtime/Plugins/iOS/SkAdNetworkManager.h",
+    "5d925f4b6523544bbbfa58d11df1ac49": "Editor/Source/SkAdNetworkLocalSourceProvider.cs",
+    "7e2daa7c495684110b5f6f4c7b1f0205": "Runtime/AssemblyInfo.cs",
+    "7fd241e3b5fcd40709c2dc9f615a5eff": "Runtime/Plugins/iOS/TrackingAuthorizationInterface.m",
+    "81160d7556a4c4e6bb1b9b8b9e08307f": "Runtime/Plugins/iOS/TrackingAuthorizationManager.m",
+    "95e1f9f2b229246a08a2354f8c702ae9": "Editor/Parser/SkAdNetworkUrlParser.cs",
+    "97e0c61e3aa704af086868b25f08f85a": "Editor/Parser/ISkAdNetworkParser.cs",
+    "9840479aaa6504c9ea96572abd23249c": "Editor/Parser/SkAdNetworkJsonParser.cs",
+    "a7c6e286ebfae4e9cb2c9a51bf24f03e": "Runtime/SkAdNetwork/SkAdNetworkBinding.cs",
+    "b3b688cb4385c4ed287404f01d47d2cf": "Editor/Source/ISkAdNetworkSource.cs",
+    "b62c9c75b6cf84b3db11f5bb9f036169": "Editor/Parser/SkAdNetworkXmlParser.cs",
+    "bc26fb3115fcd455f8d1d7b9739bc0f5": "Editor/Source/SkAdNetworkLocalSource.cs",
+    "e496c38bf001040ecbe70e444a0542fb": "Editor/Parser/SkAdNetworkFileExtension.cs",
+    "e7bc5a6e424ec49089ca10bdb43d4c42": "Editor/PostProcessBuildPlist.cs",
+    "f70ff3726241b4d2b8d0ea012c80e706": "Editor/Parser/SkAdNetworkParser.cs",
+    "f87f1fe3d04ad4478bf494ee92eabf88": "Runtime/iOSTransparency/ATTrackingStatusBinding.cs",
+    "fc886aae4a1fc42b48e8b6deccb67ab5": "Editor/Source/SkAdNetworkRemoteSource.cs",
+    "fe609725aa1304d10bd0232f8a727830": "Editor/AssemblyInfo.cs"
+  }
+}

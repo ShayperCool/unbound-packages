@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "replaces": "com.unity.bindings.openimageio",
+  "compatVersion": "1.0.2",
+  "supportedVersions": ">=1.0.0 <2.0.0",
+  "virtualPathAlias": true,
+  "asmdefGuidMap": {
+    "f2d97b99b3d44d1a870bc03c8eff1c52": "Editor/Unity.Bindings.OpenImageIO.Editor.asmdef"
+  },
+  "guidMap": {
+    "8b8679748edd41c4adb35f155434026f": "Editor/OiioWrapper.cs"
+  }
+}

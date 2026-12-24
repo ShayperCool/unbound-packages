@@ -1,0 +1,27 @@
+.psd-layer-tree {
+    flex-grow: 1;
+    min-height: 160px;
+    border-width: 1px;
+    border-color: rgba(0, 0, 0, 0.25);
+    border-radius: 2px;
+}
+
+.psd-layer-row {
+    flex-direction: row;
+    align-items: center;
+    padding-left: 4px;
+    padding-right: 4px;
+}
+
+.psd-layer-name {
+    flex-grow: 1;
+    -unity-text-align: middle-left;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.psd-layer-toggle {
+    width: 24px;
+    align-items: center;
+    justify-content: center;
+}

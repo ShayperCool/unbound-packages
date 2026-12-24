@@ -1,0 +1,29 @@
+{
+  "name": "com.unbound.memoryprofiler",
+  "version": "1.1.11",
+  "displayName": "Unbound Memory Profiler",
+  "description": "Clean-room MIT-licensed Unbound replacement for com.unity.memoryprofiler (1.1.x), providing runtime snapshot metadata injection, .snap binary container parsing, managed/native reference crawling, Shortest Path To Root and impact analysis, two-snapshot comparison, Editor workbench UI, preferences, and Profiler Window Memory module UI override.",
+  "unity": "2022.2",
+  "license": "MIT",
+  "keywords": [
+    "memory",
+    "profiler",
+    "snapshot",
+    "analysis",
+    "performance",
+    "unbound"
+  ],
+  "dependencies": {
+    "com.unbound.editorcoroutines": "1.1.0",
+    "com.unbound.collections": "2.6.7",
+    "com.unbound.mathematics": "1.3.2",
+    "com.unbound.burst": "1.8.30",
+    "com.unbound.profiling.core": "1.0.3",
+    "com.unity.modules.imageconversion": "1.0.0",
+    "com.unity.modules.imgui": "1.0.0",
+    "com.unity.modules.jsonserialize": "1.0.0",
+    "com.unity.modules.screencapture": "1.0.0",
+    "com.unity.modules.ui": "1.0.0",
+    "com.unity.modules.uielements": "1.0.0"
+  }
+}

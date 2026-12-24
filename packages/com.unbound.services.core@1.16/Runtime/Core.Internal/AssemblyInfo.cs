@@ -1,0 +1,15 @@
+using System.Runtime.CompilerServices;
+
+[assembly: InternalsVisibleTo("Unity.Services.Core.Components")]
+[assembly: InternalsVisibleTo("Unity.Services.Core.Configuration")]
+[assembly: InternalsVisibleTo("Unity.Services.Core.Configuration.Editor")]
+[assembly: InternalsVisibleTo("Unity.Services.Core.Device")]
+[assembly: InternalsVisibleTo("Unity.Services.Core.Editor")]
+[assembly: InternalsVisibleTo("Unity.Services.Core.Environments")]
+[assembly: InternalsVisibleTo("Unity.Services.Core.Environments.Editor")]
+[assembly: InternalsVisibleTo("Unity.Services.Core.Environments.Internal")]
+[assembly: InternalsVisibleTo("Unity.Services.Core.Networking")]
+[assembly: InternalsVisibleTo("Unity.Services.Core.Registration")]
+[assembly: InternalsVisibleTo("Unity.Services.Core.Scheduler")]
+[assembly: InternalsVisibleTo("Unity.Services.Core.Telemetry")]
+[assembly: InternalsVisibleTo("Unity.Services.Core.Threading")]

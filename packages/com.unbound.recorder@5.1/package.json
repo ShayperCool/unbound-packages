@@ -1,0 +1,33 @@
+{
+  "name": "com.unbound.recorder",
+  "version": "5.1.7",
+  "displayName": "Unbound Recorder",
+  "description": "Clean-room MIT-licensed Unbound replacement for com.unity.recorder (5.1, compatible with >=5.0.0 <6.0.0), providing image sequence, movie, audio, animation clip, and AOV recording, Timeline integration, extensible encoder/input APIs, and runtime bindings.",
+  "unity": "6000.0",
+  "license": "MIT",
+  "keywords": [
+    "recorder",
+    "video",
+    "capture",
+    "movie",
+    "image",
+    "audio",
+    "animation",
+    "timeline",
+    "unbound"
+  ],
+  "dependencies": {
+    "com.unbound.timeline": "1.8.11",
+    "com.unbound.collections": "2.6.7",
+    "com.unbound.openimageio": "1.0.2",
+    "com.unity.modules.animation": "1.0.0",
+    "com.unity.modules.audio": "1.0.0",
+    "com.unity.modules.director": "1.0.0",
+    "com.unity.modules.imageconversion": "1.0.0",
+    "com.unity.modules.imgui": "1.0.0",
+    "com.unity.modules.jsonserialize": "1.0.0",
+    "com.unity.modules.screencapture": "1.0.0",
+    "com.unity.modules.ui": "1.0.0",
+    "com.unity.modules.uielements": "1.0.0"
+  }
+}

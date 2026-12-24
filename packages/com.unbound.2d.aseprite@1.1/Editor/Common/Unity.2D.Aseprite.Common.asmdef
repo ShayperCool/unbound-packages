@@ -1,0 +1,20 @@
+{
+    "name": "Unity.2D.Aseprite.Common",
+    "rootNamespace": "UnityEditor.U2D.Aseprite.Common",
+    "references": [
+        "Unity.2D.Sprite.Editor",
+        "Unity.Burst",
+        "Unity.Mathematics"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": true,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

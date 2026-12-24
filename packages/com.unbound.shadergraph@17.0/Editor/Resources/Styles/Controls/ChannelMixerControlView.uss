@@ -1,0 +1,4 @@
+/* Clean-room Unbound Shader Graph stylesheet: ChannelMixerControlView */
+.ChannelMixerControlView {
+    flex-direction: column;
+}

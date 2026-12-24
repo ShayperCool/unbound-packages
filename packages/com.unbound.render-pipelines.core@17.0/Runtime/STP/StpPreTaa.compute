@@ -1,0 +1,61 @@
+// Clean-room STP Pre-TAA compute pass: computes 3x3 YCoCg variance color-clamping bounds.
+#pragma kernel StpPreTaa
+
+Texture2D<float4> _StpInputColor;
+RWTexture2D<float4> _StpPreTaaMin;
+RWTexture2D<float4> _StpPreTaaMax;
+
+float4 _StpSizeParams; // (inW, inH, outW, outH)
+
+float3 StpRGBToYCoCg(float3 rgb)
+{
+    return float3(
+         0.25 * rgb.r + 0.5 * rgb.g + 0.25 * rgb.b,
+         0.5  * rgb.r               - 0.5  * rgb.b,
+        -0.25 * rgb.r + 0.5 * rgb.g - 0.25 * rgb.b
+    );
+}
+
+[numthreads(8, 8, 1)]
+void StpPreTaa(uint3 id : SV_DispatchThreadID)
+{
+    uint2 inSize = uint2(_StpSizeParams.xy);
+    if (id.x >= inSize.x || id.y >= inSize.y)
+        return;
+
+    int2 p = int2(id.xy);
+    float3 m1 = float3(0.0, 0.0, 0.0);
+    float3 m2 = float3(0.0, 0.0, 0.0);
+    float3 cMin = float3(1e9, 1e9, 1e9);
+    float peak = 0.0;
+    float3 cMax = float3(-1e9, -1e9, -1e9);
+
+    [unroll]
+    for (int dy = -1; dy <= 1; dy++)
+    {
+        [unroll]
+        for (int dx = -1; dx <= 1; dx++)
+        {
+            int2 sp = clamp(p + int2(dx, dy), int2(0, 0), int2(inSize) - 1);
+            float3 rgb = _StpInputColor.Load(int3(sp, 0)).rgb;
+            peak = max(peak, max(rgb.r, max(rgb.g, rgb.b)));
+            float3 ycocg = StpRGBToYCoCg(rgb);
+            m1 += ycocg;
+            m2 += ycocg * ycocg;
+            cMin = min(cMin, ycocg);
+            cMax = max(cMax, ycocg);
+        }
+    }
+
+    float3 mean = m1 * (1.0 / 9.0);
+    float3 sigma = sqrt(max(m2 * (1.0 / 9.0) - mean * mean, 0.0));
+    // A step covering one row of three is sqrt(2) standard deviations from
+    // the mean. Preserve that edge with headroom for subpixel coverage, while
+    // limiting isolated one-in-nine outliers (sqrt(8) standard deviations).
+    const float gamma = 1.75;
+    float3 boxMin = max(cMin, mean - gamma * sigma);
+    float3 boxMax = min(cMax, mean + gamma * sigma);
+
+    _StpPreTaaMin[p] = float4(boxMin, mean.x);
+    _StpPreTaaMax[p] = float4(boxMax, peak);
+}

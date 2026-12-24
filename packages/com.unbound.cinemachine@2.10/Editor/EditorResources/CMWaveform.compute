@@ -1,0 +1,47 @@
+// MIT License - Copyright (c) 2026 Unbound Contributors
+// Clean-room RGB waveform monitor compute shader for Unbound Cinemachine Editor.
+#pragma kernel KWaveformClear
+#pragma kernel KWaveformGather
+
+#include "StdLib.hlsl"
+
+RWStructuredBuffer<uint4> _WaveformBuffer;
+Texture2D<float4> _Source;
+float4 _Params; // x: width, y: height, z: isLinear, w: unused
+
+[numthreads(16, 16, 1)]
+void KWaveformClear(uint3 dispatchThreadId : SV_DispatchThreadID)
+{
+    uint width = (uint)_Params.x;
+    uint height = (uint)_Params.y;
+    if (dispatchThreadId.x < width && dispatchThreadId.y < height)
+    {
+        uint idx = dispatchThreadId.y * width + dispatchThreadId.x;
+        _WaveformBuffer[idx] = uint4(0u, 0u, 0u, 0u);
+    }
+}
+
+[numthreads(16, 16, 1)]
+void KWaveformGather(uint3 dispatchThreadId : SV_DispatchThreadID)
+{
+    uint width = (uint)_Params.x;
+    uint height = (uint)_Params.y;
+    if (dispatchThreadId.x >= width || dispatchThreadId.y >= height)
+        return;
+
+    float3 color = _Source.Load(int3(dispatchThreadId.xy, 0)).rgb;
+    if (_Params.z > 0.5)
+        color = LinearToSRGB(max(color, 0.0));
+
+    color = saturate(color);
+    uint maxBin = max(height, 1u) - 1u;
+    uint binR = (uint)round(color.r * (float)maxBin);
+    uint binG = (uint)round(color.g * (float)maxBin);
+    uint binB = (uint)round(color.b * (float)maxBin);
+    uint binL = (uint)round(saturate(Luminance(color)) * (float)maxBin);
+
+    InterlockedAdd(_WaveformBuffer[binR * width + dispatchThreadId.x].r, 1u);
+    InterlockedAdd(_WaveformBuffer[binG * width + dispatchThreadId.x].g, 1u);
+    InterlockedAdd(_WaveformBuffer[binB * width + dispatchThreadId.x].b, 1u);
+    InterlockedAdd(_WaveformBuffer[binL * width + dispatchThreadId.x].a, 1u);
+}

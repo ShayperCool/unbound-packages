@@ -1,0 +1,2 @@
+/* Clean-room Unbound Localization Editor stylesheet */
+.unbound-localization-root { flex-grow: 1; }

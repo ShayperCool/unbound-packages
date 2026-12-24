@@ -1,0 +1,32 @@
+{
+    "name": "Unbound.2D.Psdimporter.PlayModeTests",
+    "rootNamespace": "Unbound.PsdImporter.Tests",
+    "references": [
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.unity.2d.animation",
+            "expression": "0.0.1",
+            "define": "ENABLE_2D_ANIMATION"
+        },
+        {
+            "name": "com.unbound.2d.animation",
+            "expression": "0.0.1",
+            "define": "ENABLE_2D_ANIMATION"
+        }
+    ],
+    "noEngineReferences": false
+}

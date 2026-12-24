@@ -1,0 +1,5 @@
+/* Clean-room RenameableLabel styles */
+.tile-palette-renameable-label {
+    flex-direction: row;
+    align-items: center;
+}

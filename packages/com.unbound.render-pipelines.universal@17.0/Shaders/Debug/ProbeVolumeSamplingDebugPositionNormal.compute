@@ -1,0 +1,26 @@
+// MIT License - Clean-room Unbound Universal RP Probe Volume debug position/normal sampler.
+#pragma kernel SamplePositionNormal
+
+#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
+#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareNormalsTexture.hlsl"
+
+float4 _DebugScreenUV;      // xy: normalized UV, z: octNormals flag, w: unused
+float4x4 _DebugInvViewProj;
+RWStructuredBuffer<float4> _ResultBuffer;
+
+[numthreads(1, 1, 1)]
+void SamplePositionNormal(uint3 id : SV_DispatchThreadID)
+{
+    float2 uv = saturate(_DebugScreenUV.xy);
+    float rawDepth = SAMPLE_TEXTURE2D_LOD(_CameraDepthTexture, sampler_CameraDepthTexture, uv, 0).r;
+    float3 posWS = ComputeWorldSpacePosition(uv, rawDepth, _DebugInvViewProj);
+
+    float3 packedN = SAMPLE_TEXTURE2D_LOD(_CameraNormalsTexture, sampler_CameraNormalsTexture, uv, 0).xyz;
+    float3 normalWS = (_DebugScreenUV.z > 0.5)
+        ? UrpDecodeOctNormal(packedN.xy)
+        : SafeNormalize(packedN);
+
+    _ResultBuffer[0] = float4(posWS, rawDepth);
+    _ResultBuffer[1] = float4(normalWS, 1.0);
+}

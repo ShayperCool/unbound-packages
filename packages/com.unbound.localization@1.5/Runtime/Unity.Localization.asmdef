@@ -1,0 +1,56 @@
+{
+    "name": "Unity.Localization",
+    "rootNamespace": "UnityEngine.Localization",
+    "references": [
+        "Unity.Addressables",
+        "Unity.InternalAPIEngineBridge.013",
+        "Unity.ResourceManager",
+        "Unity.TextMeshPro",
+        "UnityEngine.UI"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [
+        {
+            "name": "Unity",
+            "expression": "[2021.3,2022.1.0]",
+            "define": "ENABLE_DEVICE_SIMULATOR"
+        },
+        {
+            "name": "Unity",
+            "expression": "2022.3",
+            "define": "ENABLE_DEVICE_SIMULATOR"
+        },
+        {
+            "name": "Unity",
+            "expression": "2020.3",
+            "define": "ENABLE_PROPERTY_VARIANTS"
+        },
+        {
+            "name": "com.unity.modules.audio",
+            "expression": "1.0.0",
+            "define": "MODULE_AUDIO"
+        },
+        {
+            "name": "com.unity.modules.uielements",
+            "expression": "1.0.0",
+            "define": "MODULE_UITK"
+        },
+        {
+            "name": "com.unity.textmeshpro",
+            "expression": "1.0.0",
+            "define": "PACKAGE_TMP"
+        },
+        {
+            "name": "com.unity.ugui",
+            "expression": "1.0.0",
+            "define": "PACKAGE_UGUI"
+        }
+    ],
+    "noEngineReferences": false
+}

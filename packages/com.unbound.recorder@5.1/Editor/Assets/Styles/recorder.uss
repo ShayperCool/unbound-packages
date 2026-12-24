@@ -1,0 +1,48 @@
+/* Copyright (c) 2026 Unbound Engine Contributors - MIT License */
+
+.recorder-window-root {
+    flex-grow: 1;
+    flex-direction: column;
+}
+
+.recorder-toolbar {
+    flex-direction: row;
+    align-items: center;
+    padding: 4px 8px;
+    border-bottom-width: 1px;
+}
+
+.recorder-split-view {
+    flex-grow: 1;
+    flex-direction: row;
+}
+
+.recorder-list-pane {
+    width: 240px;
+    min-width: 180px;
+    border-right-width: 1px;
+    flex-direction: column;
+}
+
+.recorder-inspector-pane {
+    flex-grow: 1;
+    padding: 8px;
+}
+
+.recorder-item {
+    flex-direction: row;
+    align-items: center;
+    padding: 4px 8px;
+}
+
+.recorder-item--selected {
+    border-left-width: 3px;
+}
+
+.recorder-status-bar {
+    height: 22px;
+    flex-direction: row;
+    align-items: center;
+    padding: 0 8px;
+    border-top-width: 1px;
+}

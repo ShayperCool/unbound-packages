@@ -1,0 +1,4 @@
+/* Clean-room Unbound Shader Graph stylesheet: ScreenPositionSlotControlView */
+.ScreenPositionSlotControlView {
+    flex-direction: column;
+}

@@ -1,0 +1,13 @@
+{
+  "name": "com.unbound.services.analytics",
+  "version": "6.1.0",
+  "displayName": "Unbound Services Analytics",
+  "description": "Clean-room Unbound replacement for Unity Services Analytics (6.1), providing telemetry events, data-collection consent lifecycle, ISO 4217 currency minor-unit conversion, and Services Core integration.",
+  "license": "MIT",
+  "dependencies": {
+    "com.unity.modules.jsonserialize": "1.0.0",
+    "com.unity.modules.unitywebrequest": "1.0.0",
+    "com.unity.modules.uielements": "1.0.0",
+    "com.unity.modules.imgui": "1.0.0"
+  }
+}

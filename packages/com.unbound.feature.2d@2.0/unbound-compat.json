@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "replaces": "com.unity.feature.2d",
+  "compatVersion": "2.0.1",
+  "supportedVersions": ">=2.0.0 <3.0.0",
+  "virtualPathAlias": false,
+  "asmdefGuidMap": {},
+  "guidMap": {}
+}

@@ -1,0 +1,4 @@
+.sprite-editor-toolbar {
+    flex-direction: row;
+    height: 22px;
+}

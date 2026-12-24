@@ -1,0 +1,4 @@
+.sprite-outline-overlay {
+    padding: 6px;
+    min-width: 220px;
+}

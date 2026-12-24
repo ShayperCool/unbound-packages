@@ -1,0 +1,11 @@
+{
+  "name": "com.unbound.ai.navigation",
+  "version": "2.0.15",
+  "displayName": "Unbound AI Navigation",
+  "description": "Clean-room Unbound replacement for AI Navigation (2.0), providing NavMeshSurface, NavMeshModifier, NavMeshModifierVolume, NavMeshLink, and Editor navigation authoring and upgrade tools.",
+  "unity": "6000.0",
+  "license": "MIT",
+  "dependencies": {
+    "com.unity.modules.ai": "1.0.0"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "name": "com.unbound.ads.ios-support",
+  "version": "1.0.0",
+  "displayName": "Unbound iOS 14 Advertising Support",
+  "description": "Clean-room iOS App Tracking Transparency (ATT), StoreKit SKAdNetwork bindings, and iOS Info.plist SKAdNetworkItems build postprocessor for Unbound.",
+  "license": "MIT",
+  "dependencies": {}
+}

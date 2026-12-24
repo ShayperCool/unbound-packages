@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "replaces": "com.unity.settings-manager",
+  "compatVersion": "2.1.0",
+  "supportedVersions": ">=1.0.0 <3.0.0",
+  "replacesVersionRange": ">=1.0.0 <3.0.0",
+  "virtualPathAlias": true,
+  "asmdefGuidMap": {
+    "49818357e697641afb75d2f8acaf1861": "Editor/Unity.Settings.Editor.asmdef"
+  },
+  "guidMap": {
+    "7ea67431821494cfca380c0e07258751": "Editor/Attributes.cs",
+    "0846ad73a5274e88951b2645bf7dac6c": "Editor/FileSettingsRepository.cs",
+    "8707cf6fb25b1438b9a0f476f93a76fe": "Editor/ISettingsRepository.cs",
+    "8e2e054ed623847d29efb1262605e8ef": "Editor/PackageSettingsRepository.cs",
+    "30e7b5764902497297f0c9ca80bb179a": "Editor/ProjectUserSettings.cs",
+    "d3c815396f3a64c2d925a2100e08e093": "Editor/Settings.cs",
+    "67c0fca06520e4f78923163f9541ba6c": "Editor/SettingsDictionary.cs",
+    "223e1a5330ab8468782152a65e857f94": "Editor/SettingsGUILayout.cs",
+    "c3ec6d10638d94feaa03c223b6fee2cc": "Editor/UserSetting.cs",
+    "c24f57f3f3c554e51ab791526e33e337": "Editor/UserSettings.cs",
+    "0dc75b34a006d47f48c004031e6ef14d": "Editor/UserSettingsProvider.cs",
+    "6965211c873de4048aa9043e5e287c73": "Editor/UserSettingsRepository.cs",
+    "2d65bb50aabd144ed9c1a4c2bc6d072e": "Editor/ValueWrapper.cs",
+    "9eff477e4332346818c96745043dae9e": "Content/Options.png"
+  }
+}

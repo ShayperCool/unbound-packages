@@ -1,0 +1,32 @@
+/* MIT License - Copyright (c) 2026 Unbound Engine Contributors */
+
+.mp-root {
+    flex-direction: column;
+    flex-grow: 1;
+}
+
+.mp-toolbar {
+    flex-direction: row;
+    align-items: center;
+    min-height: 28px;
+    padding: 4px 6px;
+    border-bottom-width: 1px;
+    border-bottom-color: rgba(0, 0, 0, 0.25);
+}
+
+.mp-workbench-body {
+    flex-direction: row;
+    flex-grow: 1;
+}
+
+.mp-section-header {
+    -unity-font-style: bold;
+    margin-bottom: 4px;
+}
+
+.mp-metric-bar-track {
+    height: 8px;
+    background-color: rgba(0, 0, 0, 0.25);
+    border-radius: 2px;
+    overflow: hidden;
+}

@@ -1,0 +1,35 @@
+{
+    "name": "Unity.2D.Aseprite.Editor",
+    "rootNamespace": "UnityEditor.U2D.Aseprite",
+    "references": [
+        "Unity.2D.Aseprite.Common",
+        "Unity.2D.Sprite.Editor",
+        "Unity.Burst",
+        "Unity.InternalAPIEditorBridge.001",
+        "Unity.Mathematics",
+        "Unity.RenderPipelines.Universal.2D.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": true,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [
+        {
+            "name": "com.unity.render-pipelines.universal",
+            "expression": "1.0.0",
+            "define": "ENABLE_URP"
+        },
+        {
+            "name": "com.unbound.render-pipelines.universal",
+            "expression": "1.0.0",
+            "define": "ENABLE_URP"
+        }
+    ],
+    "noEngineReferences": false
+}

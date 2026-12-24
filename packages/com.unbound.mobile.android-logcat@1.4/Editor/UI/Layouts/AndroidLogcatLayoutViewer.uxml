@@ -1,0 +1,22 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="True">
+    <ui:VisualElement style="flex-grow: 1; flex-direction: column;">
+        <ui:VisualElement style="flex-direction: row; flex-shrink: 0; padding-left: 4px; padding-right: 4px; padding-top: 2px; padding-bottom: 2px;">
+            <ui:TextField name="DisplaySize" label="Display Size" readonly="true" style="flex-grow: 1; margin-right: 6px;" />
+            <ui:TextField name="OverridenDisplaySize" label="Overriden Display Size" readonly="true" style="flex-grow: 1;" />
+        </ui:VisualElement>
+        <ui:TwoPaneSplitView name="MainSplit" fixed-pane-index="0" fixed-pane-initial-dimension="320" orientation="Horizontal" style="flex-grow: 1;">
+            <ui:VisualElement style="flex-grow: 1; min-width: 120px;">
+                <ui:IMGUIContainer name="LayoutImage" style="flex-grow: 1;" />
+            </ui:VisualElement>
+            <ui:TwoPaneSplitView name="LayoutTreeValuesSplit" fixed-pane-index="0" fixed-pane-initial-dimension="260" orientation="Vertical" style="flex-grow: 1; min-width: 180px;">
+                <ui:TreeView name="LayoutNodes" style="flex-grow: 1; min-height: 100px;" />
+                <ui:MultiColumnListView name="NodeValues" style="flex-grow: 1; min-height: 100px;">
+                    <ui:Columns>
+                        <ui:Column name="Name" title="Name" width="160" />
+                        <ui:Column name="Value" title="Value" stretchable="true" />
+                    </ui:Columns>
+                </ui:MultiColumnListView>
+            </ui:TwoPaneSplitView>
+        </ui:TwoPaneSplitView>
+    </ui:VisualElement>
+</ui:UXML>

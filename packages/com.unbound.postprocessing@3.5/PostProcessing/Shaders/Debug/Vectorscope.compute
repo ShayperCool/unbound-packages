@@ -1,0 +1,29 @@
+#pragma kernel KVectorscopeGather
+#pragma kernel KVectorscopeClear
+
+RWStructuredBuffer<uint> _VectorscopeBuffer;
+Texture2D<float4> _Source;
+float4 _Params;
+
+[numthreads(16, 16, 1)]
+void KVectorscopeClear(uint3 id : SV_DispatchThreadID)
+{
+    uint sz = (uint)_Params.z;
+    if (id.x < sz && id.y < sz)
+        _VectorscopeBuffer[id.y * sz + id.x] = 0;
+}
+
+[numthreads(16, 16, 1)]
+void KVectorscopeGather(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x < (uint)_Params.x && id.y < (uint)_Params.y)
+    {
+        uint sz = (uint)_Params.z;
+        float3 c = saturate(_Source.Load(int3(id.xy, 0)).rgb);
+        float cb = -0.168736 * c.r - 0.331264 * c.g + 0.5 * c.b + 0.5;
+        float cr =  0.5 * c.r - 0.418688 * c.g - 0.081312 * c.b + 0.5;
+        uint x = min((uint)(saturate(cb) * (sz - 1)), sz - 1);
+        uint y = min((uint)(saturate(cr) * (sz - 1)), sz - 1);
+        InterlockedAdd(_VectorscopeBuffer[y * sz + x], 1);
+    }
+}

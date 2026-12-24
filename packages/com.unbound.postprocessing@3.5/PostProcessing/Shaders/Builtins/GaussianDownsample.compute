@@ -1,0 +1,17 @@
+#pragma kernel KMain
+
+Texture2D<float4> _Source;
+RWTexture2D<float4> _Result;
+float4 _Size;
+
+[numthreads(8, 8, 1)]
+void KMain(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x < (uint)_Size.x && id.y < (uint)_Size.y)
+    {
+        int2 p = int2(id.xy * 2);
+        float4 s = _Source.Load(int3(p, 0)) + _Source.Load(int3(p + int2(1, 0), 0))
+                 + _Source.Load(int3(p + int2(0, 1), 0)) + _Source.Load(int3(p + int2(1, 1), 0));
+        _Result[id.xy] = s * 0.25;
+    }
+}

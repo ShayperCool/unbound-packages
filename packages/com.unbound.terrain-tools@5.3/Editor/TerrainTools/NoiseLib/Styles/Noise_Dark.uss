@@ -1,0 +1,10 @@
+.noise-editor-root {
+    background-color: #2b2b2b;
+    color: #d8d8d8;
+    padding: 6px;
+}
+.noise-preview-box {
+    border-width: 1px;
+    border-color: #1c1c1c;
+    margin-bottom: 6px;
+}

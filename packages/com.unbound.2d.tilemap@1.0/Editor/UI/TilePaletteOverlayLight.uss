@@ -1,0 +1,5 @@
+/* Clean-room light theme styles: TilePaletteOverlayLight */
+.tile-palette-root {
+    background-color: #c8c8c8;
+    color: #222222;
+}

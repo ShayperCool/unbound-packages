@@ -1,0 +1,25 @@
+// Clean-room GPU Resident Drawer wind history copy compute kernel.
+#pragma kernel WindDataCopyHistoryMain
+
+StructuredBuffer<uint> _WindInstanceIndices;
+StructuredBuffer<float4> _CurrentWindParams;
+RWStructuredBuffer<float4> _HistoryWindParams;
+
+uint _WindInstanceCount;
+uint _Vec4Stride;
+
+[numthreads(64, 1, 1)]
+void WindDataCopyHistoryMain(uint3 id : SV_DispatchThreadID)
+{
+    uint idx = id.x;
+    if (idx >= _WindInstanceCount)
+        return;
+
+    uint dst = _WindInstanceIndices[idx];
+    uint stride = max(_Vec4Stride, 1u);
+    uint baseOffset = dst * stride;
+    for (uint i = 0u; i < stride; i++)
+    {
+        _HistoryWindParams[baseOffset + i] = _CurrentWindParams[baseOffset + i];
+    }
+}

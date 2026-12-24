@@ -1,0 +1,4 @@
+/* Clean-room Unbound Shader Graph stylesheet: ShaderPort */
+.ShaderPort {
+    flex-direction: column;
+}

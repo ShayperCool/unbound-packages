@@ -1,0 +1,20 @@
+{
+    "name": "Unity.AI.Navigation.Updater",
+    "rootNamespace": "Unity.AI.Navigation.Updater",
+    "references": [
+        "Unity.AI.Navigation",
+        "Unity.AI.Navigation.Editor",
+        "Unity.AI.Navigation.Editor.ConversionSystem"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

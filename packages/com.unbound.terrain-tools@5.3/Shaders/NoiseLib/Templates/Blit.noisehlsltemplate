@@ -1,0 +1,9 @@
+// Clean-room NoiseBlit template
+Shader "${ShaderName}"
+{
+    SubShader
+    {
+        Cull Off ZWrite Off ZTest Always
+        ${Passes}
+    }
+}

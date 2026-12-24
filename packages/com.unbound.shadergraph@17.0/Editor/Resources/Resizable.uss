@@ -1,0 +1,4 @@
+/* Clean-room Unbound Shader Graph stylesheet: Resizable */
+.Resizable {
+    flex-direction: column;
+}

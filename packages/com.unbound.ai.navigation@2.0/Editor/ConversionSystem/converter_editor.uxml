@@ -1,0 +1,10 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements">
+    <ui:VisualElement name="converterEditorRoot" class="converter-editor-root">
+        <ui:Label name="converterHeader" text="Navigation Updater" class="converter-editor-header" />
+        <ui:ScrollView name="convertersList" />
+        <ui:VisualElement name="converterFooter" class="converter-editor-footer">
+            <ui:Button name="initializeButton" text="Initialize Converters" />
+            <ui:Button name="convertButton" text="Convert Assets" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

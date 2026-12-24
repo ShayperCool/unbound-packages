@@ -1,0 +1,119 @@
+#pragma kernel CSVFXCopyBuffer
+#pragma kernel CSVFXCopyStructBuffer
+#pragma kernel CSVFXInitDeadListBuffer
+#pragma kernel CSVFXZeroInitBuffer
+#pragma kernel CSVFXBatchCopyCountUint
+#pragma kernel CSVFXBatchCopyCountKvp
+#pragma kernel CSVFXInitBoundsBuffer
+#pragma kernel CSVFXCopyStructBufferSelf
+
+struct KVP
+{
+    float key;
+    uint index;
+};
+
+ByteAddressBuffer srcBuffer;
+RWByteAddressBuffer dstBuffer;
+StructuredBuffer<uint> srcStructBufferUint;
+StructuredBuffer<KVP> srcStructBufferKvp;
+RWStructuredBuffer<uint> dstStructBuffer;
+
+uint srcOffset;
+uint dstOffset;
+uint size;
+uint dispatchWidth;
+uint capacity;
+
+uint FlatIndex(uint3 groupId, uint3 groupThreadId)
+{
+    return (groupId.x + groupId.y * max(dispatchWidth, 1u)) * 64u + groupThreadId.x;
+}
+
+[numthreads(64, 1, 1)]
+void CSVFXCopyBuffer(uint3 groupId : SV_GroupID, uint3 groupThreadId : SV_GroupThreadID)
+{
+    uint idx = FlatIndex(groupId, groupThreadId);
+    if (idx < size)
+    {
+        uint val = srcBuffer.Load((srcOffset + idx) * 4u);
+        dstBuffer.Store((dstOffset + idx) * 4u, val);
+    }
+}
+
+[numthreads(64, 1, 1)]
+void CSVFXCopyStructBuffer(uint3 groupId : SV_GroupID, uint3 groupThreadId : SV_GroupThreadID)
+{
+    uint idx = FlatIndex(groupId, groupThreadId);
+    if (idx < size)
+    {
+        dstStructBuffer[dstOffset + idx] = srcStructBufferUint[srcOffset + idx];
+    }
+}
+
+[numthreads(64, 1, 1)]
+void CSVFXInitDeadListBuffer(uint3 groupId : SV_GroupID, uint3 groupThreadId : SV_GroupThreadID)
+{
+    uint idx = FlatIndex(groupId, groupThreadId);
+    if (idx == 0u)
+    {
+        dstStructBuffer[dstOffset + 0u] = capacity;
+        dstStructBuffer[dstOffset + 1u] = capacity;
+    }
+    if (idx < capacity)
+    {
+        dstStructBuffer[dstOffset + 2u + idx] = capacity - idx - 1u;
+    }
+}
+
+[numthreads(64, 1, 1)]
+void CSVFXZeroInitBuffer(uint3 groupId : SV_GroupID, uint3 groupThreadId : SV_GroupThreadID)
+{
+    uint idx = FlatIndex(groupId, groupThreadId);
+    if (idx < size)
+    {
+        dstBuffer.Store((dstOffset + idx) * 4u, 0u);
+    }
+}
+
+[numthreads(64, 1, 1)]
+void CSVFXBatchCopyCountUint(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x < size)
+    {
+        dstBuffer.Store((dstOffset + id.x) * 4u, srcStructBufferUint[id.x]);
+    }
+}
+
+[numthreads(64, 1, 1)]
+void CSVFXBatchCopyCountKvp(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x < size)
+    {
+        dstBuffer.Store((dstOffset + id.x) * 4u, srcStructBufferKvp[id.x].index);
+    }
+}
+
+[numthreads(64, 1, 1)]
+void CSVFXInitBoundsBuffer(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x < size)
+    {
+        uint base = (dstOffset + id.x * 6u) * 4u;
+        dstBuffer.Store(base + 0u, 0xFFFFFFFFu);
+        dstBuffer.Store(base + 4u, 0xFFFFFFFFu);
+        dstBuffer.Store(base + 8u, 0xFFFFFFFFu);
+        dstBuffer.Store(base + 12u, 0u);
+        dstBuffer.Store(base + 16u, 0u);
+        dstBuffer.Store(base + 20u, 0u);
+    }
+}
+
+[numthreads(64, 1, 1)]
+void CSVFXCopyStructBufferSelf(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x < size)
+    {
+        dstStructBuffer[dstOffset + id.x] = dstStructBuffer[srcOffset + id.x];
+    }
+}

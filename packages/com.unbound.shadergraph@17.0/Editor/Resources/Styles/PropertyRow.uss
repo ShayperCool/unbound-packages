@@ -1,0 +1,4 @@
+/* Clean-room Unbound Shader Graph stylesheet: PropertyRow */
+.PropertyRow {
+    flex-direction: column;
+}

@@ -1,0 +1,122 @@
+#pragma kernel ClearSdf
+#pragma kernel AccumulateMeshSdf
+#pragma kernel FinalizeSdf
+#pragma kernel ReadbackSdf
+
+#include "Packages/com.unity.visualeffectgraph/Shaders/SDFBaker/SdfUtils.hlsl"
+
+RWTexture3D<float> SdfTexture;
+RWStructuredBuffer<float> DistanceBuffer;
+RWStructuredBuffer<uint> ParityBuffer;
+StructuredBuffer<float3> VertexBuffer;
+StructuredBuffer<uint> IndexBuffer;
+RWStructuredBuffer<float> ReadbackBuffer;
+
+float4 GridSize;      // xyz = grid dims, w = sdfOffset
+float3 BoxCenter;
+float3 BoxSize;
+uint TriStart;
+uint TriCount;
+uint SignPassesCount;
+float Threshold;
+
+float3 GetSignRayDirection(uint passIdx, uint totalPasses)
+{
+    // Deterministic Fibonacci sphere directions (non-axis-aligned to avoid triangle edge degeneracies)
+    float fi = (float)passIdx + 0.5f;
+    float n = max((float)totalPasses, 1.0f);
+    float z = 1.0f - (2.0f * fi) / n;
+    float r = sqrt(max(0.0f, 1.0f - z * z));
+    float phi = fi * 2.39996323f + 0.371f;
+    return normalize(float3(r * cos(phi), r * sin(phi), z));
+}
+
+[numthreads(4, 4, 4)]
+void ClearSdf(uint3 id : SV_DispatchThreadID)
+{
+    uint3 dim = (uint3)GridSize.xyz;
+    if (id.x >= dim.x || id.y >= dim.y || id.z >= dim.z)
+        return;
+    uint flatIdx = id.x + id.y * dim.x + id.z * (dim.x * dim.y);
+    float initDist = length(BoxSize) * 2.0f;
+    DistanceBuffer[flatIdx] = initDist;
+    ParityBuffer[flatIdx] = 0u;
+    SdfTexture[id] = initDist + GridSize.w;
+}
+
+[numthreads(4, 4, 4)]
+void AccumulateMeshSdf(uint3 id : SV_DispatchThreadID)
+{
+    uint3 dim = (uint3)GridSize.xyz;
+    if (id.x >= dim.x || id.y >= dim.y || id.z >= dim.z)
+        return;
+
+    uint flatIdx = id.x + id.y * dim.x + id.z * (dim.x * dim.y);
+    float3 uvw = ((float3)id + 0.5f) / max(GridSize.xyz, float3(1.0f, 1.0f, 1.0f));
+    float3 p = BoxCenter + (uvw - 0.5f) * BoxSize;
+    float rayLen = length(BoxSize) * 2.5f + 1.0f;
+
+    float minDist = DistanceBuffer[flatIdx];
+    uint parityMask = ParityBuffer[flatIdx];
+    uint passes = min(SignPassesCount, 20u);
+
+    for (uint ti = 0u; ti < TriCount; ti++)
+    {
+        uint baseIdx = (TriStart + ti) * 3u;
+        Tri t;
+        t.a = VertexBuffer[IndexBuffer[baseIdx + 0u]];
+        t.b = VertexBuffer[IndexBuffer[baseIdx + 1u]];
+        t.c = VertexBuffer[IndexBuffer[baseIdx + 2u]];
+
+        float d = ComputeDistancePointTri(p, t);
+        if (d < minDist)
+            minDist = d;
+
+        for (uint rp = 0u; rp < passes; rp++)
+        {
+            float3 dir = GetSignRayDirection(rp, passes);
+            float hitT;
+            if (IntersectSegmentTriangle(p, p + dir * rayLen, t, hitT))
+            {
+                parityMask ^= (1u << rp);
+            }
+        }
+    }
+
+    DistanceBuffer[flatIdx] = minDist;
+    ParityBuffer[flatIdx] = parityMask;
+}
+
+[numthreads(4, 4, 4)]
+void FinalizeSdf(uint3 id : SV_DispatchThreadID)
+{
+    uint3 dim = (uint3)GridSize.xyz;
+    if (id.x >= dim.x || id.y >= dim.y || id.z >= dim.z)
+        return;
+
+    uint flatIdx = id.x + id.y * dim.x + id.z * (dim.x * dim.y);
+    float dist = DistanceBuffer[flatIdx];
+    uint passes = min(SignPassesCount, 20u);
+    if (passes > 0u)
+    {
+        uint mask = ParityBuffer[flatIdx] & ((1u << passes) - 1u);
+        mask = mask - ((mask >> 1u) & 0x55555555u);
+        mask = (mask & 0x33333333u) + ((mask >> 2u) & 0x33333333u);
+        uint insideVotes = (((mask + (mask >> 4u)) & 0x0F0F0F0Fu) * 0x01010101u) >> 24u;
+        float voteRatio = (float)insideVotes / (float)passes;
+        if (voteRatio >= Threshold)
+            dist = -dist;
+    }
+
+    SdfTexture[id] = dist + GridSize.w;
+}
+
+[numthreads(4, 4, 4)]
+void ReadbackSdf(uint3 id : SV_DispatchThreadID)
+{
+    uint3 dim = (uint3)GridSize.xyz;
+    if (id.x >= dim.x || id.y >= dim.y || id.z >= dim.z)
+        return;
+    uint flatIdx = id.x + id.y * dim.x + id.z * (dim.x * dim.y);
+    ReadbackBuffer[flatIdx] = SdfTexture[id];
+}

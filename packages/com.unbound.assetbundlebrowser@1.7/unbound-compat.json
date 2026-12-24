@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "replaces": "com.unity.assetbundlebrowser",
+  "compatVersion": "1.7.0",
+  "supportedVersions": ">=1.0.0 <2.0.0",
+  "replacesVersionRange": ">=1.0.0 <2.0.0",
+  "virtualPathAlias": true,
+  "asmdefGuidMap": {
+    "c4b8fc492eac8184fb9a42684cf8c464": "Editor/Unity.AssetBundleBrowser.Editor.asmdef"
+  },
+  "guidMap": {
+    "15478322cbd3d2f4a862552f839978da": "Editor/AssetBundleBrowserMain.cs",
+    "10d204eff91c2e844b26a7dee989f978": "Editor/AssetBundleBuildTab.cs",
+    "919244bce66418940b1be40b992ffb7c": "Editor/AssetBundleDataSource/ABDataSource.cs",
+    "d8b537f111d73db4dac7f6a47a53b8d8": "Editor/AssetBundleDataSource/ABDataSourceProvider.cs",
+    "22084e56372f59e47a3fcd9c3b291923": "Editor/AssetBundleDataSource/AssetDatabaseABDataSource.cs",
+    "4f53b921dc74d344a98b8624b7b95a8b": "Editor/AssetBundleManageTab.cs",
+    "8f45129f30a7a9b4caf06fa3cbb90882": "Editor/AssetBundleModel/ABModel.cs",
+    "9f5923f93f7306f4182aecb2dd06ef8d": "Editor/AssetBundleModel/ABModelAssetInfo.cs",
+    "0909f7af70db1114abcc90714f37acb2": "Editor/AssetBundleModel/ABModelBundleInfo.cs",
+    "54744ac396176e74aaed3c5053b12150": "Editor/AssetBundleTree.cs",
+    "a3caba452c4f3a543b831e94871aebc6": "Editor/AssetListTree.cs",
+    "37b2e435499908144b0d282ed2719039": "Editor/BundleDetailList.cs",
+    "c6578866792bb814088661383f4a7471": "Editor/InspectTab/AssetBundleInspectTab.cs",
+    "0544e0691b210254c9301d8fb106c04a": "Editor/InspectTab/AssetBundleRecord.cs",
+    "3573b64da26ccbb44a0ad5b58ba36d25": "Editor/InspectTab/InspectSingleBundle.cs",
+    "eae882f6f29224b4092f04878a38a0cb": "Editor/InspectTab/InspectTreeView.cs",
+    "e706f069c95acf9439828b4a3144c2a7": "Editor/MessageList.cs",
+    "d88fac5a61f1ec947afdfb1d3124030c": "Editor/MessageSystem.cs",
+    "e0af1b5107fe5c2428026d9f032c64c0": "Editor/Icons/ABundleBrowserIconY1756Basic.png",
+    "2c52be92045472a4bb2d2fa348b08d6d": "Editor/Icons/ABundleBrowserIconY1756Scene.png",
+    "521ac7d05d42f41408ec95eaedef87cd": "Documentation/images/ABundleBrowserIconY1756Basic.png",
+    "63255dcf53aebf34a8b1162ee502ebe1": "Documentation/images/ABundleBrowserIconY1756Scene.png",
+    "e3aa429e1ebaddb41ad13211560ea5e8": "Documentation/images/browser_configure2.png",
+    "18223d49715730347b997e6682fe49e5": "Documentation/images/browser_header.png"
+  }
+}

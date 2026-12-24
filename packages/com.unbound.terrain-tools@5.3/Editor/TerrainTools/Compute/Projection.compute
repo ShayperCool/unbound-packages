@@ -1,0 +1,43 @@
+#pragma kernel Divergence
+#pragma kernel GradientSubtract
+
+Texture2D<float2> VelocityTex2D;
+RWTexture2D<float2> VelocityOutTex2D;
+Texture2D<float> DivergenceTex2D;
+Texture2D<float> PressureTex2D;
+RWTexture2D<float> OutputTex2D;
+float2 dxdy;
+
+[numthreads(8, 8, 1)]
+void Divergence(uint3 id : SV_DispatchThreadID)
+{
+    uint w, h;
+    OutputTex2D.GetDimensions(w, h);
+    if (id.x >= w || id.y >= h) return;
+
+    int2 p = int2(id.xy);
+    int2 maxP = int2((int)w - 1, (int)h - 1);
+    float vR = VelocityTex2D[clamp(p + int2(1, 0), int2(0, 0), maxP)].x;
+    float vL = VelocityTex2D[clamp(p + int2(-1, 0), int2(0, 0), maxP)].x;
+    float vU = VelocityTex2D[clamp(p + int2(0, 1), int2(0, 0), maxP)].y;
+    float vD = VelocityTex2D[clamp(p + int2(0, -1), int2(0, 0), maxP)].y;
+    OutputTex2D[id.xy] = 0.5 * ((vR - vL) / max(dxdy.x, 1e-4) + (vU - vD) / max(dxdy.y, 1e-4));
+}
+
+[numthreads(8, 8, 1)]
+void GradientSubtract(uint3 id : SV_DispatchThreadID)
+{
+    uint w, h;
+    VelocityOutTex2D.GetDimensions(w, h);
+    if (id.x >= w || id.y >= h) return;
+
+    int2 p = int2(id.xy);
+    int2 maxP = int2((int)w - 1, (int)h - 1);
+    float pR = PressureTex2D[clamp(p + int2(1, 0), int2(0, 0), maxP)];
+    float pL = PressureTex2D[clamp(p + int2(-1, 0), int2(0, 0), maxP)];
+    float pU = PressureTex2D[clamp(p + int2(0, 1), int2(0, 0), maxP)];
+    float pD = PressureTex2D[clamp(p + int2(0, -1), int2(0, 0), maxP)];
+    float2 v = VelocityTex2D[p];
+    v -= 0.5 * float2((pR - pL) / max(dxdy.x, 1e-4), (pU - pD) / max(dxdy.y, 1e-4));
+    VelocityOutTex2D[id.xy] = v;
+}

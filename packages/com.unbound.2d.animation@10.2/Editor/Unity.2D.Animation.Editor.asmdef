@@ -1,0 +1,59 @@
+{
+    "name": "Unity.2D.Animation.Editor",
+    "rootNamespace": "UnityEditor.U2D.Animation",
+    "references": [
+        "Unity.2D.Common.Runtime",
+        "Unity.2D.Common.Editor",
+        "Unity.2D.Sprite.Editor",
+        "Unity.InternalAPIEngineBridge.001",
+        "Unity.InternalAPIEditorBridge.001",
+        "Unity.2D.Animation.Runtime"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": true,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [
+        {
+            "name": "com.unity.2d.sprite",
+            "expression": "1.0.0",
+            "define": "HAS_UNITY_2D_SPRITE"
+        },
+        {
+            "name": "com.unbound.2d.sprite",
+            "expression": "1.0.0",
+            "define": "HAS_UNITY_2D_SPRITE"
+        },
+        {
+            "name": "com.unity.collections",
+            "expression": "2.0.0-exp",
+            "define": "COLLECTIONS_2_0_OR_ABOVE"
+        },
+        {
+            "name": "Unity",
+            "expression": "2023.2.0a22",
+            "define": "USE_NEW_EDITOR_ANALYTICS"
+        },
+        {
+            "name": "Unity",
+            "expression": "2023.3.0a1",
+            "define": "ENABLE_UXML_SERIALIZED_DATA"
+        },
+        {
+            "name": "Unity",
+            "expression": "[2021.3,2023.3.0a1)",
+            "define": "ENABLE_UXML_TRAITS"
+        },
+        {
+            "name": "Unity",
+            "expression": "2023.2",
+            "define": "ENABLE_RUNTIME_DATA_BINDINGS"
+        }
+    ],
+    "noEngineReferences": false
+}

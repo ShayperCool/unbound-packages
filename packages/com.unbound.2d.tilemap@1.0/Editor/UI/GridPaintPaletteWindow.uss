@@ -1,0 +1,12 @@
+/* Clean-room GridPaintPaletteWindow styles */
+.tile-palette-window {
+    flex-grow: 1;
+    flex-direction: column;
+}
+.tile-palette-toolbar {
+    flex-direction: row;
+    align-items: center;
+}
+.tile-palette-clipboard {
+    flex-grow: 1;
+}

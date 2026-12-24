@@ -1,0 +1,16 @@
+{
+  "name": "com.unbound.polybrush",
+  "version": "1.2.1",
+  "displayName": "Unbound Polybrush",
+  "description": "Clean-room Unbound replacement for Polybrush (1.2), providing in-Editor mesh sculpting, vertex smoothing, vertex color painting, texture blending, prefab scattering, and runtime preservation of sculpted and painted mesh data.",
+  "unity": "2021.3",
+  "license": "MIT",
+  "dependencies": {
+    "com.unbound.settings-manager": "2.1.0",
+    "com.unity.modules.imgui": "1.0.0"
+  },
+  "unbound": {
+    "replaces": "com.unity.polybrush",
+    "replacesVersionRange": ">=1.0.0 <2.0.0"
+  }
+}

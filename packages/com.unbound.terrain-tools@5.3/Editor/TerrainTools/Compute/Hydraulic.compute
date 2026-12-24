@@ -1,0 +1,100 @@
+#pragma kernel SimulateWaterFlow
+#pragma kernel HydraulicErosion
+
+RWTexture2D<float> TerrainHeight;
+Texture2D<float> TerrainHeightPrev;
+RWTexture2D<float> Water;
+Texture2D<float> WaterPrev;
+RWTexture2D<float2> WaterVel;
+Texture2D<float2> WaterVelPrev;
+RWTexture2D<float4> Flux;
+Texture2D<float4> FluxPrev;
+RWTexture2D<float> Sediment;
+Texture2D<float> SedimentPrev;
+Texture2D<float> Hardness;
+Texture2D<float> PrecipMask;
+Texture2D<float> Collision;
+RWTexture2D<float> Eroded;
+
+float DT;
+float EffectScalar;
+float4 RiverBedScalars;
+float4 SedimentScalars;
+float4 WaterTransportScalars;
+float2 dxdy;
+float4 terrainDim;
+float4 texDim;
+
+int2 MapMaskCoord(uint2 id, uint w, uint h, uint mw, uint mh)
+{
+    float2 uv = (float2(id) + 0.5) / float2(max(w, 1u), max(h, 1u));
+    return clamp(int2(uv * float2(mw, mh)), int2(0, 0), int2((int)max(mw, 1u) - 1, (int)max(mh, 1u) - 1));
+}
+
+[numthreads(8, 8, 1)]
+void SimulateWaterFlow(uint3 id : SV_DispatchThreadID)
+{
+    uint w, h, pmW, pmH;
+    Water.GetDimensions(w, h);
+    if (id.x >= w || id.y >= h) return;
+
+    PrecipMask.GetDimensions(pmW, pmH);
+    int2 p = int2(id.xy);
+    int2 maxP = int2((int)w - 1, (int)h - 1);
+    float precip = PrecipMask[MapMaskCoord(id.xy, w, h, pmW, pmH)];
+    float d0 = WaterPrev[p] + precip * WaterTransportScalars.x * DT;
+    float h0 = TerrainHeightPrev[p] + d0;
+
+    int2 pL = clamp(p + int2(-1, 0), int2(0, 0), maxP);
+    int2 pR = clamp(p + int2( 1, 0), int2(0, 0), maxP);
+    int2 pD = clamp(p + int2( 0,-1), int2(0, 0), maxP);
+    int2 pU = clamp(p + int2( 0, 1), int2(0, 0), maxP);
+
+    float4 f = FluxPrev[p];
+    float g = max(WaterTransportScalars.z, 9.81);
+    f.x = max(0.0, f.x + DT * g * (h0 - (TerrainHeightPrev[pL] + WaterPrev[pL])));
+    f.y = max(0.0, f.y + DT * g * (h0 - (TerrainHeightPrev[pR] + WaterPrev[pR])));
+    f.z = max(0.0, f.z + DT * g * (h0 - (TerrainHeightPrev[pD] + WaterPrev[pD])));
+    f.w = max(0.0, f.w + DT * g * (h0 - (TerrainHeightPrev[pU] + WaterPrev[pU])));
+
+    float outSum = f.x + f.y + f.z + f.w;
+    float cellArea = max(dxdy.x * dxdy.y, 1e-4);
+    float k = outSum > 1e-6 ? min(1.0, d0 * cellArea / (outSum * max(DT, 1e-4))) : 0.0;
+    f *= k;
+    Flux[p] = f;
+
+    // Accumulate incoming neighbor fluxes minus outgoing flux (zero inflow across outer boundaries)
+    float inL = (p.x > 0) ? FluxPrev[pL].y : 0.0;
+    float inR = (p.x < (int)w - 1) ? FluxPrev[pR].x : 0.0;
+    float inD = (p.y > 0) ? FluxPrev[pD].w : 0.0;
+    float inU = (p.y < (int)h - 1) ? FluxPrev[pU].z : 0.0;
+    float netFlux = (inL + inR + inD + inU) - (f.x + f.y + f.z + f.w);
+    float d1 = max(0.0, d0 + DT * netFlux / cellArea);
+    Water[p] = max(0.0, d1 * (1.0 - saturate(WaterTransportScalars.y * DT)));
+
+    float vx = 0.5 * ((inL - f.x) + (f.y - inR));
+    float vy = 0.5 * ((inD - f.z) + (f.w - inU));
+    WaterVel[p] = float2(vx, vy);
+}
+
+[numthreads(8, 8, 1)]
+void HydraulicErosion(uint3 id : SV_DispatchThreadID)
+{
+    uint w, h, hdW, hdH;
+    TerrainHeight.GetDimensions(w, h);
+    if (id.x >= w || id.y >= h) return;
+
+    Hardness.GetDimensions(hdW, hdH);
+    int2 p = int2(id.xy);
+    float height = TerrainHeightPrev[p];
+    float sed = SedimentPrev[p];
+    float speed = length(WaterVelPrev[p]);
+    float capacity = SedimentScalars.x * speed;
+    float hardness = max(Hardness[MapMaskCoord(id.xy, w, h, hdW, hdH)], 0.05);
+    float delta = (capacity > sed)
+        ? (capacity - sed) * SedimentScalars.y * hardness * DT * EffectScalar
+        : (capacity - sed) * SedimentScalars.z * DT * EffectScalar;
+    TerrainHeight[p] = clamp(height - delta, 0.0, 0.5);
+    Sediment[p] = max(0.0, sed + delta);
+    Eroded[p] = delta;
+}

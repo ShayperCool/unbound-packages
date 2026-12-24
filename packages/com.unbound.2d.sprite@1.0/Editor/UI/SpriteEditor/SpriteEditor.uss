@@ -1,0 +1,3 @@
+.sprite-editor-root {
+    flex-grow: 1;
+}

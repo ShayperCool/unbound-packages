@@ -1,0 +1,24 @@
+// MIT License - Copyright (c) 2026 Unbound Engine Contributors
+
+#pragma kernel ColorLerpKernel
+
+RWStructuredBuffer<float4> resultColors;
+StructuredBuffer<float> weightBuffer;
+StructuredBuffer<float4> originalColorBuffer;
+StructuredBuffer<float4> lerpColorBuffer;
+float4 mask;
+uint numVerts;
+
+[numthreads(512, 1, 1)]
+void ColorLerpKernel(uint3 id : SV_DispatchThreadID)
+{
+    uint idx = id.x;
+    if (idx >= numVerts)
+        return;
+
+    float weight = saturate(weightBuffer[idx]);
+    float4 orig = originalColorBuffer[idx];
+    float4 target = lerpColorBuffer[idx];
+    float4 blended = lerp(orig, target, weight);
+    resultColors[idx] = lerp(orig, blended, mask);
+}

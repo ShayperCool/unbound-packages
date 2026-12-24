@@ -1,0 +1,30 @@
+#pragma kernel BitHistogram
+
+StructuredBuffer<uint> g_keys;
+RWStructuredBuffer<uint> g_histograms;
+
+uint g_num_keys;
+uint g_bit_shift;
+
+groupshared uint s_localHist[16];
+
+[numthreads(256, 1, 1)]
+void BitHistogram(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID, uint3 dtid : SV_DispatchThreadID)
+{
+    if (gtid.x < 16u)
+        s_localHist[gtid.x] = 0u;
+    GroupMemoryBarrierWithGroupSync();
+
+    if (dtid.x < g_num_keys)
+    {
+        uint digit = (g_keys[dtid.x] >> g_bit_shift) & 15u;
+        InterlockedAdd(s_localHist[digit], 1u);
+    }
+    GroupMemoryBarrierWithGroupSync();
+
+    if (gtid.x < 16u)
+    {
+        uint numGroups = (g_num_keys + 255u) / 256u;
+        g_histograms[gtid.x * numGroups + gid.x] = s_localHist[gtid.x];
+    }
+}

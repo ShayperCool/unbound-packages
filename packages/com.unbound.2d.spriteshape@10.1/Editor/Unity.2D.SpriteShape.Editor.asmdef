@@ -1,0 +1,28 @@
+{
+    "name": "Unity.2D.SpriteShape.Editor",
+    "rootNamespace": "UnityEditor.U2D",
+    "references": [
+        "Unity.2D.Common.Editor",
+        "Unity.2D.Common.Path.Editor",
+        "Unity.2D.Common.Runtime",
+        "Unity.2D.SpriteShape.Runtime",
+        "Unity.InternalAPIEditorBridge.001"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [
+        {
+            "name": "Unity",
+            "expression": "2023.2.0a22",
+            "define": "USE_NEW_EDITOR_ANALYTICS"
+        }
+    ],
+    "noEngineReferences": false
+}

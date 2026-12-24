@@ -1,0 +1,5 @@
+/* Clean-room TilePaletteOverlay styles */
+.tile-palette-overlay {
+    flex-direction: column;
+    padding: 2px;
+}

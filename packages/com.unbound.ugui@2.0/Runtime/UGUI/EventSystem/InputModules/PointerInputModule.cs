@@ -1,0 +1,300 @@
+// Clean-room Unbound UGUI PointerInputModule (MIT License)
+using System.Collections.Generic;
+using System.Text;
+using UnityEngine;
+
+namespace UnityEngine.EventSystems
+{
+    public abstract partial class PointerInputModule : BaseInputModule
+    {
+        public const int kMouseLeftId = -1;
+        public const int kMouseRightId = -2;
+        public const int kMouseMiddleId = -3;
+        public const int kFakeTouchesId = -4;
+
+        protected Dictionary<int, PointerEventData> m_PointerData = new Dictionary<int, PointerEventData>();
+        private readonly MouseState m_MouseState = new MouseState();
+
+        public partial class ButtonState
+        {
+            private PointerEventData.InputButton m_Button = PointerEventData.InputButton.Left;
+            private MouseButtonEventData m_EventData;
+
+            public MouseButtonEventData eventData
+            {
+                get => m_EventData;
+                set => m_EventData = value;
+            }
+
+            public PointerEventData.InputButton button
+            {
+                get => m_Button;
+                set => m_Button = value;
+            }
+        }
+
+        public partial class MouseState
+        {
+            private readonly List<ButtonState> m_TrackedButtons = new List<ButtonState>();
+
+            public bool AnyPressesThisFrame()
+            {
+                for (int i = 0; i < m_TrackedButtons.Count; i++)
+                    if (m_TrackedButtons[i].eventData.PressedThisFrame())
+                        return true;
+                return false;
+            }
+
+            public bool AnyReleasesThisFrame()
+            {
+                for (int i = 0; i < m_TrackedButtons.Count; i++)
+                    if (m_TrackedButtons[i].eventData.ReleasedThisFrame())
+                        return true;
+                return false;
+            }
+
+            public ButtonState GetButtonState(PointerEventData.InputButton button)
+            {
+                for (int i = 0; i < m_TrackedButtons.Count; i++)
+                {
+                    if (m_TrackedButtons[i].button == button)
+                        return m_TrackedButtons[i];
+                }
+                var created = new ButtonState { button = button, eventData = new MouseButtonEventData() };
+                m_TrackedButtons.Add(created);
+                return created;
+            }
+
+            public void SetButtonState(PointerEventData.InputButton button, PointerEventData.FramePressState stateForMouseButton, PointerEventData data)
+            {
+                var toModify = GetButtonState(button);
+                toModify.eventData.buttonState = stateForMouseButton;
+                toModify.eventData.buttonData = data;
+            }
+        }
+
+        public partial class MouseButtonEventData
+        {
+            public PointerEventData.FramePressState buttonState;
+            public PointerEventData buttonData;
+
+            public bool PressedThisFrame()
+            {
+                return buttonState == PointerEventData.FramePressState.Pressed ||
+                       buttonState == PointerEventData.FramePressState.PressedAndReleased;
+            }
+
+            public bool ReleasedThisFrame()
+            {
+                return buttonState == PointerEventData.FramePressState.Released ||
+                       buttonState == PointerEventData.FramePressState.PressedAndReleased;
+            }
+        }
+
+        protected bool GetPointerData(int id, out PointerEventData data, bool create)
+        {
+            if (!m_PointerData.TryGetValue(id, out data) && create)
+            {
+                data = new PointerEventData(eventSystem) { pointerId = id };
+                m_PointerData.Add(id, data);
+                return true;
+            }
+            return false;
+        }
+
+        protected void RemovePointerData(PointerEventData data)
+        {
+            if (data != null)
+                m_PointerData.Remove(data.pointerId);
+        }
+
+        protected PointerEventData GetTouchPointerEventData(Touch input, out bool pressed, out bool released)
+        {
+            bool created = GetPointerData(input.fingerId, out PointerEventData pointerData, true);
+            pointerData.Reset();
+            pressed = created || (input.phase == TouchPhase.Began);
+            released = (input.phase == TouchPhase.Canceled) || (input.phase == TouchPhase.Ended);
+
+            if (created)
+                pointerData.position = input.position;
+
+            if (pressed)
+                pointerData.delta = Vector2.zero;
+            else
+                pointerData.delta = input.position - pointerData.position;
+
+            pointerData.position = input.position;
+            pointerData.button = PointerEventData.InputButton.Left;
+
+            if (input.phase == TouchPhase.Canceled)
+            {
+                pointerData.pointerCurrentRaycast = new RaycastResult();
+            }
+            else if (eventSystem != null)
+            {
+                eventSystem.RaycastAll(pointerData, m_RaycastResultCache);
+                pointerData.pointerCurrentRaycast = FindFirstRaycast(m_RaycastResultCache);
+                m_RaycastResultCache.Clear();
+            }
+
+            pointerData.pressure = input.pressure;
+            pointerData.altitudeAngle = input.altitudeAngle;
+            pointerData.azimuthAngle = input.azimuthAngle;
+            pointerData.radius = Vector2.one * input.radius;
+            pointerData.radiusVariance = Vector2.one * input.radiusVariance;
+            return pointerData;
+        }
+
+        protected void CopyFromTo(PointerEventData from, PointerEventData to)
+        {
+            to.position = from.position;
+            to.delta = from.delta;
+            to.scrollDelta = from.scrollDelta;
+            to.pointerCurrentRaycast = from.pointerCurrentRaycast;
+            to.pointerEnter = from.pointerEnter;
+            to.pressure = from.pressure;
+            to.tangentialPressure = from.tangentialPressure;
+            to.altitudeAngle = from.altitudeAngle;
+            to.azimuthAngle = from.azimuthAngle;
+            to.twist = from.twist;
+            to.radius = from.radius;
+            to.radiusVariance = from.radiusVariance;
+        }
+
+        protected PointerEventData.FramePressState StateForMouseButton(int buttonId)
+        {
+            bool pressed = input.GetMouseButtonDown(buttonId);
+            bool released = input.GetMouseButtonUp(buttonId);
+            if (pressed && released) return PointerEventData.FramePressState.PressedAndReleased;
+            if (pressed) return PointerEventData.FramePressState.Pressed;
+            if (released) return PointerEventData.FramePressState.Released;
+            return PointerEventData.FramePressState.NotChanged;
+        }
+
+        protected virtual MouseState GetMousePointerEventData() => GetMousePointerEventData(0);
+
+        protected virtual MouseState GetMousePointerEventData(int id)
+        {
+            bool created = GetPointerData(kMouseLeftId, out PointerEventData leftData, true);
+            leftData.Reset();
+            if (created)
+                leftData.position = input.mousePosition;
+
+            Vector2 pos = input.mousePosition;
+            if (Cursor.lockState == CursorLockMode.Locked)
+            {
+                leftData.position = new Vector2(-1f, -1f);
+                leftData.delta = Vector2.zero;
+            }
+            else
+            {
+                leftData.delta = pos - leftData.position;
+                leftData.position = pos;
+            }
+            leftData.scrollDelta = input.mouseScrollDelta;
+            leftData.button = PointerEventData.InputButton.Left;
+
+            if (eventSystem != null)
+            {
+                eventSystem.RaycastAll(leftData, m_RaycastResultCache);
+                leftData.pointerCurrentRaycast = FindFirstRaycast(m_RaycastResultCache);
+                m_RaycastResultCache.Clear();
+            }
+
+            GetPointerData(kMouseRightId, out PointerEventData rightData, true);
+            rightData.Reset();
+            CopyFromTo(leftData, rightData);
+            rightData.button = PointerEventData.InputButton.Right;
+
+            GetPointerData(kMouseMiddleId, out PointerEventData middleData, true);
+            middleData.Reset();
+            CopyFromTo(leftData, middleData);
+            middleData.button = PointerEventData.InputButton.Middle;
+
+            m_MouseState.SetButtonState(PointerEventData.InputButton.Left, StateForMouseButton(0), leftData);
+            m_MouseState.SetButtonState(PointerEventData.InputButton.Right, StateForMouseButton(1), rightData);
+            m_MouseState.SetButtonState(PointerEventData.InputButton.Middle, StateForMouseButton(2), middleData);
+            return m_MouseState;
+        }
+
+        protected PointerEventData GetLastPointerEventData(int id)
+        {
+            GetPointerData(id, out PointerEventData data, false);
+            return data;
+        }
+
+        private static bool ShouldStartDrag(Vector2 pressPos, Vector2 currentPos, float threshold, bool useDragThreshold)
+        {
+            if (!useDragThreshold)
+                return true;
+            return (pressPos - currentPos).sqrMagnitude >= threshold * threshold;
+        }
+
+        protected virtual void ProcessMove(PointerEventData pointerEvent)
+        {
+            var targetGO = Cursor.lockState == CursorLockMode.Locked ? null : pointerEvent.pointerCurrentRaycast.gameObject;
+            HandlePointerExitAndEnter(pointerEvent, targetGO);
+        }
+
+        protected virtual void ProcessDrag(PointerEventData pointerEvent)
+        {
+            if (!pointerEvent.IsPointerMoving() || Cursor.lockState == CursorLockMode.Locked || pointerEvent.pointerDrag == null)
+                return;
+
+            if (!pointerEvent.dragging && ShouldStartDrag(pointerEvent.pressPosition, pointerEvent.position, eventSystem != null ? eventSystem.pixelDragThreshold : 10, pointerEvent.useDragThreshold))
+            {
+                ExecuteEvents.Execute(pointerEvent.pointerDrag, pointerEvent, ExecuteEvents.beginDragHandler);
+                pointerEvent.dragging = true;
+            }
+
+            if (pointerEvent.dragging)
+            {
+                if (pointerEvent.pointerPress != pointerEvent.pointerDrag)
+                {
+                    ExecuteEvents.Execute(pointerEvent.pointerPress, pointerEvent, ExecuteEvents.pointerUpHandler);
+                    pointerEvent.eligibleForClick = false;
+                    pointerEvent.pointerPress = null;
+                    pointerEvent.rawPointerPress = null;
+                }
+                ExecuteEvents.Execute(pointerEvent.pointerDrag, pointerEvent, ExecuteEvents.dragHandler);
+            }
+        }
+
+        public override bool IsPointerOverGameObject(int pointerId)
+        {
+            var lastPointer = GetLastPointerEventData(pointerId);
+            return lastPointer != null && lastPointer.pointerEnter != null;
+        }
+
+        protected void ClearSelection()
+        {
+            var baseEventData = GetBaseEventData();
+            foreach (var pointer in m_PointerData.Values)
+                HandlePointerExitAndEnter(pointer, null);
+            m_PointerData.Clear();
+            if (eventSystem != null)
+                eventSystem.SetSelectedGameObject(null, baseEventData);
+        }
+
+        public override string ToString()
+        {
+            var sb = new StringBuilder("<b>Pointer Input Module of type: </b>" + GetType());
+            sb.AppendLine();
+            foreach (var pointer in m_PointerData)
+            {
+                if (pointer.Value == null) continue;
+                sb.AppendLine("<B>Pointer:</b> " + pointer.Key);
+                sb.AppendLine(pointer.Value.ToString());
+            }
+            return sb.ToString();
+        }
+
+        protected void DeselectIfSelectionChanged(GameObject currentOverGo, BaseEventData pointerEvent)
+        {
+            if (eventSystem == null) return;
+            var selectHandlerGO = ExecuteEvents.GetEventHandler<ISelectHandler>(currentOverGo);
+            if (selectHandlerGO != eventSystem.currentSelectedGameObject)
+                eventSystem.SetSelectedGameObject(null, pointerEvent);
+        }
+    }
+}

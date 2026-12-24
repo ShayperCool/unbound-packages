@@ -1,0 +1,11 @@
+.condensed-slider {
+    flex-direction: row;
+    align-items: center;
+    height: 20px;
+    margin-left: 2px;
+    margin-right: 2px;
+}
+.condensed-slider__fill {
+    height: 100%;
+    background-color: rgba(76, 138, 214, 0.45);
+}

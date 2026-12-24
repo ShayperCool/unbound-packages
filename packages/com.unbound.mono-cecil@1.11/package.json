@@ -1,0 +1,16 @@
+{
+  "name": "com.unbound.mono-cecil",
+  "displayName": "Unbound Mono.Cecil (OSS)",
+  "version": "1.11.5",
+  "description": "Official upstream Mono.Cecil (0.11.5, MIT) packaged as a drop-in Unbound replacement for com.unity.nuget.mono-cecil.",
+  "type": "library",
+  "license": "MIT",
+  "keywords": [
+    "cecil",
+    "il",
+    "cil",
+    "editor",
+    "oss",
+    "unbound"
+  ]
+}

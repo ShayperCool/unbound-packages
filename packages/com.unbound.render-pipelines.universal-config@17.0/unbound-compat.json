@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "replaces": "com.unity.render-pipelines.universal-config",
+  "compatVersion": "17.0.3",
+  "supportedVersions": ">=17.0.0 <18.0.0",
+  "virtualPathAlias": true,
+  "asmdefGuidMap": {
+    "86bc95e6fdb13ff43aa04316542905ae": "Runtime/Unity.RenderPipelines.Universal.Config.Runtime.asmdef"
+  },
+  "guidMap": {
+    "956ff25f08f5e1d4a9ffc96f5803d5a1": "Runtime/ShaderConfig.cs.hlsl",
+    "99066a8873cba594d8db5121bc0b7ae0": "Runtime/ShaderConfig.cs"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "name": "com.unbound.mobile.notifications",
+  "version": "2.4.0",
+  "displayName": "Unbound Mobile Notifications",
+  "description": "Clean-room local and push mobile notifications API for Android, iOS, and Unified cross-platform workflows in Unbound.",
+  "license": "MIT",
+  "dependencies": {
+    "com.unity.modules.androidjni": "1.0.0"
+  }
+}

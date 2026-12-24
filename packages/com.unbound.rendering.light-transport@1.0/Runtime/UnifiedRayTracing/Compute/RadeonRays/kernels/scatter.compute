@@ -1,0 +1,49 @@
+#pragma kernel Scatter
+
+StructuredBuffer<uint> g_keys;
+StructuredBuffer<uint> g_values;
+StructuredBuffer<uint> g_histograms;
+RWStructuredBuffer<uint> g_keys_out;
+RWStructuredBuffer<uint> g_values_out;
+
+uint g_num_keys;
+uint g_bit_shift;
+
+groupshared uint s_digits[256];
+groupshared uint s_keys[256];
+groupshared uint s_vals[256];
+groupshared uint s_baseOffsets[16];
+
+[numthreads(256, 1, 1)]
+void Scatter(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID, uint3 dtid : SV_DispatchThreadID)
+{
+    uint numGroups = (g_num_keys + 255u) / 256u;
+    if (gtid.x < 16u)
+        s_baseOffsets[gtid.x] = g_histograms[gtid.x * numGroups + gid.x];
+
+    bool valid = dtid.x < g_num_keys;
+    uint key = valid ? g_keys[dtid.x] : 0u;
+    uint val = valid ? g_values[dtid.x] : 0u;
+    uint digit = valid ? ((key >> g_bit_shift) & 15u) : 16u;
+
+    s_digits[gtid.x] = digit;
+    s_keys[gtid.x] = key;
+    s_vals[gtid.x] = val;
+    GroupMemoryBarrierWithGroupSync();
+
+    if (valid)
+    {
+        uint localRank = 0u;
+        for (uint i = 0u; i < gtid.x; i++)
+        {
+            if (s_digits[i] == digit)
+                localRank++;
+        }
+        uint dst = s_baseOffsets[digit] + localRank;
+        if (dst < g_num_keys)
+        {
+            g_keys_out[dst] = key;
+            g_values_out[dst] = val;
+        }
+    }
+}

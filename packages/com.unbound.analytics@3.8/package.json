@@ -1,0 +1,15 @@
+{
+  "name": "com.unbound.analytics",
+  "version": "3.8.0",
+  "displayName": "Unbound Analytics Library",
+  "description": "Clean-room Unbound replacement for the legacy Analytics Library (3.8), providing Standard Events, Analytics Event Tracker, Data Privacy helpers, and Editor drawers.",
+  "unity": "2019.1",
+  "license": "MIT",
+  "dependencies": {
+    "com.unity.modules.unityanalytics": "1.0.0",
+    "com.unity.modules.unitywebrequest": "1.0.0",
+    "com.unity.modules.jsonserialize": "1.0.0",
+    "com.unity.modules.ui": "1.0.0",
+    "com.unity.modules.imgui": "1.0.0"
+  }
+}

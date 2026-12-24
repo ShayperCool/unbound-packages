@@ -1,0 +1,39 @@
+// Clean-room Adaptive Probe Volume lighting scenario blending compute shader.
+#pragma kernel BlendScenarios
+
+Texture3D<float4> _PoolA_L0_L1Rx;
+Texture3D<float4> _PoolB_L0_L1Rx;
+Texture3D<float4> _PoolA_L1G_L1Ry;
+Texture3D<float4> _PoolB_L1G_L1Ry;
+Texture3D<float4> _PoolA_L1B_L1Rz;
+Texture3D<float4> _PoolB_L1B_L1Rz;
+
+RWTexture3D<float4> _Out_L0_L1Rx;
+RWTexture3D<float4> _Out_L1G_L1Ry;
+RWTexture3D<float4> _Out_L1B_L1Rz;
+
+uint4 _PoolDimensions; // (width, height, depth, unused)
+uint4 _ChunkOrigin;    // (x, y, z, unused)
+float _BlendFactor;
+
+[numthreads(4, 4, 4)]
+void BlendScenarios(uint3 id : SV_DispatchThreadID)
+{
+    uint3 dstCoord = _ChunkOrigin.xyz + id;
+    if (any(dstCoord >= _PoolDimensions.xyz))
+        return;
+
+    int4 srcCoord = int4(dstCoord, 0);
+    float t = saturate(_BlendFactor);
+
+    float4 l0A = _PoolA_L0_L1Rx.Load(srcCoord);
+    float4 l0B = _PoolB_L0_L1Rx.Load(srcCoord);
+    float4 l1GA = _PoolA_L1G_L1Ry.Load(srcCoord);
+    float4 l1GB = _PoolB_L1G_L1Ry.Load(srcCoord);
+    float4 l1BA = _PoolA_L1B_L1Rz.Load(srcCoord);
+    float4 l1BB = _PoolB_L1B_L1Rz.Load(srcCoord);
+
+    _Out_L0_L1Rx[dstCoord] = lerp(l0A, l0B, t);
+    _Out_L1G_L1Ry[dstCoord] = lerp(l1GA, l1GB, t);
+    _Out_L1B_L1Rz[dstCoord] = lerp(l1BA, l1BB, t);
+}

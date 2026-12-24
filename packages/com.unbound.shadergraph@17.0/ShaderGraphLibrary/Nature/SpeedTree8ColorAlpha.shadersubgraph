@@ -1,0 +1,120 @@
+{
+    "m_SGVersion": 3,
+    "m_Type": "UnityEditor.ShaderGraph.GraphData",
+    "m_ObjectId": "st8_ca_root",
+    "m_Properties": [
+        { "m_Id": "st8_ca_p_base" },
+        { "m_Id": "st8_ca_p_tint" },
+        { "m_Id": "st8_ca_p_hueen" },
+        { "m_Id": "st8_ca_p_huecol" },
+        { "m_Id": "st8_ca_p_oldhue" },
+        { "m_Id": "st8_ca_p_isb" }
+    ],
+    "m_Keywords": [],
+    "m_Dropdowns": [],
+    "m_Nodes": [
+        { "m_Id": "st8_ca_n_base" },
+        { "m_Id": "st8_ca_n_samp" },
+        { "m_Id": "st8_ca_n_tint" },
+        { "m_Id": "st8_ca_n_hueen" },
+        { "m_Id": "st8_ca_n_huecol" },
+        { "m_Id": "st8_ca_n_oldhue" },
+        { "m_Id": "st8_ca_n_isb" },
+        { "m_Id": "st8_ca_n_vc" },
+        { "m_Id": "st8_ca_n_cf" },
+        { "m_Id": "st8_ca_out" }
+    ],
+    "m_Edges": [
+        { "m_OutputSlot": { "m_Node": { "m_Id": "st8_ca_n_base" }, "m_SlotId": 0 }, "m_InputSlot": { "m_Node": { "m_Id": "st8_ca_n_samp" }, "m_SlotId": 1 } },
+        { "m_OutputSlot": { "m_Node": { "m_Id": "st8_ca_n_samp" }, "m_SlotId": 0 }, "m_InputSlot": { "m_Node": { "m_Id": "st8_ca_n_cf" }, "m_SlotId": 0 } },
+        { "m_OutputSlot": { "m_Node": { "m_Id": "st8_ca_n_tint" }, "m_SlotId": 0 }, "m_InputSlot": { "m_Node": { "m_Id": "st8_ca_n_cf" }, "m_SlotId": 1 } },
+        { "m_OutputSlot": { "m_Node": { "m_Id": "st8_ca_n_hueen" }, "m_SlotId": 0 }, "m_InputSlot": { "m_Node": { "m_Id": "st8_ca_n_cf" }, "m_SlotId": 2 } },
+        { "m_OutputSlot": { "m_Node": { "m_Id": "st8_ca_n_huecol" }, "m_SlotId": 0 }, "m_InputSlot": { "m_Node": { "m_Id": "st8_ca_n_cf" }, "m_SlotId": 3 } },
+        { "m_OutputSlot": { "m_Node": { "m_Id": "st8_ca_n_oldhue" }, "m_SlotId": 0 }, "m_InputSlot": { "m_Node": { "m_Id": "st8_ca_n_cf" }, "m_SlotId": 4 } },
+        { "m_OutputSlot": { "m_Node": { "m_Id": "st8_ca_n_isb" }, "m_SlotId": 0 }, "m_InputSlot": { "m_Node": { "m_Id": "st8_ca_n_cf" }, "m_SlotId": 5 } },
+        { "m_OutputSlot": { "m_Node": { "m_Id": "st8_ca_n_vc" }, "m_SlotId": 0 }, "m_InputSlot": { "m_Node": { "m_Id": "st8_ca_n_cf" }, "m_SlotId": 6 } },
+        { "m_OutputSlot": { "m_Node": { "m_Id": "st8_ca_n_cf" }, "m_SlotId": 7 }, "m_InputSlot": { "m_Node": { "m_Id": "st8_ca_out" }, "m_SlotId": 1 } },
+        { "m_OutputSlot": { "m_Node": { "m_Id": "st8_ca_n_cf" }, "m_SlotId": 8 }, "m_InputSlot": { "m_Node": { "m_Id": "st8_ca_out" }, "m_SlotId": 2 } }
+    ],
+    "m_VertexContext": { "m_Blocks": [] },
+    "m_FragmentContext": { "m_Blocks": [] },
+    "m_Path": "Nature/SpeedTree",
+    "m_GraphPrecision": 1,
+    "m_PreviewMode": 2,
+    "m_OutputNode": { "m_Id": "st8_ca_out" },
+    "m_ActiveTargets": []
+}
+
+{ "m_Type": "UnityEditor.ShaderGraph.Internal.Texture2DShaderProperty", "m_ObjectId": "st8_ca_p_base", "m_Guid": { "m_GuidSerialized": "5d293e0c-62d1-4a7b-9d1a-04a9f0c2e001" }, "m_Name": "Base Map", "m_DefaultReferenceName": "_MainTex", "m_DefaultType": 0 }
+{ "m_Type": "UnityEditor.ShaderGraph.Internal.ColorShaderProperty", "m_ObjectId": "st8_ca_p_tint", "m_Guid": { "m_GuidSerialized": "5d293e0c-62d1-4a7b-9d1a-04a9f0c2e002" }, "m_Name": "Color Tint", "m_DefaultReferenceName": "_ColorTint", "m_Value": { "r": 1.0, "g": 1.0, "b": 1.0, "a": 1.0 } }
+{ "m_Type": "UnityEditor.ShaderGraph.Internal.BooleanShaderProperty", "m_ObjectId": "st8_ca_p_hueen", "m_Guid": { "m_GuidSerialized": "5d293e0c-62d1-4a7b-9d1a-04a9f0c2e003" }, "m_Name": "Enable Hue Variation", "m_DefaultReferenceName": "_HueVariationKwToggle", "m_Value": false }
+{ "m_Type": "UnityEditor.ShaderGraph.Internal.ColorShaderProperty", "m_ObjectId": "st8_ca_p_huecol", "m_Guid": { "m_GuidSerialized": "5d293e0c-62d1-4a7b-9d1a-04a9f0c2e004" }, "m_Name": "Hue Variation Color", "m_DefaultReferenceName": "_HueVariationColor", "m_Value": { "r": 1.0, "g": 0.5, "b": 0.0, "a": 0.2 } }
+{ "m_Type": "UnityEditor.ShaderGraph.Internal.BooleanShaderProperty", "m_ObjectId": "st8_ca_p_oldhue", "m_Guid": { "m_GuidSerialized": "5d293e0c-62d1-4a7b-9d1a-04a9f0c2e005" }, "m_Name": "Old Hue Variation Behavior", "m_DefaultReferenceName": "_OldHueVarBehavior", "m_Value": true }
+{ "m_Type": "UnityEditor.ShaderGraph.Internal.BooleanShaderProperty", "m_ObjectId": "st8_ca_p_isb", "m_Guid": { "m_GuidSerialized": "5d293e0c-62d1-4a7b-9d1a-04a9f0c2e006" }, "m_Name": "IsBillboard", "m_DefaultReferenceName": "_BillboardKwToggle", "m_Value": false }
+
+{ "m_Type": "UnityEditor.ShaderGraph.PropertyNode", "m_ObjectId": "st8_ca_n_base", "m_Property": { "m_Id": "st8_ca_p_base" }, "m_Slots": [ { "m_Id": "st8_ca_s_base" } ] }
+{ "m_Type": "UnityEditor.ShaderGraph.Texture2DMaterialSlot", "m_ObjectId": "st8_ca_s_base", "m_Id": 0, "m_SlotType": 1 }
+
+{ "m_Type": "UnityEditor.ShaderGraph.SampleTexture2DNode", "m_ObjectId": "st8_ca_n_samp", "m_TextureType": 0, "m_Slots": [ { "m_Id": "st8_ca_s_smp0" }, { "m_Id": "st8_ca_s_smp1" }, { "m_Id": "st8_ca_s_smp2" } ] }
+{ "m_Type": "UnityEditor.ShaderGraph.Vector4MaterialSlot", "m_ObjectId": "st8_ca_s_smp0", "m_Id": 0, "m_SlotType": 1 }
+{ "m_Type": "UnityEditor.ShaderGraph.Texture2DInputMaterialSlot", "m_ObjectId": "st8_ca_s_smp1", "m_Id": 1, "m_SlotType": 0 }
+{ "m_Type": "UnityEditor.ShaderGraph.UVMaterialSlot", "m_ObjectId": "st8_ca_s_smp2", "m_Id": 2, "m_SlotType": 0, "m_Channel": 0 }
+
+{ "m_Type": "UnityEditor.ShaderGraph.PropertyNode", "m_ObjectId": "st8_ca_n_tint", "m_Property": { "m_Id": "st8_ca_p_tint" }, "m_Slots": [ { "m_Id": "st8_ca_s_tint" } ] }
+{ "m_Type": "UnityEditor.ShaderGraph.Vector4MaterialSlot", "m_ObjectId": "st8_ca_s_tint", "m_Id": 0, "m_SlotType": 1 }
+
+{ "m_Type": "UnityEditor.ShaderGraph.PropertyNode", "m_ObjectId": "st8_ca_n_hueen", "m_Property": { "m_Id": "st8_ca_p_hueen" }, "m_Slots": [ { "m_Id": "st8_ca_s_hueen" } ] }
+{ "m_Type": "UnityEditor.ShaderGraph.BooleanMaterialSlot", "m_ObjectId": "st8_ca_s_hueen", "m_Id": 0, "m_SlotType": 1 }
+
+{ "m_Type": "UnityEditor.ShaderGraph.PropertyNode", "m_ObjectId": "st8_ca_n_huecol", "m_Property": { "m_Id": "st8_ca_p_huecol" }, "m_Slots": [ { "m_Id": "st8_ca_s_huecol" } ] }
+{ "m_Type": "UnityEditor.ShaderGraph.Vector4MaterialSlot", "m_ObjectId": "st8_ca_s_huecol", "m_Id": 0, "m_SlotType": 1 }
+
+{ "m_Type": "UnityEditor.ShaderGraph.PropertyNode", "m_ObjectId": "st8_ca_n_oldhue", "m_Property": { "m_Id": "st8_ca_p_oldhue" }, "m_Slots": [ { "m_Id": "st8_ca_s_oldhue" } ] }
+{ "m_Type": "UnityEditor.ShaderGraph.BooleanMaterialSlot", "m_ObjectId": "st8_ca_s_oldhue", "m_Id": 0, "m_SlotType": 1 }
+
+{ "m_Type": "UnityEditor.ShaderGraph.PropertyNode", "m_ObjectId": "st8_ca_n_isb", "m_Property": { "m_Id": "st8_ca_p_isb" }, "m_Slots": [ { "m_Id": "st8_ca_s_isb" } ] }
+{ "m_Type": "UnityEditor.ShaderGraph.BooleanMaterialSlot", "m_ObjectId": "st8_ca_s_isb", "m_Id": 0, "m_SlotType": 1 }
+
+{ "m_Type": "UnityEditor.ShaderGraph.VertexColorNode", "m_ObjectId": "st8_ca_n_vc", "m_Slots": [ { "m_Id": "st8_ca_s_vc" } ] }
+{ "m_Type": "UnityEditor.ShaderGraph.Vector4MaterialSlot", "m_ObjectId": "st8_ca_s_vc", "m_Id": 0, "m_SlotType": 1 }
+
+{
+    "m_SGVersion": 1,
+    "m_Type": "UnityEditor.ShaderGraph.CustomFunctionNode",
+    "m_ObjectId": "st8_ca_n_cf",
+    "m_SourceType": 1,
+    "m_FunctionName": "ST8ColorAlpha",
+    "m_FunctionBody": "float3 col = BaseSample.rgb * ColorTint.rgb;\nif (EnableHueVariation)\n{\n    float3 objPos = float3(UNITY_MATRIX_M[0].w, UNITY_MATRIX_M[1].w, UNITY_MATRIX_M[2].w);\n    float hueAmount = saturate(frac(objPos.x + objPos.y + objPos.z) * HueVariationColor.a);\n    if (OldHueVarBehavior)\n    {\n        col = lerp(col, HueVariationColor.rgb, hueAmount);\n    }\n    else\n    {\n        float3 lo = 2.0 * col * HueVariationColor.rgb;\n        float3 hi = 1.0 - 2.0 * (1.0 - col) * (1.0 - HueVariationColor.rgb);\n        float3 overlayCol = lerp(lo, hi, step(0.5, col));\n        col = lerp(col, overlayCol, hueAmount);\n    }\n}\nColorOut = col;\nAlphaOut = IsBillboard ? BaseSample.a : (BaseSample.a * VertexCol.a);",
+    "m_Slots": [
+        { "m_Id": "st8_ca_cf_0" },
+        { "m_Id": "st8_ca_cf_1" },
+        { "m_Id": "st8_ca_cf_2" },
+        { "m_Id": "st8_ca_cf_3" },
+        { "m_Id": "st8_ca_cf_4" },
+        { "m_Id": "st8_ca_cf_5" },
+        { "m_Id": "st8_ca_cf_6" },
+        { "m_Id": "st8_ca_cf_7" },
+        { "m_Id": "st8_ca_cf_8" }
+    ]
+}
+{ "m_Type": "UnityEditor.ShaderGraph.Vector4MaterialSlot", "m_ObjectId": "st8_ca_cf_0", "m_Id": 0, "m_SlotType": 0, "m_ShaderOutputName": "BaseSample" }
+{ "m_Type": "UnityEditor.ShaderGraph.Vector4MaterialSlot", "m_ObjectId": "st8_ca_cf_1", "m_Id": 1, "m_SlotType": 0, "m_ShaderOutputName": "ColorTint" }
+{ "m_Type": "UnityEditor.ShaderGraph.BooleanMaterialSlot", "m_ObjectId": "st8_ca_cf_2", "m_Id": 2, "m_SlotType": 0, "m_ShaderOutputName": "EnableHueVariation" }
+{ "m_Type": "UnityEditor.ShaderGraph.Vector4MaterialSlot", "m_ObjectId": "st8_ca_cf_3", "m_Id": 3, "m_SlotType": 0, "m_ShaderOutputName": "HueVariationColor" }
+{ "m_Type": "UnityEditor.ShaderGraph.BooleanMaterialSlot", "m_ObjectId": "st8_ca_cf_4", "m_Id": 4, "m_SlotType": 0, "m_ShaderOutputName": "OldHueVarBehavior" }
+{ "m_Type": "UnityEditor.ShaderGraph.BooleanMaterialSlot", "m_ObjectId": "st8_ca_cf_5", "m_Id": 5, "m_SlotType": 0, "m_ShaderOutputName": "IsBillboard" }
+{ "m_Type": "UnityEditor.ShaderGraph.Vector4MaterialSlot", "m_ObjectId": "st8_ca_cf_6", "m_Id": 6, "m_SlotType": 0, "m_ShaderOutputName": "VertexCol" }
+{ "m_Type": "UnityEditor.ShaderGraph.Vector3MaterialSlot", "m_ObjectId": "st8_ca_cf_7", "m_Id": 7, "m_SlotType": 1, "m_ShaderOutputName": "ColorOut" }
+{ "m_Type": "UnityEditor.ShaderGraph.Vector1MaterialSlot", "m_ObjectId": "st8_ca_cf_8", "m_Id": 8, "m_SlotType": 1, "m_ShaderOutputName": "AlphaOut" }
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.SubGraphOutputNode",
+    "m_ObjectId": "st8_ca_out",
+    "m_Slots": [
+        { "m_Id": "st8_ca_out_1" },
+        { "m_Id": "st8_ca_out_2" }
+    ]
+}
+{ "m_Type": "UnityEditor.ShaderGraph.Vector3MaterialSlot", "m_ObjectId": "st8_ca_out_1", "m_Id": 1, "m_DisplayName": "Color", "m_SlotType": 0, "m_ShaderOutputName": "Color" }
+{ "m_Type": "UnityEditor.ShaderGraph.Vector1MaterialSlot", "m_ObjectId": "st8_ca_out_2", "m_Id": 2, "m_DisplayName": "Alpha", "m_SlotType": 0, "m_ShaderOutputName": "Alpha" }

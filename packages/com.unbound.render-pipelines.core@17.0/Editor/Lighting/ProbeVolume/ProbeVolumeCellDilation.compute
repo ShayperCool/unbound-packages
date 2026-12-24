@@ -1,0 +1,50 @@
+// Clean-room APV editor cell validity dilation compute shader.
+#pragma kernel DilateCell
+
+StructuredBuffer<float4> _SrcProbeL0;
+StructuredBuffer<float> _SrcProbeValidity;
+StructuredBuffer<float4> _ProbePositions;
+RWStructuredBuffer<float4> _DstProbeL0;
+
+uint _ProbeCount;
+float _ValidityThreshold;
+float _DilationDistance;
+
+[numthreads(64, 1, 1)]
+void DilateCell(uint3 id : SV_DispatchThreadID)
+{
+    uint idx = id.x;
+    if (idx >= _ProbeCount)
+        return;
+
+    float validity = _SrcProbeValidity[idx];
+    if (validity <= _ValidityThreshold)
+    {
+        _DstProbeL0[idx] = _SrcProbeL0[idx];
+        return;
+    }
+
+    float3 pos = _ProbePositions[idx].xyz;
+    float maxDistSq = max(_DilationDistance * _DilationDistance, 1e-4);
+    float4 accum = float4(0.0, 0.0, 0.0, 0.0);
+    float totalW = 0.0;
+
+    uint searchStart = (idx > 32u) ? (idx - 32u) : 0u;
+    uint searchEnd = min(idx + 32u, _ProbeCount);
+    for (uint j = searchStart; j < searchEnd; j++)
+    {
+        if (_SrcProbeValidity[j] <= _ValidityThreshold)
+        {
+            float3 d = _ProbePositions[j].xyz - pos;
+            float distSq = dot(d, d);
+            if (distSq < maxDistSq)
+            {
+                float w = rcp(distSq + 1e-4);
+                accum += _SrcProbeL0[j] * w;
+                totalW += w;
+            }
+        }
+    }
+
+    _DstProbeL0[idx] = (totalW > 0.0) ? (accum / totalW) : _SrcProbeL0[idx];
+}

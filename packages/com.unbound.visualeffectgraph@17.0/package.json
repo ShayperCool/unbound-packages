@@ -1,0 +1,20 @@
+{
+  "name": "com.unbound.visualeffectgraph",
+  "version": "17.0.4",
+  "displayName": "Unbound Visual Effect Graph",
+  "description": "Clean-room Unbound replacement for Visual Effect Graph (17.0), providing GPU particle graph compilation, URP/ShaderGraph SRP integration, runtime property/event binders, output event handlers, custom spawners, SDF baker, Timeline playables, HLSL libraries, and runtime compute shaders.",
+  "unity": "6000.0",
+  "license": "MIT",
+  "dependencies": {
+    "com.unbound.render-pipelines.core": "17.0.4",
+    "com.unbound.shadergraph": "17.0.4",
+    "com.unity.modules.animation": "1.0.0",
+    "com.unity.modules.audio": "1.0.0",
+    "com.unity.modules.imageconversion": "1.0.0",
+    "com.unity.modules.imgui": "1.0.0",
+    "com.unity.modules.jsonserialize": "1.0.0",
+    "com.unity.modules.physics": "1.0.0",
+    "com.unity.modules.terrain": "1.0.0",
+    "com.unity.modules.uielements": "1.0.0"
+  }
+}

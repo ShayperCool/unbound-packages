@@ -1,0 +1,23 @@
+{
+  "name": "com.unbound.localization",
+  "version": "1.5.12",
+  "displayName": "Unbound Localization",
+  "description": "Clean-room Unbound replacement for com.unity.localization (1.5), providing LocalizationSettings, Locales, String/Asset Tables, SmartFormat, Persistent Variables, Pseudo-Localization, Component Localizers, Property Variants, and Editor authoring tools.",
+  "unity": "6000.0",
+  "license": "MIT",
+  "keywords": [
+    "localization",
+    "i18n",
+    "smartformat",
+    "tables",
+    "unbound"
+  ],
+  "dependencies": {
+    "com.unbound.addressables": "2.9.1",
+    "com.unity.modules.audio": "1.0.0",
+    "com.unity.modules.imgui": "1.0.0",
+    "com.unity.modules.jsonserialize": "1.0.0",
+    "com.unity.modules.uielements": "1.0.0",
+    "com.unity.modules.unitywebrequest": "1.0.0"
+  }
+}

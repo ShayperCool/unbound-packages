@@ -1,0 +1,28 @@
+#pragma kernel Diffuse
+
+Texture2D<float4> InputTex;
+RWTexture2D<float4> OutputTex;
+
+float diff;
+float dt;
+float4 texDim;
+
+[numthreads(8, 8, 1)]
+void Diffuse(uint3 id : SV_DispatchThreadID)
+{
+    uint w, h;
+    OutputTex.GetDimensions(w, h);
+    if (id.x >= w || id.y >= h) return;
+
+    int2 p = int2(id.xy);
+    int2 maxP = int2((int)w - 1, (int)h - 1);
+    float4 c = InputTex[p];
+    float4 n = (
+        InputTex[clamp(p + int2(-1, 0), int2(0, 0), maxP)] +
+        InputTex[clamp(p + int2( 1, 0), int2(0, 0), maxP)] +
+        InputTex[clamp(p + int2( 0,-1), int2(0, 0), maxP)] +
+        InputTex[clamp(p + int2( 0, 1), int2(0, 0), maxP)]
+    );
+    float a = dt * diff;
+    OutputTex[id.xy] = (c + a * n) / (1.0 + 4.0 * a);
+}

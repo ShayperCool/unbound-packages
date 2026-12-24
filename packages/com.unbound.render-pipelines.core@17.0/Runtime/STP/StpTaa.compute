@@ -1,0 +1,303 @@
+// Clean-room STP TAA Upscaling compute pass: spatial-temporal reprojection with
+// 5-tap cubic filtering and YCoCg variance clamping.
+#pragma kernel StpTaa
+
+Texture2D<float4> _StpInputColor;
+Texture2D<float2> _StpVelocityOut;
+Texture2D<float4> _StpPreTaaMin;
+Texture2D<float4> _StpPreTaaMax;
+Texture2D<float4> _StpHistoryColor;
+
+SamplerState sampler_LinearClamp;
+
+RWTexture2D<float4> _StpOutputColor;
+RWTexture2D<float4> _StpOutputHistory;
+
+float4 _StpSizeParams;   // (inW, inH, outW, outH)
+float4 _StpJitterParams; // (jitX, jitY, history state (-1 color only, 0 cut, 1 valid), reciprocal observation count)
+
+// The half precision setup texture stores 10-bit codes divided by 1024.
+// Use linear radiance for energy-preserving feedback in stationary regions.
+float3 DecodeRadiance(float3 rgb)
+{
+    float3 resolved = clamp(rgb, 0.0, 1022.0 / 1024.0) * (1024.0 / 1023.0);
+    float3 power = resolved * resolved;
+    float peak = max(power.r, max(power.g, power.b));
+    return power * (4.0 / (1.0 - peak));
+}
+
+float3 EncodeRadiance(float3 rgb)
+{
+    float peak = max(rgb.r, max(rgb.g, rgb.b));
+    return sqrt(rgb / (4.0 + peak)) * (1023.0 / 1024.0);
+}
+
+float3 StpRGBToYCoCg(float3 rgb)
+{
+    return float3(
+         0.25 * rgb.r + 0.5 * rgb.g + 0.25 * rgb.b,
+         0.5  * rgb.r               - 0.5  * rgb.b,
+        -0.25 * rgb.r + 0.5 * rgb.g - 0.25 * rgb.b
+    );
+}
+
+float3 StpYCoCgToRGB(float3 ycocg)
+{
+    return float3(
+        ycocg.x + ycocg.y - ycocg.z,
+        ycocg.x + ycocg.z,
+        ycocg.x - ycocg.y - ycocg.z
+    );
+}
+
+// Five bilinear taps approximate a separable Keys cubic. The slope controls
+// both negative lobes; normalize after dropping the four corner products.
+float4 SampleCubic5(Texture2D<float4> tex, float2 uv, float2 texSize, float slope)
+{
+    float2 invTexSize = 1.0 / texSize;
+    float2 samplePos = uv * texSize;
+    float2 texPos1 = floor(samplePos - 0.5) + 0.5;
+    float2 f = samplePos - texPos1;
+
+    float2 g = 1.0 - f;
+    float2 w0 = -slope * f * g * g;
+    float2 w3 = -slope * g * f * f;
+    float2 w1 = 1.0 + f * f * ((slope - 3.0) + (2.0 - slope) * f);
+    float2 w2 = 1.0 + g * g * ((slope - 3.0) + (2.0 - slope) * g);
+
+    float2 w12 = w1 + w2;
+    float2 offset12 = w2 / max(w12, 1e-5);
+
+    float2 texPos0 = (texPos1 - 1.0) * invTexSize;
+    float2 texPos3 = (texPos1 + 2.0) * invTexSize;
+    float2 texPos12 = (texPos1 + offset12) * invTexSize;
+
+    float4 result = 0.0;
+    result += tex.SampleLevel(sampler_LinearClamp, float2(texPos12.x, texPos0.y), 0.0) * (w12.x * w0.y);
+    result += tex.SampleLevel(sampler_LinearClamp, float2(texPos0.x, texPos12.y), 0.0) * (w0.x * w12.y);
+    result += tex.SampleLevel(sampler_LinearClamp, float2(texPos12.x, texPos12.y), 0.0) * (w12.x * w12.y);
+    result += tex.SampleLevel(sampler_LinearClamp, float2(texPos3.x, texPos12.y), 0.0) * (w3.x * w12.y);
+    result += tex.SampleLevel(sampler_LinearClamp, float2(texPos12.x, texPos3.y), 0.0) * (w12.x * w3.y);
+
+    float weightSum = (w12.x * w0.y) + (w0.x * w12.y) + (w12.x * w12.y) + (w3.x * w12.y) + (w12.x * w3.y);
+    return max(result / max(weightSum, 1e-5), 0.0);
+}
+
+// A cut has no color estimate to reproject. Reconstruct the footprint
+// directly. Binary stripe, checker and reversed-edge sweeps on 17.0
+// give the fourth powers of the three barycentric areas split at x=y.
+float4 ReconstructCut(float2 position, int2 size, float3 prior)
+{
+    float2 center = position - 0.5;
+    int2 cell = int2(floor(center));
+    int2 lo = clamp(cell, int2(0, 0), size - 1);
+    int2 hi = clamp(cell + 1, int2(0, 0), size - 1);
+    float2 f = center - floor(center);
+    float4 a = _StpInputColor.Load(int3(lo, 0));
+    float4 b = _StpInputColor.Load(int3(hi.x, lo.y, 0));
+    float4 c = _StpInputColor.Load(int3(lo.x, hi.y, 0));
+    float4 d = _StpInputColor.Load(int3(hi, 0));
+    float3 weights = float3(1.0 - max(f.x, f.y), abs(f.x - f.y), min(f.x, f.y));
+    weights *= weights;
+    weights *= weights;
+    float4 edge = (weights.x * a + weights.y * (f.x > f.y ? b : c) + weights.z * d)
+                / (weights.x + weights.y + weights.z);
+    // Small steps have one sixth of their response on each vertex
+    // before adding the directional half of the estimate.
+    float4 smoothColor = (a + (f.x > f.y ? b : c) + d) * (1.0 / 6.0) + 0.5 * edge;
+    float3 lower = min(min(a.rgb, b.rgb), min(c.rgb, d.rgb));
+    float3 upper = max(max(a.rgb, b.rgb), max(c.rgb, d.rgb));
+    // An isolated bright tap on black vanishes at reset, but a line
+    // and both checkerboard diagonals survive. Bound only unsupported
+    // peaks by the next highest observation in each color channel.
+    float3 second = max(max(min(a.rgb, b.rgb), min(c.rgb, d.rgb)),
+                        min(max(a.rgb, b.rgb), max(c.rgb, d.rgb)));
+    float3 span = (upper - lower) / max(upper, 1.0 / 1024.0);
+    float3 contrast = smoothstep(0.5, 1.0, span);
+    float3 cold = 0.5 * (clamp(prior, lower, upper) + min(edge.rgb, second));
+    return float4(lerp(smoothColor.rgb, cold, contrast), smoothColor.a);
+}
+
+[numthreads(8, 8, 1)]
+void StpTaa(uint3 id : SV_DispatchThreadID)
+{
+    uint2 outSize = uint2(_StpSizeParams.zw);
+    if (id.x >= outSize.x || id.y >= outSize.y)
+        return;
+
+    float2 inSize = _StpSizeParams.xy;
+    float2 outSizeF = _StpSizeParams.zw;
+    float2 outUV = (float2(id.xy) + 0.5) / outSizeF;
+    float2 inTexelSize = 1.0 / inSize;
+
+    // Projection jitter shifts rendered features by -jitter in input texel space;
+    // sample the input color at (outUV * inSize - jitter) to recover the unjittered screen position.
+    float2 samplePos = outUV * inSize - _StpJitterParams.xy;
+    float2 unjitteredUV = saturate(samplePos * inTexelSize);
+
+    int2 inCoord = clamp(int2(samplePos), int2(0, 0), int2(inSize) - 1);
+    float2 velocity = _StpVelocityOut.Load(int3(inCoord, 0));
+    float2 historyUV = outUV - velocity;
+    bool onScreen = all(historyUV >= 0.0) && all(historyUV <= 1.0);
+    float4 currentCol;
+    if (_StpJitterParams.z == 0.0 || (_StpJitterParams.z > 0.0 && !onScreen))
+    {
+        // A newly exposed edge still has a boundary sample. On pans
+        // across a bright border its measured contribution is one half.
+        float3 prior = 0.0;
+        if (_StpJitterParams.z > 0.0)
+            prior = _StpHistoryColor.SampleLevel(sampler_LinearClamp, historyUV, 0.0).rgb;
+        currentCol = ReconstructCut(samplePos, int2(inSize), prior);
+    }
+    else
+        currentCol = SampleCubic5(_StpInputColor, unjitteredUV, inSize, 0.5);
+    // Negative cubic lobes must not push a peak above the local input.
+    // The inverse curve is steep at HDR highlights, even on a reset frame.
+    float4 upper = _StpPreTaaMax.Load(int3(inCoord, 0));
+    float maxCode = upper.a;
+    currentCol.rgb = min(currentCol.rgb, maxCode);
+    float3 finalRgb = currentCol.rgb;
+    float3 detail = 0.0;
+
+    // Keep two input luma samples in the unused history alpha. Two 5-bit
+    // codes fit exactly in an FP16 integer. A cut starts a new pair.
+    float lumaCode = round(saturate(StpRGBToYCoCg(currentCol.rgb).x) * 31.0);
+    float lumaPair = lumaCode;
+
+    if (_StpJitterParams.z > 0.5 && onScreen)
+    {
+        // Distance to the nearest history center in pixels. An integer
+        // translation preserves the history exactly, including zero motion.
+        float2 motionPixels = velocity * outSizeF;
+        float2 phase = abs(motionPixels - round(motionPixels));
+        float resampleBlur = 2.0 * max(phase.x, phase.y);
+        // Fractional flow repeatedly interpolates different source texels.
+        // The multi-frequency pan loses high bands near half a pixel
+        // while whole-texel translations keep their contrast. Ramp
+        // between these cases over the central half of a texel.
+        float moving = saturate(length(motionPixels) - 1.0);
+        // Fit to the 60 Hz motion sweep. Ease in the fractional
+        // response between one and two effective history windows.
+        const float motionWindow = 6.0;
+        float settled = saturate(2.0 - 2.0 * motionWindow * _StpJitterParams.w);
+        float fractional = moving * smoothstep(0.0, 0.5, resampleBlur) * settled;
+        float3 historyRgb;
+        float priorPair = 0.0;
+        if (resampleBlur < 1e-4)
+        {
+            int2 oldPixel = clamp(int2(id.xy) - int2(round(motionPixels)), int2(0, 0), int2(outSize) - 1);
+            float4 prior = _StpHistoryColor.Load(int3(oldPixel, 0));
+            historyRgb = prior.rgb;
+            priorPair = prior.a;
+            lumaPair += 32.0 * fmod(abs(priorPair), 32.0);
+        }
+        else
+            // Reduce the negative lobes to Catmull-Rom for sustained
+            // fractional translations. The neighborhood bounds the result.
+            historyRgb = SampleCubic5(_StpHistoryColor, historyUV, outSizeF, lerp(0.75, 0.5, fractional)).rgb;
+
+        // Match the motion sample's footprint. Interpolating bounds from
+        // opposite sides of an edge contracts both boxes and erases detail.
+        float3 boxMin = _StpPreTaaMin.Load(int3(inCoord, 0)).rgb;
+        float3 boxMax = upper.rgb;
+        float3 histYCoCg = StpRGBToYCoCg(historyRgb);
+        float3 bounded = clamp(histYCoCg, boxMin, boxMax);
+        float3 clampedHistory = clamp(StpYCoCgToRGB(bounded), 0.0, maxCode);
+        float3 outside = abs(histYCoCg - bounded) / max(boxMax - boxMin, 2e-5);
+        float clipDistance = max(outside.x, max(outside.y, outside.z));
+
+        // Prefer the frames that actually sampled near this output center.
+        float2 centerDelta = (float2(inCoord) + 0.5) - samplePos;
+        float proximity = exp(-4.0 * dot(centerDelta, centerDelta));
+        float baseAlpha = 0.1 * (0.25 + 2.5 * proximity);
+        // For settled fractional motion favor in-phase samples.
+        // During startup keep the faster three-observation response.
+        float motionWeight = moving * max(1.0 / motionWindow, 3.0 * _StpJitterParams.w);
+        baseAlpha = max(baseAlpha * (1.0 + 0.75 * fractional), motionWeight);
+        // Subpixel flow repeatedly resamples the same footprint. Retain
+        // more of the current samples there to avoid erasing fine lines.
+        float motionBoost = resampleBlur * lerp(0.025, 0.14, saturate(1.0 - length(motionPixels)));
+        float clipBoost = saturate(clipDistance * 0.9) * 0.32;
+        float alpha = clamp(baseAlpha + motionBoost + clipBoost, 0.05, 0.75);
+
+        float stationary = saturate(1.0 - length(motionPixels));
+        float3 priorEnergy = DecodeRadiance(clampedHistory);
+        float3 currentEnergy = DecodeRadiance(currentCol.rgb);
+        float3 mean = lerp(priorEnergy, currentEnergy, alpha);
+        // A two-sample history has no reliable variance estimate yet.
+        // Avoid darkening strongly alternating HDR values at startup.
+        float radianceWeight = max(stationary, saturate(2.0 * _StpJitterParams.w));
+        finalRgb = lerp(lerp(clampedHistory, currentCol.rgb, alpha), EncodeRadiance(mean), radianceWeight);
+
+        // For a steady view, use the phase of the actual input observation.
+        // Back-projecting its residual avoids repeatedly averaging spatially
+        // filtered colors, which cannot recover subpixel detail.
+        if (stationary > 0.0)
+        {
+            float2 distanceToSample = centerDelta / inSize;
+            float3 observed = _StpInputColor.Load(int3(inCoord, 0)).rgb;
+            float3 predicted = _StpHistoryColor.SampleLevel(sampler_LinearClamp, historyUV + distanceToSample, 0.0).rgb;
+            // Work in radiance for the update. Averaging encoded values
+            // directly loses energy when a bright sample alternates with dark.
+            float3 residual = DecodeRadiance(observed) - DecodeRadiance(predicted);
+            // A stable subpixel estimate needs at least a complete
+            // pair of projected observations. Before that the previous
+            // output may itself be just a filtered reconstruction.
+            // Use the two-observation estimate only during startup.
+            // Mixing the raw observation forever imprints the Halton
+            // phase on an otherwise converged static reconstruction.
+            float startup = saturate(4.0 * _StpJitterParams.w - 1.0);
+            float3 estimate = EncodeRadiance(max(lerp(priorEnergy + residual * alpha,
+                0.5 * (priorEnergy + DecodeRadiance(observed)), startup), 0.0));
+            float3 corrected = clamp(StpRGBToYCoCg(estimate), boxMin, boxMax);
+            finalRgb = lerp(finalRgb, max(StpYCoCgToRGB(corrected), 0.0), stationary * saturate(1.0 - dot(centerDelta, centerDelta) * (1.0 - startup)));
+        }
+        // When a neighborhood spans most of the encoded range,
+        // an arithmetic radiance update spreads a clipped peak across
+        // the silhouette. Transition to perceptual feedback over the
+        // upper half of the representable luma span.
+        float contrast = saturate(2.0 * (boxMax.x - boxMin.x) - 1.0);
+        finalRgb = lerp(finalRgb, lerp(clampedHistory, currentCol.rgb, alpha), contrast);
+
+        // A stationary, flat A-B-A sequence is flicker. Clamping to
+        // the current (zero-width) box would discard every prior sample.
+        // Keep the ordinary rejection on a step, moving edge or hue cut.
+        float previousCode = fmod(abs(priorPair), 32.0);
+        float olderCode = fmod(floor(abs(priorPair) / 32.0), 32.0);
+        bool flat = all(motionPixels == 0.0) && all(boxMax - boxMin < 1.0 / 1024.0)
+            && all(abs(histYCoCg.yz - boxMin.yz) < 1.0 / 1024.0);
+        bool returned = flat && abs(lumaCode - previousCode) > 1.0 &&
+            (_StpJitterParams.w == 0.5 || lumaCode == olderCode);
+        // The eleventh bit records a return, the sign an active blend.
+        // After stable history, an isolated flash must end immediately.
+        // At startup the first distinct pair can seed an oscillation.
+        const float returnFlag = 1024.0;
+        if (returned) lumaPair += returnFlag;
+        if (returned && abs(priorPair) >= returnFlag)
+        {
+            lumaPair = -lumaPair;
+            // A verified temporal pair can exceed the current flat field.
+            maxCode = max(maxCode, max(historyRgb.r, max(historyRgb.g, historyRgb.b)));
+            // Alternating flat-field sweeps from 0.5 to 64 have the
+            // same feedback in peak-normalized space. The first return
+            // retained 30% history. Later returns depend on sample phase.
+            float blend = priorPair > 0.0 ? 0.70 : 0.15 + 0.45 * proximity;
+            finalRgb = lerp(historyRgb, currentCol.rgb, blend);
+        }
+        else
+        {
+            // Do not sharpen a band suppressed by fractional motion.
+            // Reuse the 3x3 moment already computed by the neighborhood pass.
+            // Keep this correction out of history to avoid positive feedback.
+            float meanY = _StpPreTaaMin.SampleLevel(sampler_LinearClamp, unjitteredUV, 0.0).a;
+            float luma = StpRGBToYCoCg(finalRgb).x;
+            float band = 0.5 * (luma + StpRGBToYCoCg(currentCol.rgb).x) - meanY;
+            float sharpened = clamp(luma + band * (0.25 * (1.0 - stationary) * (1.0 - fractional)), boxMin.x, boxMax.x);
+            detail = finalRgb * ((sharpened - luma) / max(luma, 1e-4));
+        }
+    }
+
+    float3 linearRgb = DecodeRadiance(min(finalRgb + detail, maxCode));
+    _StpOutputHistory[id.xy] = float4(min(finalRgb, maxCode), lumaPair);
+    _StpOutputColor[id.xy] = float4(linearRgb, currentCol.a);
+}

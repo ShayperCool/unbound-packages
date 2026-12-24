@@ -1,0 +1,161 @@
+{
+    "m_SGVersion": 3,
+    "m_Type": "UnityEditor.ShaderGraph.GraphData",
+    "m_ObjectId": "st8_inorm_root",
+    "m_Properties": [
+        { "m_Id": "st8_inorm_p_en" },
+        { "m_Id": "st8_inorm_p_map" },
+        { "m_Id": "st8_inorm_p_tan" },
+        { "m_Id": "st8_inorm_p_bitan" },
+        { "m_Id": "st8_inorm_p_nrm" },
+        { "m_Id": "st8_inorm_p_bfx" },
+        { "m_Id": "st8_inorm_p_bft" }
+    ],
+    "m_Keywords": [],
+    "m_Dropdowns": [],
+    "m_Nodes": [
+        { "m_Id": "st8_inorm_n_en" },
+        { "m_Id": "st8_inorm_n_map" },
+        { "m_Id": "st8_inorm_n_samp" },
+        { "m_Id": "st8_inorm_n_def_nrm" },
+        { "m_Id": "st8_inorm_n_br" },
+        { "m_Id": "st8_inorm_n_tan" },
+        { "m_Id": "st8_inorm_n_bitan" },
+        { "m_Id": "st8_inorm_n_nrm" },
+        { "m_Id": "st8_inorm_n_bfx" },
+        { "m_Id": "st8_inorm_n_bft" },
+        { "m_Id": "st8_inorm_n_ff" },
+        { "m_Id": "st8_inorm_n_gt" },
+        { "m_Id": "st8_inorm_n_gb" },
+        { "m_Id": "st8_inorm_n_gn" },
+        { "m_Id": "st8_inorm_n_cf" },
+        { "m_Id": "st8_inorm_out" }
+    ],
+    "m_Edges": [
+        { "m_OutputSlot": { "m_Node": { "m_Id": "st8_inorm_n_map" }, "m_SlotId": 0 }, "m_InputSlot": { "m_Node": { "m_Id": "st8_inorm_n_samp" }, "m_SlotId": 1 } },
+        { "m_OutputSlot": { "m_Node": { "m_Id": "st8_inorm_n_en" }, "m_SlotId": 0 }, "m_InputSlot": { "m_Node": { "m_Id": "st8_inorm_n_br" }, "m_SlotId": 0 } },
+        { "m_OutputSlot": { "m_Node": { "m_Id": "st8_inorm_n_samp" }, "m_SlotId": 0 }, "m_InputSlot": { "m_Node": { "m_Id": "st8_inorm_n_br" }, "m_SlotId": 1 } },
+        { "m_OutputSlot": { "m_Node": { "m_Id": "st8_inorm_n_def_nrm" }, "m_SlotId": 0 }, "m_InputSlot": { "m_Node": { "m_Id": "st8_inorm_n_br" }, "m_SlotId": 2 } },
+        { "m_OutputSlot": { "m_Node": { "m_Id": "st8_inorm_n_br" }, "m_SlotId": 3 }, "m_InputSlot": { "m_Node": { "m_Id": "st8_inorm_n_cf" }, "m_SlotId": 0 } },
+        { "m_OutputSlot": { "m_Node": { "m_Id": "st8_inorm_n_tan" }, "m_SlotId": 0 }, "m_InputSlot": { "m_Node": { "m_Id": "st8_inorm_n_cf" }, "m_SlotId": 1 } },
+        { "m_OutputSlot": { "m_Node": { "m_Id": "st8_inorm_n_bitan" }, "m_SlotId": 0 }, "m_InputSlot": { "m_Node": { "m_Id": "st8_inorm_n_cf" }, "m_SlotId": 2 } },
+        { "m_OutputSlot": { "m_Node": { "m_Id": "st8_inorm_n_nrm" }, "m_SlotId": 0 }, "m_InputSlot": { "m_Node": { "m_Id": "st8_inorm_n_cf" }, "m_SlotId": 3 } },
+        { "m_OutputSlot": { "m_Node": { "m_Id": "st8_inorm_n_bfx" }, "m_SlotId": 0 }, "m_InputSlot": { "m_Node": { "m_Id": "st8_inorm_n_cf" }, "m_SlotId": 4 } },
+        { "m_OutputSlot": { "m_Node": { "m_Id": "st8_inorm_n_bft" }, "m_SlotId": 0 }, "m_InputSlot": { "m_Node": { "m_Id": "st8_inorm_n_cf" }, "m_SlotId": 5 } },
+        { "m_OutputSlot": { "m_Node": { "m_Id": "st8_inorm_n_ff" }, "m_SlotId": 0 }, "m_InputSlot": { "m_Node": { "m_Id": "st8_inorm_n_cf" }, "m_SlotId": 6 } },
+        { "m_OutputSlot": { "m_Node": { "m_Id": "st8_inorm_n_gt" }, "m_SlotId": 0 }, "m_InputSlot": { "m_Node": { "m_Id": "st8_inorm_n_cf" }, "m_SlotId": 9 } },
+        { "m_OutputSlot": { "m_Node": { "m_Id": "st8_inorm_n_gb" }, "m_SlotId": 0 }, "m_InputSlot": { "m_Node": { "m_Id": "st8_inorm_n_cf" }, "m_SlotId": 10 } },
+        { "m_OutputSlot": { "m_Node": { "m_Id": "st8_inorm_n_gn" }, "m_SlotId": 0 }, "m_InputSlot": { "m_Node": { "m_Id": "st8_inorm_n_cf" }, "m_SlotId": 11 } },
+        { "m_OutputSlot": { "m_Node": { "m_Id": "st8_inorm_n_cf" }, "m_SlotId": 7 }, "m_InputSlot": { "m_Node": { "m_Id": "st8_inorm_out" }, "m_SlotId": 1 } },
+        { "m_OutputSlot": { "m_Node": { "m_Id": "st8_inorm_n_cf" }, "m_SlotId": 8 }, "m_InputSlot": { "m_Node": { "m_Id": "st8_inorm_out" }, "m_SlotId": 2 } }
+    ],
+    "m_VertexContext": { "m_Blocks": [] },
+    "m_FragmentContext": { "m_Blocks": [] },
+    "m_Path": "Nature/SpeedTree",
+    "m_GraphPrecision": 1,
+    "m_PreviewMode": 2,
+    "m_OutputNode": { "m_Id": "st8_inorm_out" },
+    "m_ActiveTargets": []
+}
+
+{ "m_Type": "UnityEditor.ShaderGraph.Internal.BooleanShaderProperty", "m_ObjectId": "st8_inorm_p_en", "m_Guid": { "m_GuidSerialized": "443a8276-ebab-492f-8944-92c7d0176480" }, "m_Name": "Enable Normal Map", "m_DefaultReferenceName": "Enable_Normal_Map", "m_Value": false }
+{ "m_Type": "UnityEditor.ShaderGraph.Internal.Texture2DShaderProperty", "m_ObjectId": "st8_inorm_p_map", "m_Guid": { "m_GuidSerialized": "1819fe46-eaf2-4a0a-8410-726a791cf9a4" }, "m_Name": "Normal Map", "m_DefaultReferenceName": "Normal_Map", "m_DefaultType": 3 }
+{ "m_Type": "UnityEditor.ShaderGraph.Internal.Vector3ShaderProperty", "m_ObjectId": "st8_inorm_p_tan", "m_Guid": { "m_GuidSerialized": "bc51b4e9-7577-4362-b7e6-42b1a617f2b9" }, "m_Name": "Interpolated Tangent (WS)", "m_DefaultReferenceName": "Interpolated_Tangent_WS", "m_Value": { "x": 1.0, "y": 0.0, "z": 0.0, "w": 0.0 } }
+{ "m_Type": "UnityEditor.ShaderGraph.Internal.Vector3ShaderProperty", "m_ObjectId": "st8_inorm_p_bitan", "m_Guid": { "m_GuidSerialized": "bb51d5be-1c5f-4f70-987c-dccda73e1a4b" }, "m_Name": "Interpolated Bitangent (WS)", "m_DefaultReferenceName": "Interpolated_Bitangent_WS", "m_Value": { "x": 0.0, "y": 1.0, "z": 0.0, "w": 0.0 } }
+{ "m_Type": "UnityEditor.ShaderGraph.Internal.Vector3ShaderProperty", "m_ObjectId": "st8_inorm_p_nrm", "m_Guid": { "m_GuidSerialized": "f530f069-4b92-4c68-9e07-c51aba95e28f" }, "m_Name": "Interpolated Normal (WS)", "m_DefaultReferenceName": "Interpolated_Normal_WS", "m_Value": { "x": 0.0, "y": 0.0, "z": 1.0, "w": 0.0 } }
+{ "m_Type": "UnityEditor.ShaderGraph.Internal.Vector4ShaderProperty", "m_ObjectId": "st8_inorm_p_bfx", "m_Guid": { "m_GuidSerialized": "ed11de33-81e5-477a-9781-96cfb424ce55" }, "m_Name": "Backside Normal Transform (TS)", "m_DefaultReferenceName": "Backside_Normal_Transform_TS", "m_Value": { "x": 1.0, "y": 1.0, "z": -1.0, "w": 1.0 } }
+{ "m_Type": "UnityEditor.ShaderGraph.Internal.BooleanShaderProperty", "m_ObjectId": "st8_inorm_p_bft", "m_Guid": { "m_GuidSerialized": "b6c0e362-24b8-4762-a71b-e3406a96c645" }, "m_Name": "Transform Backside Normals", "m_DefaultReferenceName": "Transform_Backside_Normals", "m_Value": true }
+
+{ "m_Type": "UnityEditor.ShaderGraph.PropertyNode", "m_ObjectId": "st8_inorm_n_en", "m_Property": { "m_Id": "st8_inorm_p_en" }, "m_Slots": [ { "m_Id": "st8_inorm_s_en" } ] }
+{ "m_Type": "UnityEditor.ShaderGraph.BooleanMaterialSlot", "m_ObjectId": "st8_inorm_s_en", "m_Id": 0, "m_SlotType": 1 }
+
+{ "m_Type": "UnityEditor.ShaderGraph.PropertyNode", "m_ObjectId": "st8_inorm_n_map", "m_Property": { "m_Id": "st8_inorm_p_map" }, "m_Slots": [ { "m_Id": "st8_inorm_s_map" } ] }
+{ "m_Type": "UnityEditor.ShaderGraph.Texture2DMaterialSlot", "m_ObjectId": "st8_inorm_s_map", "m_Id": 0, "m_SlotType": 1 }
+
+{ "m_Type": "UnityEditor.ShaderGraph.SampleTexture2DNode", "m_ObjectId": "st8_inorm_n_samp", "m_TextureType": 1, "m_Slots": [ { "m_Id": "st8_inorm_s_smp0" }, { "m_Id": "st8_inorm_s_smp1" }, { "m_Id": "st8_inorm_s_smp2" } ] }
+{ "m_Type": "UnityEditor.ShaderGraph.Vector4MaterialSlot", "m_ObjectId": "st8_inorm_s_smp0", "m_Id": 0, "m_SlotType": 1 }
+{ "m_Type": "UnityEditor.ShaderGraph.Texture2DInputMaterialSlot", "m_ObjectId": "st8_inorm_s_smp1", "m_Id": 1, "m_SlotType": 0 }
+{ "m_Type": "UnityEditor.ShaderGraph.UVMaterialSlot", "m_ObjectId": "st8_inorm_s_smp2", "m_Id": 2, "m_SlotType": 0, "m_Channel": 0 }
+
+{ "m_Type": "UnityEditor.ShaderGraph.Vector3Node", "m_ObjectId": "st8_inorm_n_def_nrm", "m_Value": { "x": 0.0, "y": 0.0, "z": 1.0, "w": 0.0 }, "m_Slots": [ { "m_Id": "st8_inorm_s_dn0" } ] }
+{ "m_Type": "UnityEditor.ShaderGraph.Vector3MaterialSlot", "m_ObjectId": "st8_inorm_s_dn0", "m_Id": 0, "m_SlotType": 1 }
+
+{ "m_Type": "UnityEditor.ShaderGraph.BranchNode", "m_ObjectId": "st8_inorm_n_br", "m_Slots": [ { "m_Id": "st8_inorm_s_br0" }, { "m_Id": "st8_inorm_s_br1" }, { "m_Id": "st8_inorm_s_br2" }, { "m_Id": "st8_inorm_s_br3" } ] }
+{ "m_Type": "UnityEditor.ShaderGraph.BooleanMaterialSlot", "m_ObjectId": "st8_inorm_s_br0", "m_Id": 0, "m_SlotType": 0 }
+{ "m_Type": "UnityEditor.ShaderGraph.DynamicVectorMaterialSlot", "m_ObjectId": "st8_inorm_s_br1", "m_Id": 1, "m_SlotType": 0 }
+{ "m_Type": "UnityEditor.ShaderGraph.DynamicVectorMaterialSlot", "m_ObjectId": "st8_inorm_s_br2", "m_Id": 2, "m_SlotType": 0 }
+{ "m_Type": "UnityEditor.ShaderGraph.DynamicVectorMaterialSlot", "m_ObjectId": "st8_inorm_s_br3", "m_Id": 3, "m_SlotType": 1 }
+
+{ "m_Type": "UnityEditor.ShaderGraph.PropertyNode", "m_ObjectId": "st8_inorm_n_tan", "m_Property": { "m_Id": "st8_inorm_p_tan" }, "m_Slots": [ { "m_Id": "st8_inorm_s_tan" } ] }
+{ "m_Type": "UnityEditor.ShaderGraph.Vector3MaterialSlot", "m_ObjectId": "st8_inorm_s_tan", "m_Id": 0, "m_SlotType": 1 }
+
+{ "m_Type": "UnityEditor.ShaderGraph.PropertyNode", "m_ObjectId": "st8_inorm_n_bitan", "m_Property": { "m_Id": "st8_inorm_p_bitan" }, "m_Slots": [ { "m_Id": "st8_inorm_s_bitan" } ] }
+{ "m_Type": "UnityEditor.ShaderGraph.Vector3MaterialSlot", "m_ObjectId": "st8_inorm_s_bitan", "m_Id": 0, "m_SlotType": 1 }
+
+{ "m_Type": "UnityEditor.ShaderGraph.PropertyNode", "m_ObjectId": "st8_inorm_n_nrm", "m_Property": { "m_Id": "st8_inorm_p_nrm" }, "m_Slots": [ { "m_Id": "st8_inorm_s_nrm" } ] }
+{ "m_Type": "UnityEditor.ShaderGraph.Vector3MaterialSlot", "m_ObjectId": "st8_inorm_s_nrm", "m_Id": 0, "m_SlotType": 1 }
+
+{ "m_Type": "UnityEditor.ShaderGraph.PropertyNode", "m_ObjectId": "st8_inorm_n_bfx", "m_Property": { "m_Id": "st8_inorm_p_bfx" }, "m_Slots": [ { "m_Id": "st8_inorm_s_bfx" } ] }
+{ "m_Type": "UnityEditor.ShaderGraph.Vector4MaterialSlot", "m_ObjectId": "st8_inorm_s_bfx", "m_Id": 0, "m_SlotType": 1 }
+
+{ "m_Type": "UnityEditor.ShaderGraph.PropertyNode", "m_ObjectId": "st8_inorm_n_bft", "m_Property": { "m_Id": "st8_inorm_p_bft" }, "m_Slots": [ { "m_Id": "st8_inorm_s_bft" } ] }
+{ "m_Type": "UnityEditor.ShaderGraph.BooleanMaterialSlot", "m_ObjectId": "st8_inorm_s_bft", "m_Id": 0, "m_SlotType": 1 }
+
+{ "m_Type": "UnityEditor.ShaderGraph.IsFrontFaceNode", "m_ObjectId": "st8_inorm_n_ff", "m_Slots": [ { "m_Id": "st8_inorm_s_ff" } ] }
+{ "m_Type": "UnityEditor.ShaderGraph.BooleanMaterialSlot", "m_ObjectId": "st8_inorm_s_ff", "m_Id": 0, "m_SlotType": 1 }
+
+{ "m_Type": "UnityEditor.ShaderGraph.TangentVectorNode", "m_ObjectId": "st8_inorm_n_gt", "m_Space": 2, "m_Slots": [ { "m_Id": "st8_inorm_s_gt" } ] }
+{ "m_Type": "UnityEditor.ShaderGraph.Vector3MaterialSlot", "m_ObjectId": "st8_inorm_s_gt", "m_Id": 0, "m_SlotType": 1 }
+
+{ "m_Type": "UnityEditor.ShaderGraph.BitangentVectorNode", "m_ObjectId": "st8_inorm_n_gb", "m_Space": 2, "m_Slots": [ { "m_Id": "st8_inorm_s_gb" } ] }
+{ "m_Type": "UnityEditor.ShaderGraph.Vector3MaterialSlot", "m_ObjectId": "st8_inorm_s_gb", "m_Id": 0, "m_SlotType": 1 }
+
+{ "m_Type": "UnityEditor.ShaderGraph.NormalVectorNode", "m_ObjectId": "st8_inorm_n_gn", "m_Space": 2, "m_Slots": [ { "m_Id": "st8_inorm_s_gn" } ] }
+{ "m_Type": "UnityEditor.ShaderGraph.Vector3MaterialSlot", "m_ObjectId": "st8_inorm_s_gn", "m_Id": 0, "m_SlotType": 1 }
+
+{
+    "m_SGVersion": 1,
+    "m_Type": "UnityEditor.ShaderGraph.CustomFunctionNode",
+    "m_ObjectId": "st8_inorm_n_cf",
+    "m_SourceType": 1,
+    "m_FunctionName": "ST8InterpolatedNormals",
+    "m_FunctionBody": "float3 nTS = NormalInTS;\nif (TransformBackside && !IsFrontFace)\n{\n    nTS = nTS * BacksideTransform.xyz;\n}\nNormalWS = SafeNormalize(nTS.x * TangentWS + nTS.y * BitangentWS + nTS.z * InterpNormalWS);\nfloat3 tWS = SafeNormalize(GeomTangentWS);\nfloat3 bWS = SafeNormalize(GeomBitangentWS);\nfloat3 nWS = SafeNormalize(GeomNormalWS);\nfloat3 c0 = cross(bWS, nWS);\nfloat3 c1 = cross(nWS, tWS);\nfloat3 c2 = cross(tWS, bWS);\nfloat det = dot(tWS, c0);\nif (abs(det) > 1e-3)\n{\n    float3 proj = float3(dot(NormalWS, c0), dot(NormalWS, c1), dot(NormalWS, c2)) * (det < 0.0 ? -1.0 : 1.0);\n    NormalTS = SafeNormalize(proj);\n}\nelse\n{\n    NormalTS = SafeNormalize(mul(float3x3(tWS, bWS, nWS), NormalWS));\n}",
+    "m_Slots": [
+        { "m_Id": "st8_inorm_cf_0" },
+        { "m_Id": "st8_inorm_cf_1" },
+        { "m_Id": "st8_inorm_cf_2" },
+        { "m_Id": "st8_inorm_cf_3" },
+        { "m_Id": "st8_inorm_cf_4" },
+        { "m_Id": "st8_inorm_cf_5" },
+        { "m_Id": "st8_inorm_cf_6" },
+        { "m_Id": "st8_inorm_cf_7" },
+        { "m_Id": "st8_inorm_cf_8" },
+        { "m_Id": "st8_inorm_cf_9" },
+        { "m_Id": "st8_inorm_cf_10" },
+        { "m_Id": "st8_inorm_cf_11" }
+    ]
+}
+{ "m_Type": "UnityEditor.ShaderGraph.Vector3MaterialSlot", "m_ObjectId": "st8_inorm_cf_0", "m_Id": 0, "m_SlotType": 0, "m_ShaderOutputName": "NormalInTS" }
+{ "m_Type": "UnityEditor.ShaderGraph.Vector3MaterialSlot", "m_ObjectId": "st8_inorm_cf_1", "m_Id": 1, "m_SlotType": 0, "m_ShaderOutputName": "TangentWS" }
+{ "m_Type": "UnityEditor.ShaderGraph.Vector3MaterialSlot", "m_ObjectId": "st8_inorm_cf_2", "m_Id": 2, "m_SlotType": 0, "m_ShaderOutputName": "BitangentWS" }
+{ "m_Type": "UnityEditor.ShaderGraph.Vector3MaterialSlot", "m_ObjectId": "st8_inorm_cf_3", "m_Id": 3, "m_SlotType": 0, "m_ShaderOutputName": "InterpNormalWS" }
+{ "m_Type": "UnityEditor.ShaderGraph.Vector4MaterialSlot", "m_ObjectId": "st8_inorm_cf_4", "m_Id": 4, "m_SlotType": 0, "m_ShaderOutputName": "BacksideTransform" }
+{ "m_Type": "UnityEditor.ShaderGraph.BooleanMaterialSlot", "m_ObjectId": "st8_inorm_cf_5", "m_Id": 5, "m_SlotType": 0, "m_ShaderOutputName": "TransformBackside" }
+{ "m_Type": "UnityEditor.ShaderGraph.BooleanMaterialSlot", "m_ObjectId": "st8_inorm_cf_6", "m_Id": 6, "m_SlotType": 0, "m_ShaderOutputName": "IsFrontFace" }
+{ "m_Type": "UnityEditor.ShaderGraph.Vector3MaterialSlot", "m_ObjectId": "st8_inorm_cf_7", "m_Id": 7, "m_SlotType": 1, "m_ShaderOutputName": "NormalWS" }
+{ "m_Type": "UnityEditor.ShaderGraph.Vector3MaterialSlot", "m_ObjectId": "st8_inorm_cf_8", "m_Id": 8, "m_SlotType": 1, "m_ShaderOutputName": "NormalTS" }
+{ "m_Type": "UnityEditor.ShaderGraph.Vector3MaterialSlot", "m_ObjectId": "st8_inorm_cf_9", "m_Id": 9, "m_SlotType": 0, "m_ShaderOutputName": "GeomTangentWS" }
+{ "m_Type": "UnityEditor.ShaderGraph.Vector3MaterialSlot", "m_ObjectId": "st8_inorm_cf_10", "m_Id": 10, "m_SlotType": 0, "m_ShaderOutputName": "GeomBitangentWS" }
+{ "m_Type": "UnityEditor.ShaderGraph.Vector3MaterialSlot", "m_ObjectId": "st8_inorm_cf_11", "m_Id": 11, "m_SlotType": 0, "m_ShaderOutputName": "GeomNormalWS" }
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.SubGraphOutputNode",
+    "m_ObjectId": "st8_inorm_out",
+    "m_Slots": [
+        { "m_Id": "st8_inorm_out_1" },
+        { "m_Id": "st8_inorm_out_2" }
+    ]
+}
+{ "m_Type": "UnityEditor.ShaderGraph.Vector3MaterialSlot", "m_ObjectId": "st8_inorm_out_1", "m_Id": 1, "m_DisplayName": "NormalWS", "m_SlotType": 0, "m_ShaderOutputName": "NormalWS" }
+{ "m_Type": "UnityEditor.ShaderGraph.Vector3MaterialSlot", "m_ObjectId": "st8_inorm_out_2", "m_Id": 2, "m_DisplayName": "NormalTS", "m_SlotType": 0, "m_ShaderOutputName": "NormalTS" }

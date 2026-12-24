@@ -1,0 +1,24 @@
+#pragma kernel KHistogramGather
+#pragma kernel KHistogramClear
+
+RWStructuredBuffer<uint> _HistogramBuffer;
+Texture2D<float4> _Source;
+float4 _Params;
+
+[numthreads(16, 1, 1)]
+void KHistogramClear(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x < 256) _HistogramBuffer[id.x] = 0;
+}
+
+[numthreads(16, 16, 1)]
+void KHistogramGather(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x < (uint)_Params.x && id.y < (uint)_Params.y)
+    {
+        float3 c = saturate(_Source.Load(int3(id.xy, 0)).rgb);
+        float v = dot(c, float3(0.2126729, 0.7151522, 0.0721750));
+        uint bin = min((uint)(v * 255.0 + 0.5), 255u);
+        InterlockedAdd(_HistogramBuffer[bin], 1);
+    }
+}

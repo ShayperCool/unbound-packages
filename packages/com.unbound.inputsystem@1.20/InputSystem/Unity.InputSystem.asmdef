@@ -1,0 +1,102 @@
+{
+    "name": "Unity.InputSystem",
+    "rootNamespace": "",
+    "references": [
+        "UnityEngine.UI"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": true,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [
+        {
+            "name": "com.unbound.ugui",
+            "expression": "1.0.0",
+            "define": "UNITY_INPUT_SYSTEM_ENABLE_UI"
+        },
+        {
+            "name": "com.unity.ugui",
+            "expression": "1.0.0",
+            "define": "UNITY_INPUT_SYSTEM_ENABLE_UI"
+        },
+        {
+            "name": "com.unity.modules.physics",
+            "expression": "1.0.0",
+            "define": "UNITY_INPUT_SYSTEM_ENABLE_PHYSICS"
+        },
+        {
+            "name": "com.unity.modules.physics2d",
+            "expression": "1.0.0",
+            "define": "UNITY_INPUT_SYSTEM_ENABLE_PHYSICS2D"
+        },
+        {
+            "name": "com.unity.modules.xr",
+            "expression": "1.0.0",
+            "define": "UNITY_INPUT_SYSTEM_ENABLE_XR"
+        },
+        {
+            "name": "com.unity.modules.unityanalytics",
+            "expression": "1",
+            "define": "UNITY_INPUT_SYSTEM_ENABLE_ANALYTICS"
+        },
+        {
+            "name": "com.unbound.xr.oculus",
+            "expression": "1.0.3",
+            "define": "DISABLE_BUILTIN_INPUT_SYSTEM_OCULUS"
+        },
+        {
+            "name": "com.unity.xr.oculus",
+            "expression": "1.0.3",
+            "define": "DISABLE_BUILTIN_INPUT_SYSTEM_OCULUS"
+        },
+        {
+            "name": "com.unbound.xr.googlevr",
+            "expression": "1.0.0",
+            "define": "DISABLE_BUILTIN_INPUT_SYSTEM_GOOGLEVR"
+        },
+        {
+            "name": "com.unity.xr.googlevr",
+            "expression": "1.0.0",
+            "define": "DISABLE_BUILTIN_INPUT_SYSTEM_GOOGLEVR"
+        },
+        {
+            "name": "com.unbound.xr.openvr",
+            "expression": "1.0.0",
+            "define": "DISABLE_BUILTIN_INPUT_SYSTEM_OPENVR"
+        },
+        {
+            "name": "com.unity.xr.openvr",
+            "expression": "1.0.0",
+            "define": "DISABLE_BUILTIN_INPUT_SYSTEM_OPENVR"
+        },
+        {
+            "name": "com.unbound.xr.windowsmr",
+            "expression": "2.0.3",
+            "define": "DISABLE_BUILTIN_INPUT_SYSTEM_WINDOWSMR"
+        },
+        {
+            "name": "com.unity.xr.windowsmr",
+            "expression": "2.0.3",
+            "define": "DISABLE_BUILTIN_INPUT_SYSTEM_WINDOWSMR"
+        },
+        {
+            "name": "Unity",
+            "expression": "6000.0.9",
+            "define": "UNITY_INPUT_SYSTEM_PLATFORM_SCROLL_DELTA"
+        },
+        {
+            "name": "Unity",
+            "expression": "6000.0.11",
+            "define": "UNITY_INPUT_SYSTEM_INPUT_MODULE_SCROLL_DELTA"
+        },
+        {
+            "name": "Unity",
+            "expression": "6000.0.15",
+            "define": "UNITY_INPUT_SYSTEM_SENDPOINTERHOVERTOPARENT"
+        }
+    ],
+    "noEngineReferences": false
+}

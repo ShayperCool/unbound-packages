@@ -1,0 +1,16 @@
+.converter-editor-root {
+    flex-grow: 1;
+    padding: 8px;
+}
+
+.converter-editor-header {
+    font-size: 14px;
+    -unity-font-style: bold;
+    margin-bottom: 6px;
+}
+
+.converter-editor-footer {
+    flex-direction: row;
+    justify-content: flex-end;
+    margin-top: 8px;
+}

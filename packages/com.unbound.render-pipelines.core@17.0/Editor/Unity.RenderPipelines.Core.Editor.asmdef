@@ -1,0 +1,26 @@
+{
+    "name": "Unity.RenderPipelines.Core.Editor",
+    "rootNamespace": "",
+    "references": [
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Core.Runtime.Shared",
+        "Unity.RenderPipelines.Core.Editor.Shared",
+        "Unity.RenderPipelines.GPUDriven.Runtime",
+        "Unity.Burst",
+        "Unity.Mathematics",
+        "Unity.Collections",
+        "UnityEngine.UI",
+        "UnityEditor.UI"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": true,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -1,0 +1,14 @@
+{
+  "name": "com.unbound.ext.nunit",
+  "displayName": "Unbound NUnit Framework (OSS)",
+  "version": "2.0.5",
+  "description": "Official upstream NUnit Framework (3.5.0, MIT) packaged as a drop-in Unbound replacement for com.unity.ext.nunit.",
+  "type": "library",
+  "license": "MIT",
+  "keywords": [
+    "nunit",
+    "testing",
+    "oss",
+    "unbound"
+  ]
+}

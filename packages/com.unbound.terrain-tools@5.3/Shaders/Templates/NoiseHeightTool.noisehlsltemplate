@@ -1,0 +1,9 @@
+// Clean-room NoiseHeightTool template
+Shader "Hidden/TerrainTools/NoiseHeightTool"
+{
+    SubShader
+    {
+        Cull Off ZWrite Off ZTest Always
+        ${Passes}
+    }
+}

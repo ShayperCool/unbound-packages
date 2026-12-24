@@ -1,0 +1,26 @@
+#pragma kernel KWaveformGather
+#pragma kernel KWaveformClear
+
+RWStructuredBuffer<uint4> _WaveformBuffer;
+Texture2D<float4> _Source;
+float4 _Params;
+
+[numthreads(16, 16, 1)]
+void KWaveformClear(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x < (uint)_Params.x && id.y < (uint)_Params.y)
+        _WaveformBuffer[id.y * (uint)_Params.x + id.x] = uint4(0, 0, 0, 0);
+}
+
+[numthreads(1, 256, 1)]
+void KWaveformGather(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x < (uint)_Params.x && id.y < (uint)_Params.y)
+    {
+        float3 c = saturate(_Source.Load(int3(id.xy, 0)).rgb);
+        uint w = (uint)_Params.x;
+        uint h = (uint)_Params.y;
+        uint yr = min((uint)(c.r * (h - 1)), h - 1);
+        InterlockedAdd(_WaveformBuffer[yr * w + id.x].x, 1);
+    }
+}

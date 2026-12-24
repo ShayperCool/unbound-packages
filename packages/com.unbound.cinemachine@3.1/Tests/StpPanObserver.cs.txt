@@ -1,0 +1,101 @@
+using Unity.Cinemachine;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+// Installed only in the private project used by verify_stp_pan.py.
+// Sample after ordinary scripts in each phase, without changing the brain's order.
+[DefaultExecutionOrder(25000)]
+public sealed class StpPanObserver : MonoBehaviour
+{
+    enum Phase { Update, Cut, Push, LateUpdate, BeginRender, EndRender }
+
+    Phase m_Next;
+    string m_FirstFailure;
+    Vector3 m_Position, m_StartPosition;
+    float m_Far, m_StartFar;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    static void Install()
+    {
+        var observer = new GameObject(nameof(StpPanObserver)).AddComponent<StpPanObserver>();
+        DontDestroyOnLoad(observer.gameObject);
+        CinemachineCore.CameraActivatedEvent.AddListener(observer.OnActivation);
+        CinemachineCore.CameraUpdatedEvent.AddListener(observer.OnPush);
+        RenderPipelineManager.beginCameraRendering += observer.OnBegin;
+        RenderPipelineManager.endCameraRendering += observer.OnEnd;
+    }
+
+    void Check(bool ok, string reason)
+    {
+        if (!ok && m_FirstFailure == null)
+            m_FirstFailure = $"Frame {Time.frameCount} expected {m_Next}. {reason}";
+    }
+
+    void Update()
+    {
+        Check(m_Next == Phase.Update, "Unexpected Update");
+        m_Next = Time.frameCount == 1 ? Phase.Cut : Phase.Push;
+    }
+
+    void OnActivation(ICinemachineCamera.ActivationEventParams activation)
+    {
+        if (activation.Origin is CinemachineBrain brain && brain.OutputCamera == Camera.main)
+        {
+            Check(m_Next == Phase.Cut && activation.IsCut, "Unexpected activation");
+            m_Next = Phase.Push;
+        }
+    }
+
+    void OnPush(CinemachineBrain brain)
+    {
+        var camera = brain.OutputCamera;
+        if (camera == null || camera != Camera.main)
+            return;
+
+        Check(m_Next == Phase.Push, "Unexpected camera write");
+        m_Position = camera.transform.position;
+        m_Far = camera.farClipPlane;
+        if (Time.frameCount == 1)
+        {
+            m_StartPosition = m_Position;
+            m_StartFar = m_Far;
+        }
+        m_Next = Phase.LateUpdate;
+    }
+
+    void LateUpdate()
+    {
+        Check(m_Next == Phase.LateUpdate, "Unexpected LateUpdate");
+        m_Next = Phase.BeginRender;
+    }
+
+    void OnBegin(ScriptableRenderContext context, Camera camera)
+    {
+        if (camera != Camera.main)
+            return;
+
+        Check(m_Next == Phase.BeginRender, "Unexpected render start");
+        Check(camera.transform.position.Equals(m_Position) && camera.farClipPlane == m_Far,
+            "Output changed between the brain update and rendering");
+        Check(camera.TryGetComponent<UniversalAdditionalCameraData>(out var data)
+            && data.resetHistory == (Time.frameCount == 1), "Unexpected history reset state");
+        m_Next = Phase.EndRender;
+    }
+
+    void OnEnd(ScriptableRenderContext context, Camera camera)
+    {
+        if (camera != Camera.main)
+            return;
+
+        Check(m_Next == Phase.EndRender, "Unexpected render end");
+        Check(camera.TryGetComponent<UniversalAdditionalCameraData>(out var data)
+            && !data.resetHistory, "History reset was not consumed");
+        m_Next = Phase.Update;
+        if (Time.frameCount == 60)
+        {
+            Check(m_StartPosition != m_Position && m_StartFar != m_Far, "Expected motion and a changing far clip plane");
+            Debug.Log("[STP pan] " + (m_FirstFailure ?? "PASS"));
+        }
+    }
+}

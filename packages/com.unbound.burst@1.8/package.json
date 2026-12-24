@@ -1,0 +1,16 @@
+{
+  "name": "com.unbound.burst",
+  "version": "1.8.30",
+  "displayName": "Unbound Burst",
+  "description": "Clean-room managed-first Burst API, SharedStatic, FunctionPointer, CompilerServices, and SIMD Intrinsics package compatible with com.unity.burst 1.8.",
+  "unity": "6000.0",
+  "license": "MIT",
+  "keywords": [
+    "burst",
+    "simd",
+    "intrinsics",
+    "jobs",
+    "unbound"
+  ],
+  "dependencies": {}
+}

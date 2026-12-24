@@ -1,0 +1,27 @@
+#pragma kernel AddConstant
+#pragma kernel RemapValues
+
+RWTexture2D<float> OutputTex;
+float Constant;
+float4 ValueRanges;
+
+[numthreads(8, 8, 1)]
+void AddConstant(uint3 id : SV_DispatchThreadID)
+{
+    uint w, h;
+    OutputTex.GetDimensions(w, h);
+    if (id.x >= w || id.y >= h) return;
+    OutputTex[id.xy] = OutputTex[id.xy] + Constant;
+}
+
+[numthreads(8, 8, 1)]
+void RemapValues(uint3 id : SV_DispatchThreadID)
+{
+    uint w, h;
+    OutputTex.GetDimensions(w, h);
+    if (id.x >= w || id.y >= h) return;
+    float v = OutputTex[id.xy];
+    float d = max(ValueRanges.y - ValueRanges.x, 1e-6);
+    float t = (v - ValueRanges.x) / d;
+    OutputTex[id.xy] = lerp(ValueRanges.z, ValueRanges.w, t);
+}

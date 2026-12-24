@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements">
+    <Style path="Searcher" />
+    <ui:VisualElement name="itemMainVisualContainer">
+        <ui:VisualElement name="itemIndent" />
+        <ui:VisualElement name="itemChildExpander">
+            <ui:VisualElement name="expanderIcon" />
+        </ui:VisualElement>
+        <ui:Toggle name="itemToggle" />
+        <ui:VisualElement name="itemIconVisualElement" />
+        <ui:VisualElement name="labelsContainer" />
+    </ui:VisualElement>
+</ui:UXML>

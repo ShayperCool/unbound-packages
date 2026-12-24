@@ -1,0 +1,41 @@
+{
+    "name": "Unity.RenderPipelines.Universal.2D.Runtime",
+    "rootNamespace": "",
+    "references": [
+        "Unity.RenderPipeline.Universal.ShaderLibrary",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.Mathematics",
+        "Unity.Collections"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": true,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [
+        {
+            "name": "com.unity.modules.vr",
+            "expression": "1.0.0",
+            "define": "ENABLE_VR_MODULE"
+        },
+        {
+            "name": "com.unity.modules.xr",
+            "expression": "1.0.0",
+            "define": "ENABLE_XR_MODULE"
+        },
+        {
+            "name": "com.unity.modules.physics2d",
+            "expression": "0.0.0",
+            "define": "USING_PHYSICS2D"
+        },
+        {
+            "name": "com.unity.visualeffectgraph",
+            "expression": "0.0.1",
+            "define": "VISUAL_EFFECT_GRAPH_0_0_1_OR_NEWER"
+        }
+    ],
+    "noEngineReferences": false
+}

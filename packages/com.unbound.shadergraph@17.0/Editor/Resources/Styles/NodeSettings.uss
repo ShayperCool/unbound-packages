@@ -1,0 +1,4 @@
+/* Clean-room Unbound Shader Graph stylesheet: NodeSettings */
+.NodeSettings {
+    flex-direction: column;
+}

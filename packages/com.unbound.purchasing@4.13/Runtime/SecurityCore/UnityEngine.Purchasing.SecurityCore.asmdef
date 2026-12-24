@@ -1,0 +1,14 @@
+{
+  "name": "UnityEngine.Purchasing.SecurityCore",
+  "rootNamespace": "UnityEngine.Purchasing.Security",
+  "references": [],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

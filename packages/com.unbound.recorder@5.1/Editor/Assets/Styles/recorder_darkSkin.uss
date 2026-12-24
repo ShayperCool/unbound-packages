@@ -1,0 +1,22 @@
+/* Copyright (c) 2026 Unbound Engine Contributors - MIT License */
+
+.recorder-toolbar {
+    background-color: #383838;
+    border-bottom-color: #232323;
+}
+
+.recorder-list-pane {
+    background-color: #2f2f2f;
+    border-right-color: #232323;
+}
+
+.recorder-item--selected {
+    background-color: #2c5d87;
+    border-left-color: #4c9ed9;
+}
+
+.recorder-status-bar {
+    background-color: #303030;
+    border-top-color: #232323;
+    color: #c8c8c8;
+}

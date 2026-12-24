@@ -1,0 +1,4 @@
+/* Clean-room Unbound Shader Graph stylesheet: ColorControlView */
+.ColorControlView {
+    flex-direction: column;
+}

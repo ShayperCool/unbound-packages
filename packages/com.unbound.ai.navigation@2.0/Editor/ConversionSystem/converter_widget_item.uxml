@@ -1,0 +1,7 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:VisualElement name="converterItemRoot" class="converter-widget-row">
+        <ui:Toggle name="itemActive" />
+        <ui:Label name="itemName" />
+        <ui:Label name="itemInfo" />
+    </ui:VisualElement>
+</ui:UXML>

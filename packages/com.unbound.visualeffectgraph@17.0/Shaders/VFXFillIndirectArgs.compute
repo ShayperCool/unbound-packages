@@ -1,0 +1,127 @@
+#pragma kernel CSVFXIndirectArgs
+
+ByteAddressBuffer inputGpuBuffer;
+StructuredBuffer<uint4> inputCpuBuffer;
+RWStructuredBuffer<uint> outputIndirectArgs;
+
+uint maxNb;
+uint offset;
+
+// Kind enum matching VFXIndirectArgs.Kind:
+// 0=Points, 1=Lines, 2=Quads, 3=Hexahedrons, 4=Meshes, 5=Triangles, 6=Octagons, 0xffffffff=Dispatch
+[numthreads(64, 1, 1)]
+void CSVFXIndirectArgs(uint3 id : SV_DispatchThreadID)
+{
+    uint idx = id.x + offset;
+    if (idx >= maxNb)
+        return;
+
+    uint count = inputGpuBuffer.Load(idx * 4u);
+    uint4 desc = inputCpuBuffer[idx];
+    uint kind = desc.x;
+    uint outBase = idx * 10u;
+
+    uint arg0 = 0u;
+    uint arg1 = 0u;
+    uint arg2 = 0u;
+    uint arg3 = 0u;
+    uint arg4 = 0u;
+
+    if (kind == 0xffffffffu)
+    {
+        // Indirect compute dispatch: (ceil(count / 64), 1, 1)
+        arg0 = (count + 63u) / 64u;
+        arg1 = count > 0u ? 1u : 0u;
+        arg2 = count > 0u ? 1u : 0u;
+        outputIndirectArgs[outBase + 0u] = arg0;
+        outputIndirectArgs[outBase + 1u] = arg1;
+        outputIndirectArgs[outBase + 2u] = arg2;
+        outputIndirectArgs[outBase + 3u] = 0u;
+        outputIndirectArgs[outBase + 4u] = 0u;
+        outputIndirectArgs[outBase + 5u] = arg0;
+        outputIndirectArgs[outBase + 6u] = arg1;
+        outputIndirectArgs[outBase + 7u] = arg2;
+        outputIndirectArgs[outBase + 8u] = 0u;
+        outputIndirectArgs[outBase + 9u] = 0u;
+        return;
+    }
+
+    if (count > 0u)
+    {
+        if (kind == 0u) // Points (1 index per particle)
+        {
+            arg0 = count;
+            arg1 = 1u;
+        }
+        else if (kind == 1u) // Lines (2 indices per particle)
+        {
+            arg0 = count * 2u;
+            arg1 = 1u;
+        }
+        else if (kind == 2u) // Quads (6 indices, 2048 per instance)
+        {
+            if (count <= 2048u)
+            {
+                arg0 = count * 6u;
+                arg1 = 1u;
+            }
+            else
+            {
+                arg0 = 2048u * 6u;
+                arg1 = (count + 2047u) / 2048u;
+            }
+        }
+        else if (kind == 3u) // Hexahedrons (36 indices, 1024 per instance)
+        {
+            if (count <= 1024u)
+            {
+                arg0 = count * 36u;
+                arg1 = 1u;
+            }
+            else
+            {
+                arg0 = 1024u * 36u;
+                arg1 = (count + 1023u) / 1024u;
+            }
+        }
+        else if (kind == 4u) // Meshes (indexCount, instanceCount, firstIndex, baseVertex, startInstance)
+        {
+            arg0 = desc.y;
+            arg1 = count;
+            arg2 = desc.z;
+            arg3 = desc.w;
+            arg4 = 0u;
+        }
+        else if (kind == 5u) // Triangles (3 indices per particle)
+        {
+            arg0 = count * 3u;
+            arg1 = 1u;
+        }
+        else if (kind == 6u) // Octagons (18 indices, 1024 per instance)
+        {
+            if (count <= 1024u)
+            {
+                arg0 = count * 18u;
+                arg1 = 1u;
+            }
+            else
+            {
+                arg0 = 1024u * 18u;
+                arg1 = (count + 1023u) / 1024u;
+            }
+        }
+    }
+
+    outputIndirectArgs[outBase + 0u] = arg0;
+    outputIndirectArgs[outBase + 1u] = arg1;
+    outputIndirectArgs[outBase + 2u] = arg2;
+    outputIndirectArgs[outBase + 3u] = arg3;
+    outputIndirectArgs[outBase + 4u] = arg4;
+
+    // Stereo / two-view instanced draw args
+    outputIndirectArgs[outBase + 5u] = arg0;
+    outputIndirectArgs[outBase + 6u] = arg1 * 2u;
+    outputIndirectArgs[outBase + 7u] = arg2;
+    outputIndirectArgs[outBase + 8u] = arg3;
+    outputIndirectArgs[outBase + 9u] = arg4;
+}

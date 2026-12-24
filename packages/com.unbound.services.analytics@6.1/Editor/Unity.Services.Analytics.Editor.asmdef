@@ -1,0 +1,22 @@
+{
+    "name": "Unity.Services.Analytics.Editor",
+    "rootNamespace": "Unity.Services.Analytics.Editor",
+    "references": [
+        "Unity.Services.Analytics",
+        "Unity.Services.Core",
+        "Unity.Services.Core.Editor",
+        "Unity.Services.Core.Environments.Editor",
+        "Unity.Services.Core.Internal"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

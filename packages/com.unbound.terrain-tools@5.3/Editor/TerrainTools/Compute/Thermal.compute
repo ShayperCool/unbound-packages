@@ -1,0 +1,53 @@
+#pragma kernel ThermalErosion
+
+RWTexture2D<float> TerrainHeight;
+Texture2D<float> TerrainHeightPrev;
+RWTexture2D<float> Sediment;
+Texture2D<float> SedimentPrev;
+Texture2D<float> Collision;
+Texture2D<float> Hardness;
+Texture2D<float> ReposeMask;
+
+float EffectScalar;
+float InvDiagMag;
+float2 angleOfRepose;
+float dt;
+float2 dxdy;
+float4 terrainDim;
+float4 texDim;
+
+int2 MapMaskCoord(uint2 id, uint w, uint h, uint mw, uint mh)
+{
+    float2 uv = (float2(id) + 0.5) / float2(max(w, 1u), max(h, 1u));
+    return clamp(int2(uv * float2(mw, mh)), int2(0, 0), int2((int)max(mw, 1u) - 1, (int)max(mh, 1u) - 1));
+}
+
+[numthreads(8, 8, 1)]
+void ThermalErosion(uint3 id : SV_DispatchThreadID)
+{
+    uint w, h, rmW, rmH, hdW, hdH;
+    TerrainHeight.GetDimensions(w, h);
+    if (id.x >= w || id.y >= h) return;
+
+    ReposeMask.GetDimensions(rmW, rmH);
+    Hardness.GetDimensions(hdW, hdH);
+    int2 p = int2(id.xy);
+    int2 maxP = int2((int)w - 1, (int)h - 1);
+    float hc = TerrainHeightPrev[p];
+    float reposeWeight = ReposeMask[MapMaskCoord(id.xy, w, h, rmW, rmH)];
+    float hardness = max(Hardness[MapMaskCoord(id.xy, w, h, hdW, hdH)], 0.05);
+    float talus = tan(radians(lerp(angleOfRepose.x, angleOfRepose.y, reposeWeight))) * max(dxdy.x, 1e-4) / max(terrainDim.y * 2.0, 1.0);
+
+    float diffSum = 0.0;
+    int2 dirs[4] = { int2(-1,0), int2(1,0), int2(0,-1), int2(0,1) };
+    for (int k = 0; k < 4; k++)
+    {
+        float hn = TerrainHeightPrev[clamp(p + dirs[k], int2(0, 0), maxP)];
+        float d = hc - hn;
+        if (abs(d) > talus)
+            diffSum += sign(d) * (abs(d) - talus);
+    }
+    float move = diffSum * 0.125 * dt * hardness * EffectScalar;
+    TerrainHeight[p] = clamp(hc - move, 0.0, 0.5);
+    Sediment[p] = SedimentPrev[p] + abs(move);
+}

@@ -1,0 +1,11 @@
+${VFXIncludeRP("VFXPasses.template")}
+{
+    SubShader
+    {
+        Tags { "RenderPipeline" = "UniversalPipeline" }
+        ${VFXInclude("Shaders/VFXParticleHeader.template")}
+        ${VFXInclude("Shaders/ParticleLines/PassForward.template")}
+        ${VFXIncludeRP("Templates/ParticleLines/PassForward2D.template")}
+    }
+    FallBack "Hidden/Universal Render Pipeline/FallbackError"
+}

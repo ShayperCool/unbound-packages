@@ -1,0 +1,10 @@
+#pragma kernel TransformIdentity
+#include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Common.hlsl"
+
+RWTexture2D<float4> _Result;
+[numthreads(1, 1, 1)]
+void TransformIdentity(uint3 id : SV_DispatchThreadID)
+{
+    float4 input = float4(-0.5, 0.25, 2.0, 0.75);
+    _Result[id.xy] = id.x < 16u ? mul(k_identity4x4, input) : input;
+}

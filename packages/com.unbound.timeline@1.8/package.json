@@ -1,0 +1,16 @@
+{
+  "name": "com.unbound.timeline",
+  "version": "1.8.11",
+  "displayName": "Unbound Timeline",
+  "description": "Clean-room Unbound replacement for Timeline (1.8), providing multi-track Playables sequencing, animation/activation/audio/control/signal/marker tracks, zero-allocation playback evaluation, and Editor extension APIs.",
+  "unity": "6000.0",
+  "license": "MIT",
+  "dependencies": {
+    "com.unity.modules.animation": "1.0.0",
+    "com.unity.modules.audio": "1.0.0",
+    "com.unity.modules.director": "1.0.0",
+    "com.unity.modules.imgui": "1.0.0",
+    "com.unity.modules.particlesystem": "1.0.0",
+    "com.unity.modules.uielements": "1.0.0"
+  }
+}

@@ -1,0 +1,50 @@
+#pragma kernel KGenLut3D_NoTonemap
+#pragma kernel KGenLut3D_NeutralTonemap
+#pragma kernel KGenLut3D_ACESTonemap
+#pragma kernel KGenLut3D_CustomTonemap
+
+RWTexture3D<float4> _Output;
+float4 _Size;
+
+float3 LogCToLin(float3 x)
+{
+    return max((pow(10.0, (x - 0.386036) / 0.244161) - 0.047996) / 5.555556, 0.0);
+}
+
+float3 AcesFit(float3 x)
+{
+    return saturate((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14));
+}
+
+float3 NeutralFit(float3 x)
+{
+    return saturate((x * (0.2 * x + 0.0696) + 0.00544) / (x * (0.2 * x + 0.29) + 0.0816) - 0.06667);
+}
+
+[numthreads(4, 4, 4)]
+void KGenLut3D_NoTonemap(uint3 id : SV_DispatchThreadID)
+{
+    float3 uvw = float3(id) * _Size.y;
+    _Output[id] = float4(LogCToLin(uvw), 1.0);
+}
+
+[numthreads(4, 4, 4)]
+void KGenLut3D_NeutralTonemap(uint3 id : SV_DispatchThreadID)
+{
+    float3 uvw = float3(id) * _Size.y;
+    _Output[id] = float4(NeutralFit(LogCToLin(uvw)), 1.0);
+}
+
+[numthreads(4, 4, 4)]
+void KGenLut3D_ACESTonemap(uint3 id : SV_DispatchThreadID)
+{
+    float3 uvw = float3(id) * _Size.y;
+    _Output[id] = float4(AcesFit(LogCToLin(uvw)), 1.0);
+}
+
+[numthreads(4, 4, 4)]
+void KGenLut3D_CustomTonemap(uint3 id : SV_DispatchThreadID)
+{
+    float3 uvw = float3(id) * _Size.y;
+    _Output[id] = float4(NeutralFit(LogCToLin(uvw)), 1.0);
+}

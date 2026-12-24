@@ -1,0 +1,13 @@
+{
+  "name": "com.unbound.test-framework",
+  "version": "1.6.0",
+  "displayName": "Unbound Test Framework",
+  "description": "Clean-room MIT replacement for Unity Test Framework (1.6, compatible with >=1.1.0 <2.0.0), providing EditMode and PlayMode NUnit test execution, coroutine test lifecycle, LogAssert, GC allocation constraints, equality comparers, programmatic TestRunnerApi, and CLI test running.",
+  "unity": "2021.3",
+  "license": "MIT",
+  "dependencies": {
+    "com.unbound.ext.nunit": "2.0.5",
+    "com.unity.modules.imgui": "1.0.0",
+    "com.unity.modules.jsonserialize": "1.0.0"
+  }
+}

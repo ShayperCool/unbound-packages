@@ -1,0 +1,21 @@
+{
+    "name": "Unity.VectorGraphics.Editor",
+    "references": [
+        "Unity.VectorGraphics",
+        "Unity.2D.Sprite.Editor",
+        "Unity.InternalAPIEditorBridge.003",
+        "Unity.InternalAPIEngineBridge.003",
+        "UnityEditor.UI",
+        "UnityEngine.UI"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": []
+}

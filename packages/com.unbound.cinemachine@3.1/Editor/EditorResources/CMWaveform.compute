@@ -1,0 +1,18 @@
+// Clean-room compute waveform stub for Unbound Cinemachine Editor.
+#pragma kernel KWaveformClear
+#pragma kernel KWaveformGather
+RWStructuredBuffer<uint4> _WaveformBuffer;
+Texture2D<float4> _Source;
+float4 _Params;
+[numthreads(16, 16, 1)]
+void KWaveformClear(uint3 id : SV_DispatchThreadID)
+{
+    uint idx = id.y * max((uint)_Params.x, 1u) + id.x;
+    _WaveformBuffer[idx] = uint4(0, 0, 0, 0);
+}
+[numthreads(16, 16, 1)]
+void KWaveformGather(uint3 id : SV_DispatchThreadID)
+{
+    uint idx = id.y * max((uint)_Params.x, 1u) + id.x;
+    _WaveformBuffer[idx] = uint4(0, 0, 0, 0);
+}

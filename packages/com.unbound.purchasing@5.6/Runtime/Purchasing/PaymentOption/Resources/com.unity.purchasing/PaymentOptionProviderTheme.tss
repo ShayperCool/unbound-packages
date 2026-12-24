@@ -1,0 +1,12 @@
+.payment-option-modal-root {
+    flex-grow: 1;
+    justify-content: center;
+    align-items: center;
+    background-color: rgba(0, 0, 0, 0.55);
+}
+.payment-option-modal-card {
+    min-width: 320px;
+    padding: 16px;
+    border-radius: 12px;
+    background-color: #1f2329;
+}

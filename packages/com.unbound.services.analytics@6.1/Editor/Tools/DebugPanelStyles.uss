@@ -1,0 +1,18 @@
+.analytics-debug-root {
+    padding: 8px;
+    flex-direction: column;
+}
+
+.analytics-debug-header {
+    font-size: 14px;
+    -unity-font-style: bold;
+    margin-bottom: 6px;
+}
+
+.analytics-debug-status {
+    margin-bottom: 4px;
+}
+
+.analytics-debug-stats {
+    opacity: 0.85;
+}

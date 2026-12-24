@@ -1,0 +1,33 @@
+// Clean-room Hi-Z occluder depth pyramid conservative 2x2 downscale compute shader.
+#pragma kernel OccluderDepthDownscale
+#pragma multi_compile_local _ USE_SRC
+
+Texture2D<float> _SrcDepth;
+RWTexture2D<float> _DstDepth;
+
+uint4 _SrcOffsetAndLimit; // (offsetX, offsetY, maxX, maxY)
+uint4 _DstOffsetAndSize;  // (offsetX, offsetY, width, height)
+
+[numthreads(8, 8, 1)]
+void OccluderDepthDownscale(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x >= _DstOffsetAndSize.z || id.y >= _DstOffsetAndSize.w)
+        return;
+
+    uint2 baseCoord = _SrcOffsetAndLimit.xy + id.xy * 2u;
+    uint2 limit = _SrcOffsetAndLimit.zw;
+
+    uint2 c00 = min(baseCoord + uint2(0u, 0u), limit);
+    uint2 c10 = min(baseCoord + uint2(1u, 0u), limit);
+    uint2 c01 = min(baseCoord + uint2(0u, 1u), limit);
+    uint2 c11 = min(baseCoord + uint2(1u, 1u), limit);
+
+    float d00 = _SrcDepth.Load(int3(c00, 0));
+    float d10 = _SrcDepth.Load(int3(c10, 0));
+    float d01 = _SrcDepth.Load(int3(c01, 0));
+    float d11 = _SrcDepth.Load(int3(c11, 0));
+
+    // Conservative farthest depth under reversed-Z (minimum value is farthest)
+    float conservativeDepth = min(min(d00, d10), min(d01, d11));
+    _DstDepth[_DstOffsetAndSize.xy + id.xy] = conservativeDepth;
+}

@@ -1,0 +1,22 @@
+{
+  "name": "com.unbound.netcode.gameobjects",
+  "version": "2.14.0",
+  "displayName": "Unbound Netcode for GameObjects",
+  "description": "Clean-room MIT-licensed replacement for com.unity.netcode.gameobjects (2.14), providing multiplayer session management, object spawning, NetworkVariable/NetworkList state replication, IL-woven RPCs, custom messaging, binary serialization, and networked components.",
+  "unity": "6000.0",
+  "license": "MIT",
+  "keywords": [
+    "netcode",
+    "multiplayer",
+    "networking",
+    "rpc",
+    "unbound"
+  ],
+  "dependencies": {
+    "com.unbound.transport": "2.7.5",
+    "com.unbound.collections": "2.6.7",
+    "com.unbound.mathematics": "1.3.2",
+    "com.unbound.burst": "1.8.30",
+    "com.unbound.mono-cecil": "1.11.5"
+  }
+}

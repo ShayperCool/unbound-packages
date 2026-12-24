@@ -1,0 +1,19 @@
+{
+  "name": "com.unbound.openimageio",
+  "displayName": "Unbound OpenImageIO Bindings (OSS)",
+  "version": "1.0.2",
+  "description": "Clean-room Editor-only C# bindings wrapper for OpenImageIO (Apache-2.0), replacing com.unity.bindings.openimageio without bundling proprietary binaries.",
+  "type": "library",
+  "license": "Apache-2.0",
+  "dependencies": {
+    "com.unbound.collections": "2.6.7"
+  },
+  "keywords": [
+    "openimageio",
+    "oiio",
+    "exr",
+    "editor",
+    "oss",
+    "unbound"
+  ]
+}

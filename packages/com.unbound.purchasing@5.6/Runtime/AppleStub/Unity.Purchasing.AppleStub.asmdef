@@ -1,0 +1,17 @@
+{
+  "name": "Unity.Purchasing.AppleStub",
+  "rootNamespace": "UnityEngine.Purchasing",
+  "references": [
+    "Unity.Purchasing",
+    "Unity.Purchasing.Utilities"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

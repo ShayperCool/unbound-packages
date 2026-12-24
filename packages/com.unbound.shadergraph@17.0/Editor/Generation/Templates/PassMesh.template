@@ -1,0 +1,18 @@
+Pass
+{
+    $Pass.Name: Name "$Pass.Name"
+    Tags
+    {
+        $Pass.LightMode: "LightMode" = "$Pass.LightMode"
+    }
+    $splice(RenderState)
+    HLSLPROGRAM
+    $splice(PassPragmas)
+    $splice(PassKeywords)
+    $splice(PassDefines)
+    $splice(PreGraphIncludes)
+    $splice(GraphProperties)
+    $splice(GraphFunctions)
+    $splice(PostGraphIncludes)
+    ENDHLSL
+}

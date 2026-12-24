@@ -1,0 +1,42 @@
+#pragma kernel HeightRemap
+
+Texture2D<float> In_BaseMaskTex;
+Texture2D<float> In_HeightTex;
+Texture2D<float> RemapTex;
+RWTexture2D<float> OutputTex;
+
+float4 HeightRange; // x: minMeters, y: maxMeters, z: featherMeters, w: terrainSizeY
+float EffectStrength;
+int RemapTexRes;
+
+[numthreads(8, 8, 1)]
+void HeightRemap(uint3 id : SV_DispatchThreadID)
+{
+    uint w, h, hw, hh;
+    OutputTex.GetDimensions(w, h);
+    if (id.x >= w || id.y >= h) return;
+
+    In_HeightTex.GetDimensions(hw, hh);
+    float2 uv = (float2(id.xy) + 0.5) / float2(max(w, 1u), max(h, 1u));
+    int2 hCoord = clamp(int2(uv * float2(hw, hh)), int2(0, 0), int2((int)hw - 1, (int)hh - 1));
+
+    float baseMask = In_BaseMaskTex[id.xy];
+    float worldHeight = In_HeightTex[hCoord] * 2.0 * max(HeightRange.w, 1e-4);
+    float lo = HeightRange.x;
+    float hi = HeightRange.y;
+    float feather = max(HeightRange.z, 0.0);
+
+    float denom = max(hi - lo, 1e-5);
+    float t = saturate((worldHeight - lo) / denom);
+    int rIdx = clamp((int)(t * (float)max(RemapTexRes - 1, 1)), 0, max(RemapTexRes - 1, 0));
+    float remapped = RemapTex[int2(rIdx, 0)];
+
+    if (feather > 1e-5)
+    {
+        float lowFade = smoothstep(lo - feather, lo, worldHeight);
+        float highFade = 1.0 - smoothstep(hi, hi + feather, worldHeight);
+        remapped *= lowFade * highFade;
+    }
+
+    OutputTex[id.xy] = lerp(baseMask, baseMask * remapped, saturate(EffectStrength));
+}

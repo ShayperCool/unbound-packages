@@ -1,0 +1,42 @@
+#pragma kernel GradientMultiply
+
+Texture2D<float> In_BaseMaskTex;
+Texture2D<float> In_HeightTex;
+Texture2D<float> RemapTex;
+RWTexture2D<float> OutputTex;
+
+float EffectStrength;
+int RemapTexRes;
+float4 TerrainDimensions;
+float4 TextureResolution; // x: outW, y: outH, z: epsilon
+
+[numthreads(8, 8, 1)]
+void GradientMultiply(uint3 id : SV_DispatchThreadID)
+{
+    uint w, h, hw, hh;
+    OutputTex.GetDimensions(w, h);
+    if (id.x >= w || id.y >= h) return;
+
+    In_HeightTex.GetDimensions(hw, hh);
+    float2 uv = (float2(id.xy) + 0.5) / float2(max(w, 1u), max(h, 1u));
+    int2 p = clamp(int2(uv * float2(hw, hh)), int2(0, 0), int2((int)hw - 1, (int)hh - 1));
+    int2 maxP = int2((int)hw - 1, (int)hh - 1);
+    int eps = max((int)round(TextureResolution.z), 1);
+
+    float hL = In_HeightTex[clamp(p + int2(-eps, 0), int2(0, 0), maxP)];
+    float hR = In_HeightTex[clamp(p + int2( eps, 0), int2(0, 0), maxP)];
+    float hD = In_HeightTex[clamp(p + int2( 0,-eps), int2(0, 0), maxP)];
+    float hU = In_HeightTex[clamp(p + int2( 0, eps), int2(0, 0), maxP)];
+
+    float dx = max(TerrainDimensions.x / max((float)hw, 1.0), 1e-4) * (float)eps;
+    float dz = max(TerrainDimensions.z / max((float)hh, 1.0), 1e-4) * (float)eps;
+    float sy = max(TerrainDimensions.y, 1.0) * 2.0; // unpacked height 0.5 == terrainData.size.y
+    float gx = (hR - hL) * sy / (2.0 * dx);
+    float gz = (hU - hD) * sy / (2.0 * dz);
+    float slope01 = saturate(atan(sqrt(gx * gx + gz * gz)) / 1.5707963);
+
+    int rIdx = clamp((int)(slope01 * (float)max(RemapTexRes - 1, 1)), 0, max(RemapTexRes - 1, 0));
+    float remapped = RemapTex[int2(rIdx, 0)];
+    float baseMask = In_BaseMaskTex[id.xy];
+    OutputTex[id.xy] = lerp(baseMask, baseMask * remapped, saturate(EffectStrength));
+}

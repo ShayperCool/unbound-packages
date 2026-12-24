@@ -1,0 +1,14 @@
+// Copyright (c) Unbound Contributors. Licensed under the MIT License.
+
+apply plugin: 'com.android.library'
+
+android {
+    namespace "com.unity.androidnotifications"
+    compileSdkVersion 34
+
+    defaultConfig {
+        minSdkVersion 21
+        targetSdkVersion 34
+        consumerProguardFiles "proguard-user.txt"
+    }
+}

@@ -1,0 +1,6 @@
+/* Clean-room GridView styles */
+.tile-palette-grid-view {
+    flex-grow: 1;
+    flex-direction: row;
+    flex-wrap: wrap;
+}

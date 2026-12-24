@@ -1,0 +1,18 @@
+#pragma kernel KTexture3DLerp
+
+RWTexture3D<float4> _Output;
+Texture3D<float4> _From;
+Texture3D<float4> _To;
+float4 _Params;
+
+[numthreads(4, 4, 4)]
+void KTexture3DLerp(uint3 id : SV_DispatchThreadID)
+{
+    uint sz = (uint)_Params.y;
+    if (id.x < sz && id.y < sz && id.z < sz)
+    {
+        float4 a = _From.Load(int4(id, 0));
+        float4 b = _To.Load(int4(id, 0));
+        _Output[id] = lerp(a, b, _Params.x);
+    }
+}

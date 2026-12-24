@@ -1,0 +1,33 @@
+{
+  "name": "Unity.Purchasing",
+  "rootNamespace": "UnityEngine.Purchasing",
+  "references": [
+    "Unity.Purchasing.SecurityCore",
+    "Unity.Purchasing.Security",
+    "Unity.Purchasing.SecurityStub",
+    "Unity.Purchasing.Utilities",
+    "Unity.Purchasing.PaymentProviderService",
+    "Unity.Purchasing.LiveContentAdapterService",
+    "Unity.Purchasing.WebshopService"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [
+    {
+      "name": "com.unity.modules.uielements",
+      "expression": "1.0.0",
+      "define": "IAP_UIELEMENTS"
+    },
+    {
+      "name": "com.unity.ugui",
+      "expression": "2.0.0",
+      "define": "IAP_UGUI_TMP"
+    }
+  ],
+  "noEngineReferences": false
+}

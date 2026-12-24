@@ -1,0 +1,34 @@
+#pragma kernel BlockScanAdd
+#pragma multi_compile _ ADD_PART_SUM
+
+RWStructuredBuffer<uint> g_keys;
+StructuredBuffer<uint> g_part_sums;
+
+uint g_num_keys;
+
+groupshared uint s_scan[256];
+
+[numthreads(256, 1, 1)]
+void BlockScanAdd(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID, uint3 dtid : SV_DispatchThreadID)
+{
+    uint val = (dtid.x < g_num_keys) ? g_keys[dtid.x] : 0u;
+    s_scan[gtid.x] = val;
+    GroupMemoryBarrierWithGroupSync();
+
+    for (uint offset = 1u; offset < 256u; offset <<= 1u)
+    {
+        uint addend = (gtid.x >= offset) ? s_scan[gtid.x - offset] : 0u;
+        GroupMemoryBarrierWithGroupSync();
+        s_scan[gtid.x] += addend;
+        GroupMemoryBarrierWithGroupSync();
+    }
+
+    if (dtid.x < g_num_keys)
+    {
+        uint exclusive = s_scan[gtid.x] - val;
+#ifdef ADD_PART_SUM
+        exclusive += g_part_sums[gid.x];
+#endif
+        g_keys[dtid.x] = exclusive;
+    }
+}

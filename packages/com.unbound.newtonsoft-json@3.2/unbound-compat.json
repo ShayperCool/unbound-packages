@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "replaces": "com.unity.nuget.newtonsoft-json",
+  "compatVersion": "3.2.1",
+  "supportedVersions": ">=3.0.0 <4.0.0",
+  "virtualPathAlias": true,
+  "asmdefGuidMap": {},
+  "guidMap": {
+    "8c4bfcb5b17948478ccb955bccff9652": "Runtime/Newtonsoft.Json.dll",
+    "6c694cfdc33ae264fb33e0cd1c7e25cf": "Runtime/Newtonsoft.Json.dll"
+  }
+}

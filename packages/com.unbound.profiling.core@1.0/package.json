@@ -1,0 +1,8 @@
+{
+  "name": "com.unbound.profiling.core",
+  "version": "1.0.3",
+  "displayName": "Unbound Profiling Core",
+  "description": "Clean-room typed profiling counters and parameterized profiler markers for Unbound.",
+  "dependencies": {},
+  "license": "MIT"
+}

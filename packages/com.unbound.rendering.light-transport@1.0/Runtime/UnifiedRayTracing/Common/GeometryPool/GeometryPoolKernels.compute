@@ -1,0 +1,76 @@
+#pragma kernel MainUpdateIndexBuffer16
+#pragma kernel MainUpdateIndexBuffer32
+#pragma kernel MainUpdateVertexBuffer
+
+ByteAddressBuffer _SrcBuffer;
+RWStructuredBuffer<uint> _DstIndexBuffer;
+RWStructuredBuffer<float> _DstVertexBuffer;
+
+uint _SrcOffset;
+uint _DstOffset;
+uint _Count;
+uint _SrcVertexStride;
+uint _PositionOffset;
+uint _NormalOffset;
+uint _Uv0Offset;
+uint _Uv1Offset;
+uint _AttributeFlags;
+
+[numthreads(64, 1, 1)]
+void MainUpdateIndexBuffer16(uint3 id : SV_DispatchThreadID)
+{
+    uint i = id.x;
+    if (i >= _Count)
+        return;
+
+    uint byteOffset = _SrcOffset + i * 2u;
+    uint word = _SrcBuffer.Load(byteOffset & ~3u);
+    uint idx = ((byteOffset & 2u) != 0u) ? (word >> 16u) : (word & 0xFFFFu);
+    _DstIndexBuffer[_DstOffset + i] = idx;
+}
+
+[numthreads(64, 1, 1)]
+void MainUpdateIndexBuffer32(uint3 id : SV_DispatchThreadID)
+{
+    uint i = id.x;
+    if (i >= _Count)
+        return;
+
+    uint byteOffset = _SrcOffset + i * 4u;
+    _DstIndexBuffer[_DstOffset + i] = _SrcBuffer.Load(byteOffset);
+}
+
+[numthreads(64, 1, 1)]
+void MainUpdateVertexBuffer(uint3 id : SV_DispatchThreadID)
+{
+    uint i = id.x;
+    if (i >= _Count)
+        return;
+
+    uint srcBase = _SrcOffset + i * _SrcVertexStride;
+    uint dstBase = (_DstOffset + i) * 10u;
+
+    float3 pos = asfloat(_SrcBuffer.Load3(srcBase + _PositionOffset));
+    _DstVertexBuffer[dstBase + 0u] = pos.x;
+    _DstVertexBuffer[dstBase + 1u] = pos.y;
+    _DstVertexBuffer[dstBase + 2u] = pos.z;
+
+    float3 norm = ((_AttributeFlags & 1u) != 0u)
+        ? asfloat(_SrcBuffer.Load3(srcBase + _NormalOffset))
+        : float3(0.0, 1.0, 0.0);
+    _DstVertexBuffer[dstBase + 3u] = norm.x;
+    _DstVertexBuffer[dstBase + 4u] = norm.y;
+    _DstVertexBuffer[dstBase + 5u] = norm.z;
+
+    float2 uv0 = ((_AttributeFlags & 2u) != 0u)
+        ? asfloat(_SrcBuffer.Load2(srcBase + _Uv0Offset))
+        : float2(0.0, 0.0);
+    _DstVertexBuffer[dstBase + 6u] = uv0.x;
+    _DstVertexBuffer[dstBase + 7u] = uv0.y;
+
+    float2 uv1 = ((_AttributeFlags & 4u) != 0u)
+        ? asfloat(_SrcBuffer.Load2(srcBase + _Uv1Offset))
+        : float2(0.0, 0.0);
+    _DstVertexBuffer[dstBase + 8u] = uv1.x;
+    _DstVertexBuffer[dstBase + 9u] = uv1.y;
+}

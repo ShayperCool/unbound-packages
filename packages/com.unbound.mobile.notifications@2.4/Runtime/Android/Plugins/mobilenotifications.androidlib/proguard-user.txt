@@ -1,0 +1,2 @@
+-keep class com.unity.androidnotifications.** { *; }
+-keep interface com.unity.androidnotifications.** { *; }

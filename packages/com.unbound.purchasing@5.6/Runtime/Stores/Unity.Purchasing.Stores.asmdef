@@ -1,0 +1,28 @@
+{
+  "name": "Unity.Purchasing.Stores",
+  "rootNamespace": "UnityEngine.Purchasing",
+  "references": [
+    "Unity.Purchasing",
+    "Unity.Purchasing.Apple",
+    "Unity.Purchasing.AppleStub",
+    "Unity.Purchasing.AppleMacos",
+    "Unity.Purchasing.AppleMacosStub",
+    "Unity.Purchasing.SecurityCore",
+    "Unity.Purchasing.Security",
+    "Unity.Purchasing.SecurityStub",
+    "Unity.Purchasing.Utilities",
+    "Unity.Purchasing.PaymentProviderService",
+    "Unity.Purchasing.LiveContentAdapterService",
+    "Unity.Purchasing.WebshopService",
+    "Unity.Purchasing.Stores.XboxCloudServices"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

@@ -1,0 +1,47 @@
+#pragma kernel WindSedimentErode
+#pragma kernel ApplyHeightfieldDrag
+
+Texture2D<float> InHeightMap;
+RWTexture2D<float> OutHeightMap;
+Texture2D<float> InSediment;
+RWTexture2D<float> OutSediment;
+Texture2D<float2> WindVel;
+RWTexture2D<float2> OutWindVel;
+
+float AbrasivenessCoefficient;
+float DepositionRate;
+float DragCoefficient;
+float ReflectionCoefficient;
+float SlopeFactor;
+float SuspensionRate;
+float4 DomainDim;
+float4 terrainScale;
+float dt;
+float2 dxdy;
+
+[numthreads(8, 8, 1)]
+void WindSedimentErode(uint3 id : SV_DispatchThreadID)
+{
+    uint w, h;
+    OutHeightMap.GetDimensions(w, h);
+    if (id.x >= w || id.y >= h) return;
+
+    float height = InHeightMap[id.xy];
+    float sed = InSediment[id.xy];
+    float windSpeed = length(WindVel[id.xy]);
+    float eroded = windSpeed * SuspensionRate * AbrasivenessCoefficient * dt * 0.01;
+    float deposited = sed * DepositionRate * dt;
+    OutHeightMap[id.xy] = max(0.0, height - eroded + deposited);
+    OutSediment[id.xy] = max(0.0, sed + eroded - deposited);
+}
+
+[numthreads(8, 8, 1)]
+void ApplyHeightfieldDrag(uint3 id : SV_DispatchThreadID)
+{
+    uint w, h;
+    OutWindVel.GetDimensions(w, h);
+    if (id.x >= w || id.y >= h) return;
+
+    float2 v = WindVel[id.xy];
+    OutWindVel[id.xy] = v * saturate(1.0 - DragCoefficient * dt);
+}

@@ -1,0 +1,4 @@
+/* Clean-room Unbound Shader Graph stylesheet: PropertyNameReferenceField */
+.PropertyNameReferenceField {
+    flex-direction: column;
+}

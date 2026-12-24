@@ -1,0 +1,11 @@
+.converter-widget {
+    margin-bottom: 6px;
+    padding: 4px;
+    border-width: 1px;
+    border-color: rgba(128, 128, 128, 0.3);
+}
+
+.converter-widget-row {
+    flex-direction: row;
+    align-items: center;
+}

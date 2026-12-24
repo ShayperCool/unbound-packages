@@ -1,0 +1,4 @@
+/* Clean-room Unbound Shader Graph stylesheet: ColorRGBASlotControlView */
+.ColorRGBASlotControlView {
+    flex-direction: column;
+}

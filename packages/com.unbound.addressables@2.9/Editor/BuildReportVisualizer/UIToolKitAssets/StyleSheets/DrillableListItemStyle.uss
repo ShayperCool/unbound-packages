@@ -1,0 +1,4 @@
+/* Clean-room Unbound Addressables Editor stylesheet */
+.unbound-addressables-root {
+    flex-grow: 1;
+}

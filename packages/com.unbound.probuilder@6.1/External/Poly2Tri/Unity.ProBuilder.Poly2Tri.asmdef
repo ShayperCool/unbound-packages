@@ -1,0 +1,14 @@
+{
+  "name": "Unity.ProBuilder.Poly2Tri",
+  "rootNamespace": "UnityEngine.ProBuilder.Poly2Tri",
+  "references": [],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

@@ -1,0 +1,3 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:VisualElement name="SpriteLibraryEditorWindow" class="unbound-2d-panel" />
+</ui:UXML>

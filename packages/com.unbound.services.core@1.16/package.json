@@ -1,0 +1,12 @@
+{
+  "name": "com.unbound.services.core",
+  "version": "1.16.0",
+  "displayName": "Unbound Services Core",
+  "description": "Clean-room foundational services initialization, dependency registry, project configuration, action scheduler, main-thread utilities, and authoring components for Unbound.",
+  "license": "MIT",
+  "dependencies": {
+    "com.unity.modules.androidjni": "1.0.0",
+    "com.unity.modules.unitywebrequest": "1.0.0",
+    "com.unbound.newtonsoft-json": "3.2.1"
+  }
+}

@@ -1,0 +1,23 @@
+{
+    "name": "Unity.Animation.Rigging.Editor",
+    "references": [
+        "Unity.Animation.Rigging",
+        "Unity.Burst"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [
+        {
+            "name": "Unity",
+            "expression": "2021.2.0a17",
+            "define": "SUPPORTS_SCENE_VIEW_OVERLAYS"
+        }
+    ]
+}

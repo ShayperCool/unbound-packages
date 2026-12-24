@@ -1,0 +1,50 @@
+Shader "Hidden/HDRP_TerrainVisualization"
+{
+    Properties
+    {
+        _HeatmapGradient ("Heatmap Gradient", 2D) = "grey" {}
+        _HeatHeightmap ("Heat Heightmap", 2D) = "grey" {}
+        _HeatmapData ("Heatmap Data", Vector) = (0,0,0,0)
+        _SplatmapTex ("Splatmap", 2D) = "grey" {}
+        _Color ("Color", Color) = (1,1,1,1)
+        _MainTex ("Main Texture", 2D) = "white" {}
+    }
+    SubShader
+    {
+        Tags { "RenderType" = "Opaque" "RenderPipeline" = "HDRenderPipeline" }
+        Pass
+        {
+            Name "GBuffer"
+            Tags { "LightMode" = "GBuffer" }
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment Frag
+            #pragma multi_compile _ _HEATMAP _SPLATMAP_PREVIEW
+            #pragma multi_compile _ LOCAL_SPACE WORLD_SPACE
+            #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Common.hlsl"
+            #include "Packages/com.unity.terrain-tools/Shaders/Visualization/HDRP/HDRP_TerrainVisualizationTemplate.hlsl"
+            struct A { float4 pos : POSITION; float2 uv : TEXCOORD0; };
+            struct V { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; float3 posOS : TEXCOORD1; };
+            V Vert(A i) { V o; o.pos = mul(UNITY_MATRIX_MVP, i.pos); o.uv = i.uv; o.posOS = i.pos.xyz; return o; }
+            float4 Frag(V i) : SV_Target { return EvaluateHDRPTerrainVisualization(i.uv, i.posOS, i.posOS); }
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "Forward"
+            Tags { "LightMode" = "Forward" }
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment Frag
+            #pragma multi_compile _ _HEATMAP _SPLATMAP_PREVIEW
+            #pragma multi_compile _ LOCAL_SPACE WORLD_SPACE
+            #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Common.hlsl"
+            #include "Packages/com.unity.terrain-tools/Shaders/Visualization/HDRP/HDRP_TerrainVisualizationTemplate.hlsl"
+            struct A { float4 pos : POSITION; float2 uv : TEXCOORD0; };
+            struct V { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; float3 posOS : TEXCOORD1; };
+            V Vert(A i) { V o; o.pos = mul(UNITY_MATRIX_MVP, i.pos); o.uv = i.uv; o.posOS = i.pos.xyz; return o; }
+            float4 Frag(V i) : SV_Target { return EvaluateHDRPTerrainVisualization(i.uv, i.posOS, i.posOS); }
+            ENDHLSL
+        }
+    }
+}

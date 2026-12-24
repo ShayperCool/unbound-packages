@@ -1,0 +1,16 @@
+{
+  "name": "Unity.Purchasing.LiveContentAdapterService",
+  "rootNamespace": "UnityEngine.Purchasing.LiveContentAdapterService",
+  "references": [
+    "Unity.Purchasing.Utilities"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

@@ -1,0 +1,6 @@
+// Clean-room Fbm fractal HLSL template
+#ifndef NOISE_${NOISE_NAME}_FBM_INC
+#define NOISE_${NOISE_NAME}_FBM_INC
+#include "Packages/com.unity.terrain-tools/Shaders/NoiseLib/NoiseCommon.hlsl"
+#include "Packages/com.unity.terrain-tools/Shaders/NoiseLib/Implementation/${NoiseName}Impl.hlsl"
+#endif

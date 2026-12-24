@@ -1,0 +1,4 @@
+/* Clean-room Unbound Shader Graph stylesheet: RedirectNode */
+.RedirectNode {
+    flex-direction: column;
+}

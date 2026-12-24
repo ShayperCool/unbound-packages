@@ -1,0 +1,14 @@
+{
+    "name": "Unity.Burst.Unsafe",
+    "rootNamespace": "Unity.Burst.Unsafe",
+    "references": [],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": true,
+    "overrideReferences": true,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}

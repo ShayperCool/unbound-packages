@@ -1,0 +1,25 @@
+#pragma kernel BlockReducePart
+
+StructuredBuffer<uint> g_keys;
+RWStructuredBuffer<uint> g_part_sums;
+
+uint g_num_keys;
+
+groupshared uint s_reduce[256];
+
+[numthreads(256, 1, 1)]
+void BlockReducePart(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID, uint3 dtid : SV_DispatchThreadID)
+{
+    s_reduce[gtid.x] = (dtid.x < g_num_keys) ? g_keys[dtid.x] : 0u;
+    GroupMemoryBarrierWithGroupSync();
+
+    for (uint stride = 128u; stride > 0u; stride >>= 1u)
+    {
+        if (gtid.x < stride)
+            s_reduce[gtid.x] += s_reduce[gtid.x + stride];
+        GroupMemoryBarrierWithGroupSync();
+    }
+
+    if (gtid.x == 0u)
+        g_part_sums[gid.x] = s_reduce[0];
+}

@@ -1,0 +1,81 @@
+// Clean-room STP Setup compute pass: sanitizes HDR color and extracts closest-depth dilated motion vectors.
+#pragma kernel StpSetup
+
+Texture2D<float4> _StpInputColor;
+Texture2D<float>  _StpInputDepth;
+Texture2D<float2> _StpInputMotion;
+
+RWTexture2D<float4> _StpSetupOut;
+RWTexture2D<float2> _StpVelocityOut;
+
+float4 _StpSizeParams;     // (inW, inH, outW, outH)
+float4 _StpPlatformParams; // x: depth available, y: usesReversedZBuffer, z: motion available
+
+[numthreads(8, 8, 1)]
+void StpSetup(uint3 id : SV_DispatchThreadID)
+{
+    uint2 inSize = uint2(_StpSizeParams.xy);
+    if (id.x >= inSize.x || id.y >= inSize.y)
+        return;
+
+    int2 p = int2(id.xy);
+    float4 color = _StpInputColor.Load(int3(p, 0));
+    // Bitwise IEEE-754 non-finite check (NaN/Inf have exponent bits 0x7F800000 all set); avoids WGSL unsupported isnan/isinf.
+    bool nonFinite = ((asuint(color.r) & 0x7F800000u) == 0x7F800000u) ||
+                     ((asuint(color.g) & 0x7F800000u) == 0x7F800000u) ||
+                     ((asuint(color.b) & 0x7F800000u) == 0x7F800000u);
+    color.rgb = nonFinite ? float3(0.0, 0.0, 0.0) : max(color.rgb, 0.0);
+
+    // The default black texture may be smaller than the viewport. Never index it
+    // with a screen coordinate when the caller has no motion or depth input.
+    float2 velocity = 0.0;
+    if (_StpPlatformParams.z > 0.5)
+    {
+        velocity = _StpInputMotion.Load(int3(p, 0));
+        if (_StpPlatformParams.x > 0.5)
+        {
+            bool reversedZ = _StpPlatformParams.y > 0.5;
+            float bestDepth = _StpInputDepth.Load(int3(p, 0));
+            int2 closest = p;
+            [unroll]
+            for (int dy = -1; dy <= 1; dy++)
+            {
+                [unroll]
+                for (int dx = -1; dx <= 1; dx++)
+                {
+                    int2 sp = clamp(p + int2(dx, dy), int2(0, 0), int2(inSize) - 1);
+                    float d = _StpInputDepth.Load(int3(sp, 0));
+                    if (reversedZ ? (d > bestDepth) : (d < bestDepth))
+                    {
+                        bestDepth = d;
+                        closest = sp;
+                    }
+                }
+            }
+
+            // Dilate foreground motion at silhouettes. On a continuous slope, always
+            // choosing the nearest corner would bias the flow every frame. Retain the
+            // center when both vectors land within half an output texel of each other.
+            float2 foreground = _StpInputMotion.Load(int3(closest, 0));
+            float2 separation = (foreground - velocity) * _StpSizeParams.zw;
+            if (dot(separation, separation) > 0.25)
+                velocity = foreground;
+        }
+    }
+
+    // Peak-normalized RGB keeps saturated colors on the same exposure.
+    // The 17.0 linear ramp recovers 10-bit codes after applying this curve.
+    // Store the codes as multiples of 1/1024, exactly representable in FP16.
+    float peak = max(color.r, max(color.g, color.b));
+    float3 encoded = sqrt(color.rgb / (4.0 + peak));
+    float3 codes = min(round(encoded * 1023.0), 1022.0);
+    _StpSetupOut[p] = float4(codes * (1.0 / 1024.0), color.a);
+    // Signed motion has 1024 bins per direction. In the 17.0 sweep
+    // both signs change bins *after* an exact squared boundary. The
+    // negative interval uses its lower signed endpoint. Zero stays still.
+    float2 shaped = sqrt(saturate(abs(velocity))) * 1024.0;
+    float2 code = sign(velocity) * max(ceil(shaped) - 1.0, 0.0);
+    code -= float2(velocity.x < 0.0, velocity.y < 0.0);
+    float2 root = code * (1.0 / 1024.0);
+    _StpVelocityOut[p] = root * abs(root);
+}

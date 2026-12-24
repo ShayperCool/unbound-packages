@@ -1,0 +1,81 @@
+Pass
+{
+    $splice(PassName)
+    Tags
+    {
+        $splice(LightMode)
+    }
+    $splice(RenderState)
+    HLSLPROGRAM
+    $splice(PassPragmas)
+    $splice(PassKeywords)
+    $splice(PassDefines)
+    $splice(GraphDefines)
+    $features.graphVertex: #define FEATURES_GRAPH_VERTEX
+    $features.graphVFX: #define HAVE_VFX_MODIFICATION
+    $features.graphVFX: #define ATTRIBUTES_NEED_VERTEXID 1
+    $Varyings.elementToWorld0: #define VARYINGS_NEED_ELEMENT_TO_WORLD
+    $Varyings.worldToElement0: #define VARYINGS_NEED_WORLD_TO_ELEMENT
+    $Attributes.normalOS: #define ATTRIBUTES_NEED_NORMAL
+    $Attributes.tangentOS: #define ATTRIBUTES_NEED_TANGENT
+    $Varyings.positionWS: #define VARYINGS_NEED_POSITION_WS
+    $Varyings.normalWS: #define VARYINGS_NEED_NORMAL_WS
+    $Varyings.tangentWS: #define VARYINGS_NEED_TANGENT_WS
+    $Varyings.screenPosition: #define VARYINGS_NEED_SCREENPOSITION
+    $Varyings.fogFactorAndVertexLight: #define VARYINGS_NEED_FOG_AND_VERTEX_LIGHT
+    $Attributes.uv0: #define ATTRIBUTES_NEED_TEXCOORD0
+    $Attributes.uv1: #define ATTRIBUTES_NEED_TEXCOORD1
+    $Attributes.uv2: #define ATTRIBUTES_NEED_TEXCOORD2
+    $Attributes.uv3: #define ATTRIBUTES_NEED_TEXCOORD3
+    $Attributes.color: #define ATTRIBUTES_NEED_COLOR
+    $Varyings.texCoord0: #define VARYINGS_NEED_TEXCOORD0
+    $Varyings.texCoord1: #define VARYINGS_NEED_TEXCOORD1
+    $Varyings.texCoord2: #define VARYINGS_NEED_TEXCOORD2
+    $Varyings.texCoord3: #define VARYINGS_NEED_TEXCOORD3
+    $Varyings.color: #define VARYINGS_NEED_COLOR
+    $SurfaceDescriptionInputs.uv0: #define URP_SURFACE_UV0
+    $SurfaceDescriptionInputs.uv1: #define URP_SURFACE_UV1
+    $SurfaceDescriptionInputs.uv2: #define URP_SURFACE_UV2
+    $SurfaceDescriptionInputs.uv3: #define URP_SURFACE_UV3
+    $SurfaceDescriptionInputs.VertexColor: #define URP_SURFACE_COLOR
+    $SurfaceDescriptionInputs.WorldSpacePosition: #define URP_SURFACE_POSITION
+    $SurfaceDescriptionInputs.AbsoluteWorldSpacePosition: #define URP_SURFACE_ABSOLUTE
+    $SurfaceDescriptionInputs.ObjectSpacePosition: #define URP_SURFACE_OBJECT
+    $SurfaceDescriptionInputs.WorldSpaceViewDirection: #define URP_SURFACE_VIEW
+    $SurfaceDescriptionInputs.TangentSpaceNormal: #define URP_SURFACE_NORMAL_TS
+    $SurfaceDescriptionInputs.WorldSpaceNormal: #define URP_SURFACE_NORMAL
+    $SurfaceDescriptionInputs.WorldSpaceTangent: #define URP_SURFACE_TANGENT
+    $SurfaceDescriptionInputs.WorldSpaceBiTangent: #define URP_SURFACE_BITANGENT
+    $SurfaceDescriptionInputs.NDCPosition: #define URP_SURFACE_NDC
+    $SurfaceDescriptionInputs.PixelPosition: #define URP_SURFACE_PIXEL
+    $SurfaceDescriptionInputs.ScreenPosition: #define URP_SURFACE_SCREEN
+    $SurfaceDescriptionInputs.TimeParameters: #define URP_SURFACE_TIME
+    #define URP_GRAPH_PASS 1
+    $SurfaceDescription.SpriteColor: #define URP_GRAPH_SPRITE_COLOR
+    $SurfaceDescription.SpriteMask: #define URP_GRAPH_MASK
+    $SurfaceDescription.NormalTS: #define NORMAL_DROPOFF_TS
+    $splice(PreGraphIncludes)
+    $splice(GraphProperties)
+    $splice(PassStructs)
+    $splice(InterpolatorPack)
+    $splice(GraphIncludes)
+    #ifdef HAVE_VFX_MODIFICATION
+        #define VFX_SRP_ATTRIBUTES Attributes
+        #define VFX_SRP_VARYINGS Varyings
+        #define VFX_SRP_SURFACE_INPUTS SurfaceDescriptionInputs
+    #endif
+    $features.graphVFX: $include("VFXConfig.template.hlsl")
+    $include("BuildVertexDescriptionInputs.template.hlsl")
+    #define UNBOUND_URP_SHADERPASS_TEMPLATE 1
+    #define UNBOUND_HAS_TEMPLATE_BUILD_VERTEX_DESCRIPTION_INPUTS 1
+    $include("SharedCode.template.hlsl")
+    $splice(GraphFunctions)
+    $splice(GraphVertex)
+    $splice(CustomInterpolatorPreSurface)
+    $splice(GraphPixel)
+    $splice(PostGraphIncludes)
+    #ifdef HAVE_VFX_MODIFICATION
+        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/VisualEffectVertex.hlsl"
+    #endif
+    ENDHLSL
+}

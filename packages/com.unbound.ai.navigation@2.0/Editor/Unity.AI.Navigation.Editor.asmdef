@@ -1,0 +1,25 @@
+{
+    "name": "Unity.AI.Navigation.Editor",
+    "rootNamespace": "Unity.AI.Navigation.Editor",
+    "references": [
+        "Unity.AI.Navigation",
+        "Unity.AI.Navigation.Editor.ConversionSystem"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [
+        {
+            "name": "Unity",
+            "expression": "6000.0.22",
+            "define": "OVERLAY_REFRESH_API"
+        }
+    ],
+    "noEngineReferences": false
+}

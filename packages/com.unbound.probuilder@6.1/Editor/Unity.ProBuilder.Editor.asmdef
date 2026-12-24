@@ -1,0 +1,21 @@
+{
+  "name": "Unity.ProBuilder.Editor",
+  "rootNamespace": "UnityEditor.ProBuilder",
+  "references": [
+    "Unity.ProBuilder",
+    "Unity.ProBuilder.AssetIdRemapUtility",
+    "Unity.ProBuilder.Csg",
+    "Unity.ProBuilder.Stl"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

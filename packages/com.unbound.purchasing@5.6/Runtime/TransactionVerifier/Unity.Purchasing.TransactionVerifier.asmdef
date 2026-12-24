@@ -1,0 +1,16 @@
+{
+  "name": "Unity.Purchasing.TransactionVerifier",
+  "rootNamespace": "UnityEngine.Purchasing.TransactionVerifier",
+  "references": [],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [
+    "IAP_TX_VERIFIER_ENABLED"
+  ],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

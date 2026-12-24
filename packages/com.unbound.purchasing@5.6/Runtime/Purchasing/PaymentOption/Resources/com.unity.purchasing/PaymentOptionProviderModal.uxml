@@ -1,0 +1,9 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:VisualElement name="payment-option-modal-root" class="payment-option-modal-root">
+        <ui:VisualElement name="payment-option-modal-card" class="payment-option-modal-card">
+            <ui:Label name="payment-option-title" text="Select Payment Option" />
+            <ui:VisualElement name="payment-option-list" />
+            <ui:Button name="payment-option-cancel" text="Cancel" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

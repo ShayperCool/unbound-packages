@@ -1,0 +1,4 @@
+/* Clean-room Export Assets popup stylesheet for Unbound 2D Aseprite Importer */
+.aseprite-export-root {
+    padding: 8px;
+}

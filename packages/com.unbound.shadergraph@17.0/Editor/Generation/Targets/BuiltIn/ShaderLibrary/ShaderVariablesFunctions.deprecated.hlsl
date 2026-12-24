@@ -1,0 +1,6 @@
+#ifndef BUILTIN_SHADER_VARIABLES_FUNCTIONS_DEPRECATED_INCLUDED
+#define BUILTIN_SHADER_VARIABLES_FUNCTIONS_DEPRECATED_INCLUDED
+
+#include "Packages/com.unity.shadergraph/Editor/Generation/Targets/BuiltIn/ShaderLibrary/ShaderVariablesFunctions.hlsl"
+
+#endif // BUILTIN_SHADER_VARIABLES_FUNCTIONS_DEPRECATED_INCLUDED

@@ -1,0 +1,127 @@
+#pragma kernel MultiScaleVOUpsample
+
+// Clean-room implementation of James Stanard's public MIT-licensed Microsoft MiniEngine
+// depth-aware 3x3 bilateral blur + 4-tap bilateral upsample + multi-scale AO combine.
+
+Texture2D<float> _LoResAO;
+Texture2D<float> _HiResAO;
+Texture2D<float> _LoResDepth;
+Texture2D<float> _HiResDepth;
+RWTexture2D<float> _Result;
+
+float4 _HiResSize;      // x: hiW, y: hiH, z: loW, w: loH
+float4 _UpsampleParams; // x: blurTolerance, y: upsampleTolerance, z: hasHiResAO (0 or 1), w: loBlendWeight
+
+float SampleLoBlurred(int2 lc, int2 loMax, float blurTol)
+{
+    float d0 = _LoResDepth.Load(int3(lc, 0));
+    float invD0 = 1.0 / max(d0, 1e-3);
+    float sum = 0.0;
+    float wSum = 0.0;
+
+    // 3x3 Gaussian-weighted depth-aware bilateral blur (MiniEngine BlurAndUpsample)
+    static const float kGauss[3] = { 0.25, 0.5, 0.25 };
+
+    [unroll]
+    for (int dy = -1; dy <= 1; dy++)
+    {
+        [unroll]
+        for (int dx = -1; dx <= 1; dx++)
+        {
+            int2 p = clamp(lc + int2(dx, dy), int2(0, 0), loMax);
+            float d = _LoResDepth.Load(int3(p, 0));
+            float ao = _LoResAO.Load(int3(p, 0));
+            float relDiff = abs(d - d0) * invD0;
+            float dw = 1.0 / (1.0 + (relDiff * relDiff) / max(blurTol, 1e-6));
+            float w = kGauss[dx + 1] * kGauss[dy + 1] * dw;
+            sum += ao * w;
+            wSum += w;
+        }
+    }
+    return sum / max(wSum, 1e-5);
+}
+
+[numthreads(8, 8, 1)]
+void MultiScaleVOUpsample(uint3 id : SV_DispatchThreadID)
+{
+    uint hiW = (uint)_HiResSize.x;
+    uint hiH = (uint)_HiResSize.y;
+    if (id.x >= hiW || id.y >= hiH)
+        return;
+
+    int2 hiCoord = int2(id.xy);
+    int2 hiMax = int2(int(hiW) - 1, int(hiH) - 1);
+    int2 loMax = int2(max(int(_HiResSize.z) - 1, 0), max(int(_HiResSize.w) - 1, 0));
+
+    float hiDepth = _HiResDepth.Load(int3(hiCoord, 0));
+    float invHiDepth = 1.0 / max(hiDepth, 1e-3);
+    float blurTol = max(_UpsampleParams.x, 1e-5);
+    float upTol = max(_UpsampleParams.y, 1e-5);
+
+    // 4-tap depth-aware bilateral upsample from blurred _LoResAO
+    float2 loPos = (float2(id.xy) + 0.5) * 0.5 - 0.5;
+    int2 loBase = int2(floor(loPos));
+    float2 f = saturate(loPos - float2(loBase));
+
+    float bilinearW[4] = {
+        (1.0 - f.x) * (1.0 - f.y),
+        f.x * (1.0 - f.y),
+        (1.0 - f.x) * f.y,
+        f.x * f.y
+    };
+    int2 offsets[4] = { int2(0, 0), int2(1, 0), int2(0, 1), int2(1, 1) };
+
+    float loSum = 0.0;
+    float wSum = 0.0;
+
+    [unroll]
+    for (int k = 0; k < 4; k++)
+    {
+        int2 lc = clamp(loBase + offsets[k], int2(0, 0), loMax);
+        float ld = _LoResDepth.Load(int3(lc, 0));
+        float lao = SampleLoBlurred(lc, loMax, blurTol);
+        float relDiff = abs(ld - hiDepth) * invHiDepth;
+        float dw = 1.0 / (1.0 + (relDiff * relDiff) / upTol);
+        float w = bilinearW[k] * dw + 1e-5;
+        loSum += lao * w;
+        wSum += w;
+    }
+
+    float upsampledLo = loSum / max(wSum, 1e-5);
+
+    if (_UpsampleParams.z > 0.5)
+    {
+        // Light 3x3 depth-aware bilateral smooth on fine-scale hiAO
+        float hiSum = 0.0;
+        float hiWSum = 0.0;
+        static const float kGauss[3] = { 0.25, 0.5, 0.25 };
+        [unroll]
+        for (int dy = -1; dy <= 1; dy++)
+        {
+            [unroll]
+            for (int dx = -1; dx <= 1; dx++)
+            {
+                int2 p = clamp(hiCoord + int2(dx, dy), int2(0, 0), hiMax);
+                float d = _HiResDepth.Load(int3(p, 0));
+                float ao = _HiResAO.Load(int3(p, 0));
+                float relDiff = abs(d - hiDepth) * invHiDepth;
+                float dw = 1.0 / (1.0 + (relDiff * relDiff) / blurTol);
+                float w = kGauss[dx + 1] * kGauss[dy + 1] * dw;
+                hiSum += ao * w;
+                hiWSum += w;
+            }
+        }
+        float hiSmooth = hiSum / max(hiWSum, 1e-5);
+
+        // MiniEngine non-destructive multi-scale combine:
+        // Takes the stronger occlusion (min) blended gently with the scale average so
+        // coarse architectural corners keep full strength without compounding near cubes to pitch black!
+        float loW = saturate(_UpsampleParams.w);
+        float combined = lerp(min(hiSmooth, upsampledLo), lerp(hiSmooth, upsampledLo, loW), 0.25);
+        _Result[id.xy] = saturate(combined);
+    }
+    else
+    {
+        _Result[id.xy] = saturate(upsampledLo);
+    }
+}

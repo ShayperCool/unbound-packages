@@ -1,0 +1,4 @@
+<!-- MIT License - Copyright (c) 2026 Unbound Engine Contributors -->
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements">
+    <ui:VisualElement name="memory-profiler-module-root" class="mp-module-root" />
+</ui:UXML>

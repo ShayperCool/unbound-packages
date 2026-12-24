@@ -1,0 +1,10 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:VisualElement name="converterWidget" class="converter-widget">
+        <ui:VisualElement class="converter-widget-row">
+            <ui:Toggle name="converterEnabled" />
+            <ui:Label name="converterName" />
+        </ui:VisualElement>
+        <ui:Label name="converterInfo" />
+        <ui:ListView name="converterItems" />
+    </ui:VisualElement>
+</ui:UXML>

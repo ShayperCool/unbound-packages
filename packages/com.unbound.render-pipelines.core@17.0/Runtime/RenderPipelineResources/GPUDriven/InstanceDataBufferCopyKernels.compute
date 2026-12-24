@@ -1,0 +1,25 @@
+// Clean-room GPU Resident Drawer instance data copy compute kernel.
+#pragma kernel MainCopyInstances
+
+StructuredBuffer<uint> _SrcInstanceData;
+StructuredBuffer<uint> _SrcIndices;
+StructuredBuffer<uint> _DstIndices;
+RWStructuredBuffer<uint> _DstInstanceData;
+
+uint _CopyCount;
+uint _WordsPerInstance;
+
+[numthreads(64, 1, 1)]
+void MainCopyInstances(uint3 id : SV_DispatchThreadID)
+{
+    uint idx = id.x;
+    if (idx >= _CopyCount)
+        return;
+
+    uint srcBase = _SrcIndices[idx] * _WordsPerInstance;
+    uint dstBase = _DstIndices[idx] * _WordsPerInstance;
+    for (uint w = 0u; w < _WordsPerInstance; w++)
+    {
+        _DstInstanceData[dstBase + w] = _SrcInstanceData[srcBase + w];
+    }
+}

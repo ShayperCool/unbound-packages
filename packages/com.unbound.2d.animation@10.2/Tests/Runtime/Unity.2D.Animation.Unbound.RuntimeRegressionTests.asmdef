@@ -1,0 +1,22 @@
+{
+    "name": "Unity.2D.Animation.Unbound.RuntimeRegressionTests",
+    "rootNamespace": "UnityEngine.U2D.Animation.Tests",
+    "references": [
+        "Unity.2D.Animation.Runtime",
+        "Unity.2D.IK.Runtime",
+        "UnityEngine.TestRunner"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

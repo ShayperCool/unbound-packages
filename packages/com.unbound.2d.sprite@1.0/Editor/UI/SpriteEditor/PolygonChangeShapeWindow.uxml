@@ -1,0 +1,6 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements">
+    <ui:VisualElement name="PolygonChangeShapeRoot">
+        <uie:IntegerField name="SidesField" label="Sides" value="6" />
+        <ui:Button name="ChangeButton" text="Change" />
+    </ui:VisualElement>
+</ui:UXML>

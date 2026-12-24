@@ -1,0 +1,131 @@
+#pragma kernel Init
+#pragma kernel CalculateAabb
+#pragma kernel CalculateMortonCodes
+#pragma kernel BuildTreeBottomUp
+#pragma multi_compile _ TOP_LEVEL
+#pragma multi_compile _ UINT16_INDICES
+
+#include "aabb.hlsl"
+#include "bvh2il.hlsl"
+#include "math.hlsl"
+
+StructuredBuffer<float3> g_vertices;
+StructuredBuffer<uint> g_indices;
+RWStructuredBuffer<uint> g_scene_aabb;
+RWStructuredBuffer<uint> g_morton_codes;
+RWStructuredBuffer<uint> g_prim_indices;
+RWStructuredBuffer<RRBvhNode> g_bvh_nodes;
+
+uint g_num_primitives;
+
+uint FloatToOrderedUint(float f)
+{
+    uint u = asuint(f);
+    uint mask = ((u & 0x80000000u) != 0u) ? 0xFFFFFFFFu : 0x80000000u;
+    return u ^ mask;
+}
+
+float OrderedUintToFloat(uint u)
+{
+    uint mask = ((u & 0x80000000u) != 0u) ? 0x80000000u : 0xFFFFFFFFu;
+    return asfloat(u ^ mask);
+}
+
+[numthreads(1, 1, 1)]
+void Init(uint3 dtid : SV_DispatchThreadID)
+{
+    if (dtid.x > 0u)
+        return;
+
+    uint maxOrdered = FloatToOrderedUint(1e30f);
+    uint minOrdered = FloatToOrderedUint(-1e30f);
+    g_scene_aabb[0] = maxOrdered;
+    g_scene_aabb[1] = maxOrdered;
+    g_scene_aabb[2] = maxOrdered;
+    g_scene_aabb[3] = minOrdered;
+    g_scene_aabb[4] = minOrdered;
+    g_scene_aabb[5] = minOrdered;
+}
+
+[numthreads(64, 1, 1)]
+void CalculateAabb(uint3 dtid : SV_DispatchThreadID)
+{
+    uint idx = dtid.x;
+    if (idx >= g_num_primitives)
+        return;
+
+#ifdef TOP_LEVEL
+    RRBvhNode leaf = g_bvh_nodes[idx];
+    float3 bmin = leaf.aabbMin;
+    float3 bmax = leaf.aabbMax;
+#else
+    uint i0 = g_indices[idx * 3u + 0u];
+    uint i1 = g_indices[idx * 3u + 1u];
+    uint i2 = g_indices[idx * 3u + 2u];
+#ifdef UINT16_INDICES
+    i0 &= 0xFFFFu;
+    i1 &= 0xFFFFu;
+    i2 &= 0xFFFFu;
+#endif
+    float3 v0 = g_vertices[i0];
+    float3 v1 = g_vertices[i1];
+    float3 v2 = g_vertices[i2];
+    float3 bmin = min(v0, min(v1, v2));
+    float3 bmax = max(v0, max(v1, v2));
+#endif
+
+    InterlockedMin(g_scene_aabb[0], FloatToOrderedUint(bmin.x));
+    InterlockedMin(g_scene_aabb[1], FloatToOrderedUint(bmin.y));
+    InterlockedMin(g_scene_aabb[2], FloatToOrderedUint(bmin.z));
+    InterlockedMax(g_scene_aabb[3], FloatToOrderedUint(bmax.x));
+    InterlockedMax(g_scene_aabb[4], FloatToOrderedUint(bmax.y));
+    InterlockedMax(g_scene_aabb[5], FloatToOrderedUint(bmax.z));
+}
+
+[numthreads(64, 1, 1)]
+void CalculateMortonCodes(uint3 dtid : SV_DispatchThreadID)
+{
+    uint idx = dtid.x;
+    if (idx >= g_num_primitives)
+        return;
+
+    float3 sceneMin = float3(
+        OrderedUintToFloat(g_scene_aabb[0]),
+        OrderedUintToFloat(g_scene_aabb[1]),
+        OrderedUintToFloat(g_scene_aabb[2]));
+    float3 sceneMax = float3(
+        OrderedUintToFloat(g_scene_aabb[3]),
+        OrderedUintToFloat(g_scene_aabb[4]),
+        OrderedUintToFloat(g_scene_aabb[5]));
+    float3 invExt = 1.0f / max(sceneMax - sceneMin, float3(1e-6f, 1e-6f, 1e-6f));
+
+#ifdef TOP_LEVEL
+    RRBvhNode leaf = g_bvh_nodes[idx];
+    float3 c = 0.5f * (leaf.aabbMin + leaf.aabbMax);
+#else
+    uint i0 = g_indices[idx * 3u + 0u];
+    uint i1 = g_indices[idx * 3u + 1u];
+    uint i2 = g_indices[idx * 3u + 2u];
+    float3 c = (g_vertices[i0] + g_vertices[i1] + g_vertices[i2]) * (1.0f / 3.0f);
+#endif
+
+    float3 normC = saturate((c - sceneMin) * invExt);
+    g_morton_codes[idx] = RRComputeMorton3D(normC);
+    g_prim_indices[idx] = idx;
+}
+
+[numthreads(64, 1, 1)]
+void BuildTreeBottomUp(uint3 dtid : SV_DispatchThreadID)
+{
+    uint idx = dtid.x;
+    if (idx >= g_num_primitives)
+        return;
+
+    uint leafIdx = (g_num_primitives > 1u ? (g_num_primitives - 1u) : 0u) + idx;
+    RRBvhNode node;
+    node.aabbMin = float3(0.0f, 0.0f, 0.0f);
+    node.leftOrFirstPrim = g_prim_indices[idx];
+    node.aabbMax = float3(0.0f, 0.0f, 0.0f);
+    node.rightOrPrimCount = 1u | RR_BVH_LEAF_FLAG;
+    g_bvh_nodes[leafIdx] = node;
+}

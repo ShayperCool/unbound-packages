@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "package": "com.unbound.mobile.android-logcat",
+  "version": "1.4.7",
+  "rules": {
+    "editorOnly": true,
+    "allowUnsafeCode": false
+  }
+}

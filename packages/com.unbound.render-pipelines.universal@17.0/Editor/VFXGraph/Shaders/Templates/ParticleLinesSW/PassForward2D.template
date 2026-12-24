@@ -1,0 +1,9 @@
+Pass
+{
+    Tags { "LightMode" = ${VFXPassForward2D} }
+
+    HLSLPROGRAM
+    #pragma target 4.5
+    ${VFXInclude("Shaders/ParticleLinesSW/PassForwardCommon.template")}
+    ENDHLSL
+}

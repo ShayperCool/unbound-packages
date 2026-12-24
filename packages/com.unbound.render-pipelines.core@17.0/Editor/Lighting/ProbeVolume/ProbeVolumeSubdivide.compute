@@ -1,0 +1,126 @@
+// Clean-room APV editor voxelization, jump-flooding distance field, and brick subdivision compute shader.
+#pragma kernel Clear
+#pragma kernel ClearBuffer
+#pragma kernel FillUVMap
+#pragma kernel JumpFlooding
+#pragma kernel FinalPass
+#pragma kernel VoxelizeProbeVolumeData
+#pragma kernel Subdivide
+
+RWTexture3D<float4> _VoxelTexture;
+RWStructuredBuffer<uint> _ScratchBuffer;
+Texture3D<float4> _SrcJFA;
+RWTexture3D<float4> _DstJFA;
+RWStructuredBuffer<uint> _SubdivFlags;
+
+uint4 _VolumeDim;
+uint _BufferLength;
+int _JumpStep;
+float _DistanceThreshold;
+
+[numthreads(4, 4, 4)]
+void Clear(uint3 id : SV_DispatchThreadID)
+{
+    if (any(id >= _VolumeDim.xyz))
+        return;
+    _VoxelTexture[id] = float4(0.0, 0.0, 0.0, 0.0);
+}
+
+[numthreads(64, 1, 1)]
+void ClearBuffer(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x < _BufferLength)
+        _ScratchBuffer[id.x] = 0u;
+}
+
+[numthreads(4, 4, 4)]
+void FillUVMap(uint3 id : SV_DispatchThreadID)
+{
+    if (any(id >= _VolumeDim.xyz))
+        return;
+    float4 cur = _VoxelTexture[id];
+    if (cur.w > 0.5)
+    {
+        float3 uvw = (float3(id) + 0.5) / max(float3(_VolumeDim.xyz), float3(1.0, 1.0, 1.0));
+        _DstJFA[id] = float4(uvw, 1.0);
+    }
+    else
+    {
+        _DstJFA[id] = float4(-1.0, -1.0, -1.0, 0.0);
+    }
+}
+
+[numthreads(4, 4, 4)]
+void JumpFlooding(uint3 id : SV_DispatchThreadID)
+{
+    if (any(id >= _VolumeDim.xyz))
+        return;
+
+    float3 dimF = max(float3(_VolumeDim.xyz), float3(1.0, 1.0, 1.0));
+    float3 selfUVW = (float3(id) + 0.5) / dimF;
+    float4 best = _SrcJFA.Load(int4(id, 0));
+    float bestDistSq = (best.w > 0.5) ? dot(best.xyz - selfUVW, best.xyz - selfUVW) : 1e9;
+
+    int step = max(_JumpStep, 1);
+    int3 maxCoord = int3(_VolumeDim.xyz) - 1;
+    for (int dz = -1; dz <= 1; dz++)
+    {
+        for (int dy = -1; dy <= 1; dy++)
+        {
+            for (int dx = -1; dx <= 1; dx++)
+            {
+                int3 nc = clamp(int3(id) + int3(dx, dy, dz) * step, int3(0, 0, 0), maxCoord);
+                float4 cand = _SrcJFA.Load(int4(nc, 0));
+                if (cand.w > 0.5)
+                {
+                    float3 diff = cand.xyz - selfUVW;
+                    float d2 = dot(diff, diff);
+                    if (d2 < bestDistSq)
+                    {
+                        bestDistSq = d2;
+                        best = cand;
+                    }
+                }
+            }
+        }
+    }
+    _DstJFA[id] = best;
+}
+
+[numthreads(4, 4, 4)]
+void FinalPass(uint3 id : SV_DispatchThreadID)
+{
+    if (any(id >= _VolumeDim.xyz))
+        return;
+    float3 dimF = max(float3(_VolumeDim.xyz), float3(1.0, 1.0, 1.0));
+    float3 selfUVW = (float3(id) + 0.5) / dimF;
+    float4 nearest = _SrcJFA.Load(int4(id, 0));
+    float dist = (nearest.w > 0.5) ? length(nearest.xyz - selfUVW) : 1e6;
+    _DstJFA[id] = float4(dist, nearest.w, 0.0, 1.0);
+}
+
+[numthreads(4, 4, 4)]
+void VoxelizeProbeVolumeData(uint3 id : SV_DispatchThreadID)
+{
+    if (any(id >= _VolumeDim.xyz))
+        return;
+    float4 cur = _VoxelTexture[id];
+    _DstJFA[id] = cur;
+}
+
+[numthreads(64, 1, 1)]
+void Subdivide(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x >= _BufferLength)
+        return;
+    uint dimX = max(_VolumeDim.x, 1u);
+    uint dimY = max(_VolumeDim.y, 1u);
+    uint z = id.x / (dimX * dimY);
+    uint rem = id.x - z * (dimX * dimY);
+    uint y = rem / dimX;
+    uint x = rem - y * dimX;
+    if (z >= _VolumeDim.z)
+        return;
+    float dist = _SrcJFA.Load(int4(x, y, z, 0)).x;
+    _SubdivFlags[id.x] = (dist <= _DistanceThreshold) ? 1u : 0u;
+}

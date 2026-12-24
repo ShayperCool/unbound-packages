@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "replaces": "com.unity.nuget.mono-cecil",
+  "compatVersion": "1.11.5",
+  "supportedVersions": ">=1.11.0 <2.0.0",
+  "virtualPathAlias": true,
+  "asmdefGuidMap": {},
+  "guidMap": {
+    "9c645c01fff7ef4408fce23b5ffb344d": "Mono.Cecil.dll",
+    "a58b6fd31ddc7d8488bd40b29f1472c3": "Mono.Cecil.Mdb.dll",
+    "80a939763935fdd40bf953a1e49678cf": "Mono.Cecil.Pdb.dll",
+    "2c942432c8301d3489edbfb539e736bd": "Mono.Cecil.Rocks.dll"
+  }
+}

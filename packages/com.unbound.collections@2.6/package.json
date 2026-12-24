@@ -1,0 +1,11 @@
+{
+  "name": "com.unbound.collections",
+  "version": "2.6.7",
+  "displayName": "Unbound Collections",
+  "description": "Clean-room Unbound replacement for com.unity.collections (2.6), providing unmanaged native containers, fixed strings and lists, custom allocators, sorting, xxHash3, and job extensions.",
+  "unity": "6000.0",
+  "license": "MIT",
+  "dependencies": {
+    "com.unbound.mathematics": "1.3.2"
+  }
+}

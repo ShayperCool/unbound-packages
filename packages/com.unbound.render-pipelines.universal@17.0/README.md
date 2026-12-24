@@ -1,0 +1,31 @@
+# Unbound Universal RP (`com.unbound.render-pipelines.universal`)
+
+Clean-room MIT-licensed replacement for `com.unity.render-pipelines.universal` (17.0) built for the Unbound engine.
+
+## Assemblies
+
+- `Unity.RenderPipelines.Universal.Runtime` (Runtime): `UniversalRenderPipelineAsset`, `UniversalRenderPipeline`, `UniversalRenderer`, `UniversalRendererData`, `ScriptableRendererFeature`, `ScriptableRenderPass` (RenderGraph + Compatibility Mode), `UniversalAdditionalCameraData`, `UniversalAdditionalLightData`, `DecalProjector`, all 18 post-processing `VolumeComponent`s, and built-in passes/features.
+- `Unity.RenderPipelines.Universal.2D.Runtime` (Runtime): `Renderer2DData`, `Renderer2D`, `Light2D`, `Light2DBlendStyle`, `ShadowCaster2D`, `ShadowCasterGroup2D`, `CompositeShadowCaster2D`, `PixelPerfectCamera`, and `CinemachineUniversalPixelPerfect`.
+- `Unity.RenderPipeline.Universal.ShaderLibrary` (Runtime): C#/HLSL interop structs and debug enums.
+- `Unity.RenderPipelines.Universal.Shaders` (Runtime): Clean-room URP shader and `ShaderLibrary/*.hlsl` assembly anchor.
+- `Unity.RenderPipelines.Universal.Editor` (Editor): Inspectors, `BaseShaderGUI`, `LitGUI`, `SimpleLitGUI`, `ParticleGUI`, `BakedLitGUI`, and material upgraders.
+- `PPv2URPConverters` (Editor): Post-Processing Stack v2 converter assembly anchor.
+
+## Clean-Room Assets
+
+All 69 shaders, 149 HLSL shader include files, default materials, lookup textures, noise textures, and editor icons included in this package were authored procedurally from scratch for Unbound under the MIT license.
+
+## Camera and lighting readbacks
+
+The regression fixtures target URP 17.0 and the Unity 6000.0 family. The reference measurements used 6000.0.71f1 package behavior on the Unbound Linux Vulkan host. They are black-box observations on that host. They do not establish behavior on other platforms.
+
+* [Depth priming](https://docs.unity3d.com/Packages/com.unity.render-pipelines.universal@17.0/api/UnityEngine.Rendering.Universal.DepthPrimingMode.html) reuses opaque prepass depth. A material with different depth and color coverage distinguishes Forced, Auto with a required prepass, and Disabled. Another fixture keeps the two halves visible through a [fullscreen feature](https://docs.unity3d.com/Packages/com.unity.render-pipelines.universal@17.0/manual/renderer-features/renderer-feature-full-screen-pass.html) and checks both overlay depth-clear settings. STP imports separate color, depth and motion textures. The raster projection uses [STP.Jit16](https://docs.unity3d.com/Packages/com.unity.render-pipelines.core@17.0/api/UnityEngine.Rendering.STP.html) with the same rendered-frame index as [STP.Config.frameIndex](https://docs.unity3d.com/Packages/com.unity.render-pipelines.core@17.0/api/UnityEngine.Rendering.STP.Config.html). A stationary two-axis grating detects an out-of-phase resolve at both native and reduced resolution. With a Core provider that loads compute resources from graphics settings, the project must register the Universal pipeline global settings with the STP setup, pre-TAA and TAA kernels. A blank settings map does not supply those resources. Its camera-local history resets on discontinuities and changes in output size.
+* The [G-buffer layout](https://docs.unity3d.com/6000.0/Documentation/Manual/urp/rendering/g-buffer-layout.html) distinguishes material flags, specular workflow, reflectivity and occlusion. The indirect AO test varies an external G-buffer binding independently of the material. In the reference, a directional light uses the material attachment. The standalone composite observes the global binding, with a gray default. The probe tests vary box size and importance independently. On OpenGL Core the renderer selects Forward, so deferred-only assertions require a deferred-capable device.
+* [Sprite texture rectangle offsets](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Sprite-textureRectOffset.html) restore the trimmed cookie to its original local coordinates. The asymmetric cookie tests both additive and alpha blending. A separate HDR readback checks overlapping global and local lights without post-processing. A graph can supply a connected RGBA block or separate color and alpha blocks. All sprite passes use the same color selection. Only the Sprite Lit pass consumes the sprite mask.
+* The [DOTS property conventions](https://docs.unity3d.com/6000.0/Documentation/Manual/dots-instancing-shaders.html) use 32-bit metadata words. The raw-buffer path supports float, int and uint scalars and vectors, array offsets, shared values and defaults. The tests bind metadata and instance data directly. Batch submission and visibility lists require a supporting Core provider and host.
+
+## Post-processing references
+
+The transfer tests cover [tonemapping](https://docs.unity3d.com/Packages/com.unity.render-pipelines.universal@17.0/manual/post-processing-tonemapping.html), [bloom](https://docs.unity3d.com/Packages/com.unity.render-pipelines.universal@17.0/manual/post-processing-bloom.html) and [lens distortion](https://docs.unity3d.com/Packages/com.unity.render-pipelines.universal@17.0/manual/post-processing-lens-distortion.html). Run the PlayMode tests with graphics enabled in both Gamma and Linear projects. The tests compare every RGB sample, reporting whole-image means and worst nonoverlapping 8 by 8 and 32 by 32 tile means, including partial tiles.
+
+To reproduce the post-processing references on the reference provider, render the unlit point-sampled texture from `TransferInput` on the orthographic quad configured by `Transfer`. Use the same global profile, 32-level HDR LUT, linear ARGBHalf camera target, 1024 by 128 resolution, and no MSAA. Read back before display conversion. Capture twice in each color space and check repeat equality before encoding. The files in `Tests/Runtime/Resources` store gzip-compressed little-endian binary16 RGB triples, x varying fastest, with the bottom scanline first. Spatial effects retain the full image. The four vertically constant ramp bands each retain one representative scanline. Reference white in the floating-point Neutral LUT does not pin the shoulder to one. LDR output applies the display clamp.

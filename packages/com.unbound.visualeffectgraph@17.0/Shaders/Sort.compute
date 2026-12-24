@@ -1,0 +1,238 @@
+#pragma kernel BitonicSort128
+#pragma kernel BitonicSort1024
+#pragma kernel BitonicSort2048
+#pragma kernel BitonicSort4096
+#pragma kernel BitonicPrePass
+#pragma kernel MergePass
+#pragma kernel MergeFinalPass
+
+ByteAddressBuffer inputSequence;
+RWByteAddressBuffer sortedSequence;
+
+uint instanceOffset;
+uint totalInstanceCount;
+uint subArraySize;
+uint dispatchWidth;
+
+struct KVP
+{
+    float key;
+    uint index;
+};
+
+KVP MakeSentinel()
+{
+    KVP s;
+    s.key = -3.402823466e+38f;
+    s.index = 0xFFFFFFFFu;
+    return s;
+}
+
+// Decreasing key; equal keys ordered by increasing index
+bool ComesBefore(KVP a, KVP b)
+{
+    return (a.key > b.key) || (a.key == b.key && a.index < b.index);
+}
+
+KVP LoadKvp(uint idx, uint count)
+{
+    if (idx >= count)
+        return MakeSentinel();
+    uint2 raw = inputSequence.Load2((idx + 1u) * 8u);
+    KVP v;
+    v.key = asfloat(raw.x);
+    v.index = raw.y;
+    return v;
+}
+
+void StoreKvp(uint idx, KVP v)
+{
+    sortedSequence.Store2((idx + 1u) * 8u, uint2(asuint(v.key), v.index));
+}
+
+groupshared KVP gs_Data[4096];
+
+void BitonicSortShared(uint tid, uint threadCount, uint n)
+{
+    for (uint size = 2u; size <= n; size <<= 1u)
+    {
+        for (uint stride = size >> 1u; stride > 0u; stride >>= 1u)
+        {
+            GroupMemoryBarrierWithGroupSync();
+            uint totalPairs = n >> 1u;
+            for (uint pairIdx = tid; pairIdx < totalPairs; pairIdx += threadCount)
+            {
+                uint lo = (pairIdx & ~(stride - 1u)) * 2u + (pairIdx & (stride - 1u));
+                uint hi = lo + stride;
+                bool ascending = ((lo & size) == 0u);
+                KVP a = gs_Data[lo];
+                KVP b = gs_Data[hi];
+                bool aBeforeB = ComesBefore(a, b);
+                if (ascending ? !aBeforeB : aBeforeB)
+                {
+                    gs_Data[lo] = b;
+                    gs_Data[hi] = a;
+                }
+            }
+        }
+    }
+    GroupMemoryBarrierWithGroupSync();
+}
+
+[numthreads(64, 1, 1)]
+void BitonicSort128(uint3 gtid : SV_GroupThreadID)
+{
+    uint count = min(inputSequence.Load(4u), 128u);
+    uint tid = gtid.x;
+    gs_Data[tid] = LoadKvp(tid, count);
+    gs_Data[tid + 64u] = LoadKvp(tid + 64u, count);
+    BitonicSortShared(tid, 64u, 128u);
+    if (tid == 0u) sortedSequence.Store(0u, count);
+    if (tid < count) sortedSequence.Store((tid + 1u) * 4u, gs_Data[tid].index);
+    if (tid + 64u < count) sortedSequence.Store((tid + 65u) * 4u, gs_Data[tid + 64u].index);
+}
+
+[numthreads(512, 1, 1)]
+void BitonicSort1024(uint3 gtid : SV_GroupThreadID)
+{
+    uint count = min(inputSequence.Load(4u), 1024u);
+    uint tid = gtid.x;
+    gs_Data[tid] = LoadKvp(tid, count);
+    gs_Data[tid + 512u] = LoadKvp(tid + 512u, count);
+    BitonicSortShared(tid, 512u, 1024u);
+    if (tid == 0u) sortedSequence.Store(0u, count);
+    if (tid < count) sortedSequence.Store((tid + 1u) * 4u, gs_Data[tid].index);
+    if (tid + 512u < count) sortedSequence.Store((tid + 513u) * 4u, gs_Data[tid + 512u].index);
+}
+
+[numthreads(512, 1, 1)]
+void BitonicSort2048(uint3 gtid : SV_GroupThreadID)
+{
+    uint count = min(inputSequence.Load(4u), 2048u);
+    uint tid = gtid.x;
+    [unroll]
+    for (uint k = 0u; k < 4u; k++)
+    {
+        uint idx = tid + k * 512u;
+        gs_Data[idx] = LoadKvp(idx, count);
+    }
+    BitonicSortShared(tid, 512u, 2048u);
+    if (tid == 0u) sortedSequence.Store(0u, count);
+    [unroll]
+    for (uint k2 = 0u; k2 < 4u; k2++)
+    {
+        uint idx = tid + k2 * 512u;
+        if (idx < count) sortedSequence.Store((idx + 1u) * 4u, gs_Data[idx].index);
+    }
+}
+
+[numthreads(512, 1, 1)]
+void BitonicSort4096(uint3 gtid : SV_GroupThreadID)
+{
+    uint count = min(inputSequence.Load(4u), 4096u);
+    uint tid = gtid.x;
+    [unroll]
+    for (uint k = 0u; k < 8u; k++)
+    {
+        uint idx = tid + k * 512u;
+        gs_Data[idx] = LoadKvp(idx, count);
+    }
+    BitonicSortShared(tid, 512u, 4096u);
+    if (tid == 0u) sortedSequence.Store(0u, count);
+    [unroll]
+    for (uint k2 = 0u; k2 < 8u; k2++)
+    {
+        uint idx = tid + k2 * 512u;
+        if (idx < count) sortedSequence.Store((idx + 1u) * 4u, gs_Data[idx].index);
+    }
+}
+
+[numthreads(512, 1, 1)]
+void BitonicPrePass(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
+{
+    uint count = inputSequence.Load(4u);
+    uint chunk = gid.x + gid.y * max(dispatchWidth, 1u);
+    uint base = chunk * 4096u;
+    uint tid = gtid.x;
+    if (chunk == 0u && tid == 0u)
+        sortedSequence.Store2(0u, uint2(0u, count));
+
+    [unroll]
+    for (uint k = 0u; k < 8u; k++)
+    {
+        uint localIdx = tid + k * 512u;
+        gs_Data[localIdx] = LoadKvp(base + localIdx, count);
+    }
+    BitonicSortShared(tid, 512u, 4096u);
+
+    [unroll]
+    for (uint k2 = 0u; k2 < 8u; k2++)
+    {
+        uint localIdx = tid + k2 * 512u;
+        uint globalIdx = base + localIdx;
+        if (globalIdx < count)
+            StoreKvp(globalIdx, gs_Data[localIdx]);
+    }
+}
+
+KVP MergeElement(uint idx, uint count)
+{
+    uint pairSize = subArraySize * 2u;
+    uint base = (idx / pairSize) * pairSize;
+    uint localIdx = idx - base;
+    uint startA = base;
+    uint startB = base + subArraySize;
+    uint lenA = startA < count ? min(subArraySize, count - startA) : 0u;
+    uint lenB = startB < count ? min(subArraySize, count - startB) : 0u;
+
+    uint lo = localIdx > lenB ? (localIdx - lenB) : 0u;
+    uint hi = min(localIdx, lenA);
+
+    while (lo < hi)
+    {
+        uint mid = (lo + hi) >> 1u;
+        uint bIdx = localIdx - mid - 1u;
+        KVP valA = LoadKvp(startA + mid, count);
+        KVP valB = LoadKvp(startB + bIdx, count);
+        if (ComesBefore(valA, valB))
+            lo = mid + 1u;
+        else
+            hi = mid;
+    }
+
+    uint aPick = lo;
+    uint bPick = localIdx - lo;
+    if (aPick >= lenA)
+        return LoadKvp(startB + bPick, count);
+    if (bPick >= lenB)
+        return LoadKvp(startA + aPick, count);
+
+    KVP va = LoadKvp(startA + aPick, count);
+    KVP vb = LoadKvp(startB + bPick, count);
+    return ComesBefore(va, vb) ? va : vb;
+}
+
+[numthreads(64, 1, 1)]
+void MergePass(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
+{
+    uint count = inputSequence.Load(4u);
+    uint idx = (gid.x + gid.y * max(dispatchWidth, 1u)) * 64u + gtid.x;
+    if (idx == 0u)
+        sortedSequence.Store2(0u, uint2(0u, count));
+    if (idx >= count)
+        return;
+    StoreKvp(idx, MergeElement(idx, count));
+}
+
+[numthreads(64, 1, 1)]
+void MergeFinalPass(uint3 gid : SV_GroupID, uint3 gtid : SV_GroupThreadID)
+{
+    uint count = inputSequence.Load(4u);
+    uint idx = (gid.x + gid.y * max(dispatchWidth, 1u)) * 64u + gtid.x;
+    if (idx == 0u)
+        sortedSequence.Store(0u, count);
+    if (idx >= count)
+        return;
+    KVP merged = MergeElement(idx, count);
+    sortedSequence.Store((idx + 1u) * 4u, merged.index);
+}

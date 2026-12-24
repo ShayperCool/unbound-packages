@@ -1,0 +1,16 @@
+{
+  "name": "Unity.Purchasing.Editor.Shared",
+  "rootNamespace": "Unity.Purchasing.Editor.Shared",
+  "references": [],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

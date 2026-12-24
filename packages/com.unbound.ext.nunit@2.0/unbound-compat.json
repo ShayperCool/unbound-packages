@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "replaces": "com.unity.ext.nunit",
+  "compatVersion": "2.0.5",
+  "supportedVersions": ">=2.0.0 <3.0.0",
+  "virtualPathAlias": true,
+  "asmdefGuidMap": {},
+  "guidMap": {
+    "f1605f5534186904fa2c4c42acbfe01e": "Runtime/nunit.framework.dll"
+  }
+}

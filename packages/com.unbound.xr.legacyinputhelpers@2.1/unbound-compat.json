@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "replaces": "com.unity.xr.legacyinputhelpers",
+  "compatVersion": "2.1.12",
+  "supportedVersions": ">=2.1.0 <3.0.0",
+  "virtualPathAlias": true,
+  "asmdefGuidMap": {
+    "b13a1d1dfb13f1b489a0ff5612f36f29": "Editor/TrackedPoseDriver/UnityEditor.SpatialTracking.asmdef",
+    "52c867deb3832554c84dc4202bd47258": "Editor/LegacyInputHelpersEditor.asmdef",
+    "ba171b3dd2a51234ab864770f99741a5": "Runtime/TrackedPoseDriver/UnityEngine.SpatialTracking.asmdef",
+    "28c5e819ece8a0746abb16dc5aa91f44": "Runtime/LegacyInputHelpers.asmdef"
+  },
+  "guidMap": {
+    "fd661411ada16794aa7015ddf3778407": "Editor/ArmModels/ArmModelEditor.cs",
+    "759b8a665f0e4234db4a1b9a1514aa1d": "Editor/ArmModels/SwingArmModelEditor.cs",
+    "d0771c912c4d7c841b238a454ec571cb": "Editor/ArmModels/TransitionArmModelEditor.cs",
+    "e42439f4b5dbd1947a2161c0c2969508": "Editor/CameraOffsetEditor.cs",
+    "4f594677a2340704797934efc5ba0678": "Editor/MenuUtils.cs",
+    "9ebb01c3a5ac7564d80fe780a7058df0": "Editor/SeedXRInputBindings/SeedXRInputBindings.cs",
+    "89c097ec5a9e1d0409a12d54380028f9": "Editor/TrackedPoseDriver/TrackedPoseDriverEditor.cs",
+    "1ed4e84183ad15c43b32a13aeca25b98": "Runtime/ArmModels/ArmModel.cs",
+    "2950d57dafc0eed449fa54e88bc8146c": "Runtime/ArmModels/SwingArmModel.cs",
+    "93492893b74ab764b83d940916a59b03": "Runtime/ArmModels/TransitionArmModel.cs",
+    "a2483b9bd782f9449a5972b61b7d51a9": "Runtime/CameraOffset.cs",
+    "4a77633e6daf24a45994d8aae1b52268": "Runtime/TrackedPoseDriver/AssemblyInfo.cs",
+    "aa96b4d255b4b9f4da4c77ce337393ec": "Runtime/TrackedPoseDriver/BasePoseProvider.cs",
+    "5a2a9c34df4095f47b9ca8f975175f5b": "Runtime/TrackedPoseDriver/TrackedPoseDriver.cs",
+    "c116b7497ab8ca34c9188965d4295e27": "Prefabs/XRRig.prefab"
+  }
+}

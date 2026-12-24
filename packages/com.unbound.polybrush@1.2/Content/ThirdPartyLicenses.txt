@@ -1,0 +1,3 @@
+Unbound Polybrush (com.unbound.polybrush)
+All C# source files, graphics shaders, compute shaders, and procedural icons in this package are original clean-room works licensed under the MIT License (see LICENSE.md).
+No third-party proprietary assets are bundled.

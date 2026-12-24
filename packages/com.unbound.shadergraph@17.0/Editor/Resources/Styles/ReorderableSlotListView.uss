@@ -1,0 +1,4 @@
+/* Clean-room Unbound Shader Graph stylesheet: ReorderableSlotListView */
+.ReorderableSlotListView {
+    flex-direction: column;
+}
