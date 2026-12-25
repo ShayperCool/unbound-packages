@@ -1107,6 +1107,22 @@
       "supportedVersions": ">=2.0.0 <3.0.0",
       "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.cinemachine@2.10.1/com.unbound.cinemachine-2.10.1.tar.gz",
       "version": "2.10.1"
+    },
+    {
+      "compatVersion": "3.1.8",
+      "dependencies": {
+        "com.unbound.splines": "2.9.2",
+        "com.unity.modules.imgui": "1.0.0"
+      },
+      "engine": ">=6.0.7",
+      "license": "MIT",
+      "name": "com.unbound.cinemachine",
+      "replaces": "com.unity.cinemachine",
+      "sha256": "0a55843dd19fd0ea2c2c47731cc1bdca6e8f329716804504f45a946c6a139bae",
+      "size": 156355,
+      "supportedVersions": ">=3.0.0 <4.0.0",
+      "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.cinemachine@3.1.9/com.unbound.cinemachine-3.1.9.tar.gz",
+      "version": "3.1.9"
     }
   ],
   "schema": 1
