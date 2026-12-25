@@ -33,6 +33,21 @@
       "supportedVersions": ">=1.0.0 <2.0.0",
       "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.editorcoroutines@1.1.0/com.unbound.editorcoroutines-1.1.0.tar.gz",
       "version": "1.1.0"
+    },
+    {
+      "compatVersion": "3.5.1",
+      "dependencies": {
+        "com.unity.modules.physics": "1.0.0"
+      },
+      "engine": ">=6.0.7",
+      "license": "MIT",
+      "name": "com.unbound.postprocessing",
+      "replaces": "com.unity.postprocessing",
+      "sha256": "e881a535228205105cd92381a94b4a7dd10047f78aa2a97af465f73bab110ad2",
+      "size": 1490115,
+      "supportedVersions": ">=3.0.0 <4.0.0",
+      "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.postprocessing@3.5.1/com.unbound.postprocessing-3.5.1.tar.gz",
+      "version": "3.5.1"
     }
   ],
   "schema": 1
