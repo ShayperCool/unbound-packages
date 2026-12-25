@@ -1094,6 +1094,19 @@
       "supportedVersions": ">=1.20.0 <3.0.0",
       "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.addressables@2.9.2/com.unbound.addressables-2.9.2.tar.gz",
       "version": "2.9.2"
+    },
+    {
+      "compatVersion": "2.10.0",
+      "dependencies": {},
+      "engine": ">=6.0.7",
+      "license": "MIT",
+      "name": "com.unbound.cinemachine",
+      "replaces": "com.unity.cinemachine",
+      "sha256": "7d2c2c69f71e9ec4c84050d1eb1eba0a6339c5306af71863bffd4957f95750e1",
+      "size": 148141,
+      "supportedVersions": ">=2.0.0 <3.0.0",
+      "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.cinemachine@2.10.1/com.unbound.cinemachine-2.10.1.tar.gz",
+      "version": "2.10.1"
     }
   ],
   "schema": 1
