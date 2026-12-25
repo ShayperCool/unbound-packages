@@ -1,6 +1,50 @@
 {
   "packages": [
     {
+      "compatVersion": "10.2.4",
+      "dependencies": {
+        "com.unity.modules.animation": "1.0.0",
+        "com.unity.modules.imageconversion": "1.0.0",
+        "com.unity.modules.imgui": "1.0.0",
+        "com.unity.modules.jsonserialize": "1.0.0",
+        "com.unity.modules.uielements": "1.0.0"
+      },
+      "engine": ">=6.0.7",
+      "license": "MIT",
+      "name": "com.unbound.2d.animation",
+      "replaces": "com.unity.2d.animation",
+      "sha256": "b2a031a49e188dd28019d53e7dd60863925d4b5710299ae731584fbb606ac1db",
+      "size": 146583,
+      "supportedVersions": ">=10.0.0 <11.0.0",
+      "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.2d.animation@10.2.4/com.unbound.2d.animation-10.2.4.tar.gz",
+      "version": "10.2.4"
+    },
+    {
+      "compatVersion": "1.1.11",
+      "dependencies": {
+        "com.unbound.2d.common": "9.1.2",
+        "com.unbound.2d.sprite": "1.0.0",
+        "com.unbound.burst": "1.8.30",
+        "com.unbound.collections": "2.6.7",
+        "com.unbound.mathematics": "1.3.2",
+        "com.unity.modules.animation": "1.0.0",
+        "com.unity.modules.imageconversion": "1.0.0",
+        "com.unity.modules.imgui": "1.0.0",
+        "com.unity.modules.jsonserialize": "1.0.0",
+        "com.unity.modules.physics2d": "1.0.0",
+        "com.unity.modules.uielements": "1.0.0"
+      },
+      "engine": ">=6.0.7",
+      "license": "MIT",
+      "name": "com.unbound.2d.aseprite",
+      "replaces": "com.unity.2d.aseprite",
+      "sha256": "2176671d4b58be0fd05e7cb90e9691fa90435f01f15919414fbe20c602a4329c",
+      "size": 53717,
+      "supportedVersions": ">=1.0.0 <2.0.0",
+      "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.2d.aseprite@1.1.11/com.unbound.2d.aseprite-1.1.11.tar.gz",
+      "version": "1.1.11"
+    },
+    {
       "compatVersion": "9.1.2",
       "dependencies": {
         "com.unbound.burst": "1.8.30",
@@ -22,6 +66,266 @@
       "version": "9.1.2"
     },
     {
+      "compatVersion": "5.1.1",
+      "dependencies": {
+        "com.unity.modules.imgui": "1.0.0"
+      },
+      "engine": ">=6.0.7",
+      "license": "MIT",
+      "name": "com.unbound.2d.pixel-perfect",
+      "replaces": "com.unity.2d.pixel-perfect",
+      "sha256": "7b40522040f2fd538fc75e72cbd3b62712b716c51ea25f0ed506b7c697938e8c",
+      "size": 12880,
+      "supportedVersions": ">=5.0.0 <6.0.0",
+      "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.2d.pixel-perfect@5.1.1/com.unbound.2d.pixel-perfect-5.1.1.tar.gz",
+      "version": "5.1.1"
+    },
+    {
+      "compatVersion": "9.1.3",
+      "dependencies": {
+        "com.unbound.2d.common": "9.1.2",
+        "com.unbound.burst": "1.8.30",
+        "com.unbound.collections": "2.6.7",
+        "com.unbound.mathematics": "1.3.2",
+        "com.unity.modules.animation": "1.0.0",
+        "com.unity.modules.imageconversion": "1.0.0",
+        "com.unity.modules.imgui": "1.0.0",
+        "com.unity.modules.jsonserialize": "1.0.0",
+        "com.unity.modules.uielements": "1.0.0"
+      },
+      "engine": ">=6.0.7",
+      "license": "MIT",
+      "name": "com.unbound.2d.psdimporter",
+      "replaces": "com.unity.2d.psdimporter",
+      "sha256": "a058a1e8a85d9dc5e1194c6c2197393bfeea3ad42e3aa3f4ab136fce781cba7d",
+      "size": 59570,
+      "supportedVersions": ">=9.0.0 <10.0.0",
+      "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.2d.psdimporter@9.1.3/com.unbound.2d.psdimporter-9.1.3.tar.gz",
+      "version": "9.1.3"
+    },
+    {
+      "compatVersion": "1.0.0",
+      "dependencies": {},
+      "engine": ">=6.0.7",
+      "license": "MIT",
+      "name": "com.unbound.2d.sprite",
+      "replaces": "com.unity.2d.sprite",
+      "sha256": "8c07f923c8fb3f4e144acc67b9af3553bb03fa4b8487fb6830a3d481c1822a01",
+      "size": 96497,
+      "supportedVersions": ">=1.0.0 <2.0.0",
+      "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.2d.sprite@1.0.0/com.unbound.2d.sprite-1.0.0.tar.gz",
+      "version": "1.0.0"
+    },
+    {
+      "compatVersion": "10.1.1",
+      "dependencies": {
+        "com.unbound.2d.common": "9.1.2",
+        "com.unbound.burst": "1.8.30",
+        "com.unbound.collections": "2.6.7",
+        "com.unbound.mathematics": "1.3.2",
+        "com.unity.modules.physics2d": "1.0.0"
+      },
+      "engine": ">=6.0.7",
+      "license": "MIT",
+      "name": "com.unbound.2d.spriteshape",
+      "replaces": "com.unity.2d.spriteshape",
+      "sha256": "5149d5196935eb71edea1bdffa81e615037c65987de40e02ff60fe44ff8910ed",
+      "size": 44416,
+      "supportedVersions": ">=10.0.0 <11.0.0",
+      "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.2d.spriteshape@10.1.1/com.unbound.2d.spriteshape-10.1.1.tar.gz",
+      "version": "10.1.1"
+    },
+    {
+      "compatVersion": "1.0.0",
+      "dependencies": {
+        "com.unity.modules.tilemap": "1.0.0",
+        "com.unity.modules.uielements": "1.0.0"
+      },
+      "engine": ">=6.0.7",
+      "license": "MIT",
+      "name": "com.unbound.2d.tilemap",
+      "replaces": "com.unity.2d.tilemap",
+      "sha256": "0410b87b5abbbf76667675c9f52ecc87008220e89c23d13465d04575745dd20c",
+      "size": 58595,
+      "supportedVersions": ">=1.0.0 <2.0.0",
+      "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.2d.tilemap@1.0.0/com.unbound.2d.tilemap-1.0.0.tar.gz",
+      "version": "1.0.0"
+    },
+    {
+      "compatVersion": "4.1.2",
+      "dependencies": {
+        "com.unity.modules.imageconversion": "1.0.0",
+        "com.unity.modules.imgui": "1.0.0",
+        "com.unity.modules.jsonserialize": "1.0.0",
+        "com.unity.modules.tilemap": "1.0.0"
+      },
+      "engine": ">=6.0.7",
+      "license": "MIT",
+      "name": "com.unbound.2d.tilemap.extras",
+      "replaces": "com.unity.2d.tilemap.extras",
+      "sha256": "83010bc43857b64cfd78d200df6d66b3c869694049a7223d5880b2683e63ecd7",
+      "size": 37778,
+      "supportedVersions": ">=4.1.0 <5.0.0",
+      "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.2d.tilemap.extras@4.1.2/com.unbound.2d.tilemap.extras-4.1.2.tar.gz",
+      "version": "4.1.2"
+    },
+    {
+      "compatVersion": "2.9.1",
+      "dependencies": {
+        "com.unbound.scriptablebuildpipeline": "2.6.2",
+        "com.unity.modules.assetbundle": "1.0.0",
+        "com.unity.modules.imageconversion": "1.0.0",
+        "com.unity.modules.imgui": "1.0.0",
+        "com.unity.modules.jsonserialize": "1.0.0",
+        "com.unity.modules.uielements": "1.0.0",
+        "com.unity.modules.unitywebrequest": "1.0.0",
+        "com.unity.modules.unitywebrequestassetbundle": "1.0.0"
+      },
+      "engine": ">=6.0.7",
+      "license": "MIT",
+      "name": "com.unbound.addressables",
+      "replaces": "com.unity.addressables",
+      "sha256": "3efdbb2580d6795d71461620ccb960856048bee9415c6b9fb8bf66d0aa579aa9",
+      "size": 146606,
+      "supportedVersions": ">=1.20.0 <3.0.0",
+      "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.addressables@2.9.1/com.unbound.addressables-2.9.1.tar.gz",
+      "version": "2.9.1"
+    },
+    {
+      "compatVersion": "1.0.0",
+      "dependencies": {},
+      "engine": ">=6.0.7",
+      "license": "MIT",
+      "name": "com.unbound.ads.ios-support",
+      "replaces": "com.unity.ads.ios-support",
+      "sha256": "c6b85c816c04a5245af0392599ed72d5743240c7c624e0cf979c00fa3e2d877b",
+      "size": 11589,
+      "supportedVersions": ">=1.0.0 <2.0.0",
+      "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.ads.ios-support@1.0.0/com.unbound.ads.ios-support-1.0.0.tar.gz",
+      "version": "1.0.0"
+    },
+    {
+      "compatVersion": "2.0.15",
+      "dependencies": {
+        "com.unity.modules.ai": "1.0.0"
+      },
+      "engine": ">=6.0.7",
+      "license": "MIT",
+      "name": "com.unbound.ai.navigation",
+      "replaces": "com.unity.ai.navigation",
+      "sha256": "dd5c7565e278c042201a6fb7cda6ba1b06834ea2c75d2604f7be84dbc5afbcbe",
+      "size": 39053,
+      "supportedVersions": ">=2.0.0 <3.0.0",
+      "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.ai.navigation@2.0.15/com.unbound.ai.navigation-2.0.15.tar.gz",
+      "version": "2.0.15"
+    },
+    {
+      "compatVersion": "3.8.0",
+      "dependencies": {
+        "com.unity.modules.imgui": "1.0.0",
+        "com.unity.modules.jsonserialize": "1.0.0",
+        "com.unity.modules.ui": "1.0.0",
+        "com.unity.modules.unityanalytics": "1.0.0",
+        "com.unity.modules.unitywebrequest": "1.0.0"
+      },
+      "engine": ">=6.0.7",
+      "license": "MIT",
+      "name": "com.unbound.analytics",
+      "replaces": "com.unity.analytics",
+      "sha256": "20db6c9ee680b9f28f14fd5d706ca5ade4cd942009cb493d39bec728f524e071",
+      "size": 27693,
+      "supportedVersions": ">=3.0.0 <4.0.0",
+      "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.analytics@3.8.0/com.unbound.analytics-3.8.0.tar.gz",
+      "version": "3.8.0"
+    },
+    {
+      "compatVersion": "1.4.1",
+      "dependencies": {
+        "com.unbound.burst": "1.8.30",
+        "com.unity.modules.animation": "1.0.0",
+        "com.unity.modules.imgui": "1.0.0"
+      },
+      "engine": ">=6.0.7",
+      "license": "MIT",
+      "name": "com.unbound.animation.rigging",
+      "replaces": "com.unity.animation.rigging",
+      "sha256": "a29b36c8e1e1dd6e063e3b1649171047b3d3930a843abaee0b2da366fb4013d1",
+      "size": 53923,
+      "supportedVersions": ">=1.0.0 <2.0.0",
+      "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.animation.rigging@1.4.1/com.unbound.animation.rigging-1.4.1.tar.gz",
+      "version": "1.4.1"
+    },
+    {
+      "compatVersion": "1.7.0",
+      "dependencies": {},
+      "engine": ">=6.0.7",
+      "license": "MIT",
+      "name": "com.unbound.assetbundlebrowser",
+      "replaces": "com.unity.assetbundlebrowser",
+      "sha256": "968e5f79a5e4753c2f5ec41720c68dfd67e76249b55edc0bf675b3d0d4e8918e",
+      "size": 43465,
+      "supportedVersions": ">=1.0.0 <2.0.0",
+      "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.assetbundlebrowser@1.7.0/com.unbound.assetbundlebrowser-1.7.0.tar.gz",
+      "version": "1.7.0"
+    },
+    {
+      "compatVersion": "1.8.30",
+      "dependencies": {},
+      "engine": ">=6.0.7",
+      "license": "MIT",
+      "name": "com.unbound.burst",
+      "replaces": "com.unity.burst",
+      "sha256": "55120ab6d74d0dd4f8f6535da27e939090cfdd192016a864f8fbafee1154c5e1",
+      "size": 130140,
+      "supportedVersions": ">=1.0.0 <2.0.0",
+      "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.burst@1.8.30/com.unbound.burst-1.8.30.tar.gz",
+      "version": "1.8.30"
+    },
+    {
+      "compatVersion": "2.10.0",
+      "dependencies": {},
+      "engine": ">=6.0.7",
+      "license": "MIT",
+      "name": "com.unbound.cinemachine",
+      "replaces": "com.unity.cinemachine",
+      "sha256": "a99d3c7017ae51cd0c812ce5dc0e01b23e91d48f601fc7b5c738b7abded25540",
+      "size": 146865,
+      "supportedVersions": ">=2.0.0 <3.0.0",
+      "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.cinemachine@2.10.0/com.unbound.cinemachine-2.10.0.tar.gz",
+      "version": "2.10.0"
+    },
+    {
+      "compatVersion": "3.1.8",
+      "dependencies": {
+        "com.unbound.splines": "2.9.2",
+        "com.unity.modules.imgui": "1.0.0"
+      },
+      "engine": ">=6.0.7",
+      "license": "MIT",
+      "name": "com.unbound.cinemachine",
+      "replaces": "com.unity.cinemachine",
+      "sha256": "df236eb80b4c91abd77053138e6292b6887f16d211629bd773cb0ce35817efc7",
+      "size": 155901,
+      "supportedVersions": ">=3.0.0 <4.0.0",
+      "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.cinemachine@3.1.8/com.unbound.cinemachine-3.1.8.tar.gz",
+      "version": "3.1.8"
+    },
+    {
+      "compatVersion": "2.6.7",
+      "dependencies": {
+        "com.unbound.mathematics": "1.3.2"
+      },
+      "engine": ">=6.0.7",
+      "license": "MIT",
+      "name": "com.unbound.collections",
+      "replaces": "com.unity.collections",
+      "sha256": "9877283c2038d29feea82f767300a0f92447eaf4af7f0b780bb0686fce2fc9e5",
+      "size": 89274,
+      "supportedVersions": ">=2.0.0 <3.0.0",
+      "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.collections@2.6.7/com.unbound.collections-2.6.7.tar.gz",
+      "version": "2.6.7"
+    },
+    {
       "compatVersion": "1.1.0",
       "dependencies": {},
       "engine": ">=6.0.7",
@@ -33,6 +337,233 @@
       "supportedVersions": ">=1.0.0 <2.0.0",
       "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.editorcoroutines@1.1.0/com.unbound.editorcoroutines-1.1.0.tar.gz",
       "version": "1.1.0"
+    },
+    {
+      "compatVersion": "2.0.5",
+      "dependencies": {},
+      "engine": ">=6.0.7",
+      "license": "MIT",
+      "name": "com.unbound.ext.nunit",
+      "replaces": "com.unity.ext.nunit",
+      "sha256": "b0b559d28869fe10baf82181e28837e2b57afd180c05f95ac67c27bf90f95d84",
+      "size": 221145,
+      "supportedVersions": ">=2.0.0 <3.0.0",
+      "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.ext.nunit@2.0.5/com.unbound.ext.nunit-2.0.5.tar.gz",
+      "version": "2.0.5"
+    },
+    {
+      "compatVersion": "2.0.1",
+      "dependencies": {
+        "com.unbound.2d.animation": "10.2.4",
+        "com.unbound.2d.aseprite": "1.1.11",
+        "com.unbound.2d.pixel-perfect": "5.1.1",
+        "com.unbound.2d.psdimporter": "9.1.3",
+        "com.unbound.2d.sprite": "1.0.0",
+        "com.unbound.2d.spriteshape": "10.1.1",
+        "com.unbound.2d.tilemap": "1.0.0",
+        "com.unbound.2d.tilemap.extras": "4.1.2"
+      },
+      "engine": ">=6.0.7",
+      "license": "MIT",
+      "name": "com.unbound.feature.2d",
+      "replaces": "com.unity.feature.2d",
+      "sha256": "c45f0a8f923515d98b371071d2f34da5671918bbca12cb3375365e5517b54c4c",
+      "size": 1414,
+      "supportedVersions": ">=2.0.0 <3.0.0",
+      "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.feature.2d@2.0.1/com.unbound.feature.2d-2.0.1.tar.gz",
+      "version": "2.0.1"
+    },
+    {
+      "compatVersion": "1.20.2",
+      "dependencies": {
+        "com.unity.modules.uielements": "1.0.0"
+      },
+      "engine": ">=6.0.7",
+      "license": "MIT",
+      "name": "com.unbound.inputsystem",
+      "replaces": "com.unity.inputsystem",
+      "sha256": "c1b264c639d4e0093b3f1eeb241840210f7829009d0a52abf708dbe63d392f58",
+      "size": 261125,
+      "supportedVersions": ">=1.0.0 <2.0.0",
+      "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.inputsystem@1.20.2/com.unbound.inputsystem-1.20.2.tar.gz",
+      "version": "1.20.2"
+    },
+    {
+      "compatVersion": "0.70.0-preview.7",
+      "dependencies": {
+        "com.unbound.collections": "2.6.7"
+      },
+      "engine": ">=6.0.7",
+      "license": "MIT",
+      "name": "com.unbound.jobs",
+      "replaces": "com.unity.jobs",
+      "sha256": "e673583f46ded6540b55156b2ba44f4a2ce8f19146a73165338a60fa74b0829c",
+      "size": 2645,
+      "supportedVersions": ">=0.0.1 <1.0.0",
+      "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.jobs@0.70.0/com.unbound.jobs-0.70.0.tar.gz",
+      "version": "0.70.0"
+    },
+    {
+      "compatVersion": "1.5.12",
+      "dependencies": {
+        "com.unbound.addressables": "2.9.1",
+        "com.unity.modules.audio": "1.0.0",
+        "com.unity.modules.imgui": "1.0.0",
+        "com.unity.modules.jsonserialize": "1.0.0",
+        "com.unity.modules.uielements": "1.0.0",
+        "com.unity.modules.unitywebrequest": "1.0.0"
+      },
+      "engine": ">=6.0.7",
+      "license": "MIT",
+      "name": "com.unbound.localization",
+      "replaces": "com.unity.localization",
+      "sha256": "4fa8e6f90cec596baa96db9b439454abaf0d7e97a5f90919c5d6cfdff7bcfed0",
+      "size": 293390,
+      "supportedVersions": ">=1.0.0 <2.0.0",
+      "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.localization@1.5.12/com.unbound.localization-1.5.12.tar.gz",
+      "version": "1.5.12"
+    },
+    {
+      "compatVersion": "1.3.2",
+      "dependencies": {},
+      "engine": ">=6.0.7",
+      "license": "MIT",
+      "name": "com.unbound.mathematics",
+      "replaces": "com.unity.mathematics",
+      "sha256": "2a2805bbd011fb89928ec289b968ebfa0ce5d2fb99438b926a5917c02813572a",
+      "size": 140272,
+      "supportedVersions": ">=1.0.0 <2.0.0",
+      "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.mathematics@1.3.2/com.unbound.mathematics-1.3.2.tar.gz",
+      "version": "1.3.2"
+    },
+    {
+      "compatVersion": "1.1.11",
+      "dependencies": {
+        "com.unbound.burst": "1.8.30",
+        "com.unbound.collections": "2.6.7",
+        "com.unbound.editorcoroutines": "1.1.0",
+        "com.unbound.mathematics": "1.3.2",
+        "com.unbound.profiling.core": "1.0.3",
+        "com.unity.modules.imageconversion": "1.0.0",
+        "com.unity.modules.imgui": "1.0.0",
+        "com.unity.modules.jsonserialize": "1.0.0",
+        "com.unity.modules.screencapture": "1.0.0",
+        "com.unity.modules.ui": "1.0.0",
+        "com.unity.modules.uielements": "1.0.0"
+      },
+      "engine": ">=6.0.7",
+      "license": "MIT",
+      "name": "com.unbound.memoryprofiler",
+      "replaces": "com.unity.memoryprofiler",
+      "sha256": "3bace4fa8c65ba5d780beecb317fdf8ff6ee8d7dfa84a6badd3e53f68c4d70cb",
+      "size": 79142,
+      "supportedVersions": ">=1.0.0 <2.0.0",
+      "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.memoryprofiler@1.1.11/com.unbound.memoryprofiler-1.1.11.tar.gz",
+      "version": "1.1.11"
+    },
+    {
+      "compatVersion": "1.4.7",
+      "dependencies": {},
+      "engine": ">=6.0.7",
+      "license": "MIT",
+      "name": "com.unbound.mobile.android-logcat",
+      "replaces": "com.unity.mobile.android-logcat",
+      "sha256": "cfa8e0cddf83144ae8c25720c38e87d148618378f4f72253ce5b7496d626d5fc",
+      "size": 261702,
+      "supportedVersions": ">=1.0.0 <2.0.0",
+      "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.mobile.android-logcat@1.4.7/com.unbound.mobile.android-logcat-1.4.7.tar.gz",
+      "version": "1.4.7"
+    },
+    {
+      "compatVersion": "2.4.0",
+      "dependencies": {
+        "com.unity.modules.androidjni": "1.0.0"
+      },
+      "engine": ">=6.0.7",
+      "license": "MIT",
+      "name": "com.unbound.mobile.notifications",
+      "replaces": "com.unity.mobile.notifications",
+      "sha256": "d2c400ada60c4c93dc487070f858044b38513b94de09b2c4e7740658557eeebd",
+      "size": 57513,
+      "supportedVersions": ">=2.4.0 <3.0.0",
+      "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.mobile.notifications@2.4.0/com.unbound.mobile.notifications-2.4.0.tar.gz",
+      "version": "2.4.0"
+    },
+    {
+      "compatVersion": "1.11.5",
+      "dependencies": {},
+      "engine": ">=6.0.7",
+      "license": "MIT",
+      "name": "com.unbound.mono-cecil",
+      "replaces": "com.unity.nuget.mono-cecil",
+      "sha256": "5940a31a4a50390f1ed7e1ffd3570481693b6e5a1ff3233e1e36c51ee781358a",
+      "size": 232654,
+      "supportedVersions": ">=1.11.0 <2.0.0",
+      "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.mono-cecil@1.11.5/com.unbound.mono-cecil-1.11.5.tar.gz",
+      "version": "1.11.5"
+    },
+    {
+      "compatVersion": "2.14.0",
+      "dependencies": {
+        "com.unbound.burst": "1.8.30",
+        "com.unbound.collections": "2.6.7",
+        "com.unbound.mathematics": "1.3.2",
+        "com.unbound.mono-cecil": "1.11.5",
+        "com.unbound.transport": "2.7.5"
+      },
+      "engine": ">=6.0.7",
+      "license": "MIT",
+      "name": "com.unbound.netcode.gameobjects",
+      "replaces": "com.unity.netcode.gameobjects",
+      "sha256": "2271b77f46b14786f111eaec778799185c5aa8ccc92130ba71c51b8f13f9fb11",
+      "size": 104128,
+      "supportedVersions": ">=2.0.0 <3.0.0",
+      "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.netcode.gameobjects@2.14.0/com.unbound.netcode.gameobjects-2.14.0.tar.gz",
+      "version": "2.14.0"
+    },
+    {
+      "compatVersion": "3.2.1",
+      "dependencies": {},
+      "engine": ">=6.0.7",
+      "license": "MIT",
+      "name": "com.unbound.newtonsoft-json",
+      "replaces": "com.unity.nuget.newtonsoft-json",
+      "sha256": "aacc61d40d126f2e8d49f7b3f26de36cdeeb7068483e7e8f1fb15f76a6a5d949",
+      "size": 312408,
+      "supportedVersions": ">=3.0.0 <4.0.0",
+      "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.newtonsoft-json@3.2.1/com.unbound.newtonsoft-json-3.2.1.tar.gz",
+      "version": "3.2.1"
+    },
+    {
+      "compatVersion": "1.0.2",
+      "dependencies": {
+        "com.unbound.collections": "2.6.7"
+      },
+      "engine": ">=6.0.7",
+      "license": "Apache-2.0",
+      "name": "com.unbound.openimageio",
+      "replaces": "com.unity.bindings.openimageio",
+      "sha256": "4664c10f28c628d77c95402120848864a28d9eb4e2f93b4550f5ee342c1cdd78",
+      "size": 7433,
+      "supportedVersions": ">=1.0.0 <2.0.0",
+      "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.openimageio@1.0.2/com.unbound.openimageio-1.0.2.tar.gz",
+      "version": "1.0.2"
+    },
+    {
+      "compatVersion": "1.2.1",
+      "dependencies": {
+        "com.unbound.settings-manager": "2.1.0",
+        "com.unity.modules.imgui": "1.0.0"
+      },
+      "engine": ">=6.0.7",
+      "license": "MIT",
+      "name": "com.unbound.polybrush",
+      "replaces": "com.unity.polybrush",
+      "sha256": "78b1a0eac99b12c968b6a76aa77faec7e20a093ae69a7bf3be26af8d2cebc4d6",
+      "size": 66897,
+      "supportedVersions": ">=1.0.0 <2.0.0",
+      "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.polybrush@1.2.1/com.unbound.polybrush-1.2.1.tar.gz",
+      "version": "1.2.1"
     },
     {
       "compatVersion": "3.5.1",
@@ -50,6 +581,412 @@
       "version": "3.5.1"
     },
     {
+      "compatVersion": "6.1.4",
+      "dependencies": {
+        "com.unity.modules.imgui": "1.0.0",
+        "com.unity.modules.physics": "1.0.0"
+      },
+      "engine": ">=6.0.7",
+      "license": "MIT",
+      "name": "com.unbound.probuilder",
+      "replaces": "com.unity.probuilder",
+      "sha256": "16f5e87cb0ed8aea5144fc496ade835afa88ab8ee4c98b1abd94a6cc335e5bce",
+      "size": 153830,
+      "supportedVersions": ">=6.0.0 <7.0.0",
+      "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.probuilder@6.1.4/com.unbound.probuilder-6.1.4.tar.gz",
+      "version": "6.1.4"
+    },
+    {
+      "compatVersion": "1.0.3",
+      "dependencies": {},
+      "engine": ">=6.0.7",
+      "license": "MIT",
+      "name": "com.unbound.profiling.core",
+      "replaces": "com.unity.profiling.core",
+      "sha256": "5e07d65fcebba817b8719e8c55b44a6eaea7953251d9f75e83c349918c002a95",
+      "size": 4305,
+      "supportedVersions": ">=1.0.0 <2.0.0",
+      "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.profiling.core@1.0.3/com.unbound.profiling.core-1.0.3.tar.gz",
+      "version": "1.0.3"
+    },
+    {
+      "compatVersion": "4.13.0",
+      "dependencies": {
+        "com.unbound.services.core": "1.16.0",
+        "com.unbound.ugui": "2.0.0",
+        "com.unity.modules.androidjni": "1.0.0",
+        "com.unity.modules.imgui": "1.0.0",
+        "com.unity.modules.jsonserialize": "1.0.0",
+        "com.unity.modules.ui": "1.0.0",
+        "com.unity.modules.unitywebrequest": "1.0.0"
+      },
+      "engine": ">=6.0.7",
+      "license": "MIT",
+      "name": "com.unbound.purchasing",
+      "replaces": "com.unity.purchasing",
+      "sha256": "d93b7fe6f788687a63407f95cc665defc70943e466a8633a29fd032f0aa516b3",
+      "size": 72132,
+      "supportedVersions": ">=4.0.0 <4.14.0",
+      "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.purchasing@4.13.0/com.unbound.purchasing-4.13.0.tar.gz",
+      "version": "4.13.0"
+    },
+    {
+      "compatVersion": "4.15.1",
+      "dependencies": {
+        "com.unbound.services.core": "1.16.0",
+        "com.unbound.ugui": "2.0.0",
+        "com.unity.modules.androidjni": "1.0.0",
+        "com.unity.modules.imgui": "1.0.0",
+        "com.unity.modules.jsonserialize": "1.0.0",
+        "com.unity.modules.ui": "1.0.0",
+        "com.unity.modules.unitywebrequest": "1.0.0"
+      },
+      "engine": ">=6.0.7",
+      "license": "MIT",
+      "name": "com.unbound.purchasing",
+      "replaces": "com.unity.purchasing",
+      "sha256": "a8bc8fced0a7c231a5e2921c5021b974916db8d5f3ab936f66bbada82b45d1cb",
+      "size": 72143,
+      "supportedVersions": ">=4.14.0 <5.0.0",
+      "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.purchasing@4.15.1/com.unbound.purchasing-4.15.1.tar.gz",
+      "version": "4.15.1"
+    },
+    {
+      "compatVersion": "5.6.2",
+      "dependencies": {
+        "com.unbound.newtonsoft-json": "3.2.1",
+        "com.unbound.ugui": "2.0.0",
+        "com.unity.modules.androidjni": "1.0.0",
+        "com.unity.modules.imgui": "1.0.0",
+        "com.unity.modules.jsonserialize": "1.0.0",
+        "com.unity.modules.ui": "1.0.0",
+        "com.unity.modules.uielements": "1.0.0",
+        "com.unity.modules.unitywebrequest": "1.0.0"
+      },
+      "engine": ">=6.0.7",
+      "license": "MIT",
+      "name": "com.unbound.purchasing",
+      "replaces": "com.unity.purchasing",
+      "sha256": "d59436affc0a0ca357d27aa550a3c08364611af84b9c6886e32e853956758592",
+      "size": 123608,
+      "supportedVersions": ">=5.0.0 <6.0.0",
+      "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.purchasing@5.6.2/com.unbound.purchasing-5.6.2.tar.gz",
+      "version": "5.6.2"
+    },
+    {
+      "compatVersion": "5.1.7",
+      "dependencies": {
+        "com.unbound.collections": "2.6.7",
+        "com.unbound.openimageio": "1.0.2",
+        "com.unbound.timeline": "1.8.11",
+        "com.unity.modules.animation": "1.0.0",
+        "com.unity.modules.audio": "1.0.0",
+        "com.unity.modules.director": "1.0.0",
+        "com.unity.modules.imageconversion": "1.0.0",
+        "com.unity.modules.imgui": "1.0.0",
+        "com.unity.modules.jsonserialize": "1.0.0",
+        "com.unity.modules.screencapture": "1.0.0",
+        "com.unity.modules.ui": "1.0.0",
+        "com.unity.modules.uielements": "1.0.0"
+      },
+      "engine": ">=6.0.7",
+      "license": "MIT",
+      "name": "com.unbound.recorder",
+      "replaces": "com.unity.recorder",
+      "sha256": "1c2837f3c5f7f9d2e6ea11f0b0561c2cc5defe59de34bae400a83d4c9bb12ad3",
+      "size": 100465,
+      "supportedVersions": ">=5.0.0 <6.0.0",
+      "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.recorder@5.1.7/com.unbound.recorder-5.1.7.tar.gz",
+      "version": "5.1.7"
+    },
+    {
+      "compatVersion": "17.0.4",
+      "dependencies": {
+        "com.unbound.burst": "1.8.30",
+        "com.unbound.collections": "2.6.7",
+        "com.unbound.mathematics": "1.3.2",
+        "com.unbound.ugui": "2.0.0",
+        "com.unity.modules.animation": "1.0.0",
+        "com.unity.modules.imgui": "1.0.0",
+        "com.unity.modules.jsonserialize": "1.0.0",
+        "com.unity.modules.physics": "1.0.0",
+        "com.unity.modules.physics2d": "1.0.0",
+        "com.unity.modules.terrain": "1.0.0",
+        "com.unity.modules.ui": "1.0.0",
+        "com.unity.modules.uielements": "1.0.0",
+        "com.unity.modules.xr": "1.0.0"
+      },
+      "engine": ">=6.0.7",
+      "license": "MIT",
+      "name": "com.unbound.render-pipelines.core",
+      "replaces": "com.unity.render-pipelines.core",
+      "sha256": "ff05f3dbcbb593952f5c0181ab072bc7d60f7a4f1f7d4f9cfecbd07ed6fd70df",
+      "size": 718075,
+      "supportedVersions": ">=17.0.0 <18.0.0",
+      "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.render-pipelines.core@17.0.4/com.unbound.render-pipelines.core-17.0.4.tar.gz",
+      "version": "17.0.4"
+    },
+    {
+      "compatVersion": "17.0.4",
+      "dependencies": {
+        "com.unbound.burst": "1.8.30",
+        "com.unbound.collections": "2.6.7",
+        "com.unbound.mathematics": "1.3.2",
+        "com.unbound.render-pipelines.core": "17.0.4",
+        "com.unbound.render-pipelines.universal-config": "17.0.3",
+        "com.unbound.rendering.light-transport": "1.0.1",
+        "com.unbound.shadergraph": "17.0.4",
+        "com.unity.modules.animation": "1.0.0",
+        "com.unity.modules.imageconversion": "1.0.0",
+        "com.unity.modules.imgui": "1.0.0",
+        "com.unity.modules.jsonserialize": "1.0.0",
+        "com.unity.modules.particlesystem": "1.0.0",
+        "com.unity.modules.physics": "1.0.0",
+        "com.unity.modules.physics2d": "1.0.0",
+        "com.unity.modules.terrain": "1.0.0",
+        "com.unity.modules.uielements": "1.0.0"
+      },
+      "engine": ">=6.0.7",
+      "license": "MIT",
+      "name": "com.unbound.render-pipelines.universal",
+      "replaces": "com.unity.render-pipelines.universal",
+      "sha256": "16c405d56245adb2306fd46a1000ab36373f10f3c203e64b1bf99f882274c158",
+      "size": 523094,
+      "supportedVersions": ">=17.0.0 <18.0.0",
+      "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.render-pipelines.universal@17.0.4/com.unbound.render-pipelines.universal-17.0.4.tar.gz",
+      "version": "17.0.4"
+    },
+    {
+      "compatVersion": "17.0.3",
+      "dependencies": {},
+      "engine": ">=6.0.7",
+      "license": "MIT",
+      "name": "com.unbound.render-pipelines.universal-config",
+      "replaces": "com.unity.render-pipelines.universal-config",
+      "sha256": "72b95a1c8335286aaa64b433a64b887fa3c27e10258f6dc495987dc5fe5e2a03",
+      "size": 2463,
+      "supportedVersions": ">=17.0.0 <18.0.0",
+      "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.render-pipelines.universal-config@17.0.3/com.unbound.render-pipelines.universal-config-17.0.3.tar.gz",
+      "version": "17.0.3"
+    },
+    {
+      "compatVersion": "1.0.1",
+      "dependencies": {
+        "com.unity.modules.terrain": "1.0.0"
+      },
+      "engine": ">=6.0.7",
+      "license": "MIT",
+      "name": "com.unbound.rendering.light-transport",
+      "replaces": "com.unity.rendering.light-transport",
+      "sha256": "1b3850967a193f52bc898fb42142a0d7ea670bb950ad91af206695a9bc8c29c4",
+      "size": 259010,
+      "supportedVersions": ">=1.0.0 <2.0.0",
+      "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.rendering.light-transport@1.0.1/com.unbound.rendering.light-transport-1.0.1.tar.gz",
+      "version": "1.0.1"
+    },
+    {
+      "compatVersion": "2.6.2",
+      "dependencies": {
+        "com.unity.modules.assetbundle": "1.0.0"
+      },
+      "engine": ">=6.0.7",
+      "license": "MIT",
+      "name": "com.unbound.scriptablebuildpipeline",
+      "replaces": "com.unity.scriptablebuildpipeline",
+      "sha256": "eb200cb9009a91a63251b74f136ff9b19a0b7640d5c56ae1e48b27604857e211",
+      "size": 58783,
+      "supportedVersions": ">=1.20.0 <3.0.0",
+      "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.scriptablebuildpipeline@2.6.2/com.unbound.scriptablebuildpipeline-2.6.2.tar.gz",
+      "version": "2.6.2"
+    },
+    {
+      "compatVersion": "4.9.0",
+      "dependencies": {},
+      "engine": ">=6.0.7",
+      "license": "MIT",
+      "name": "com.unbound.searcher",
+      "replaces": "com.unity.searcher",
+      "sha256": "f4db1975e01a453b6576a9ddfdae75eed6bc5d7bea2def5753e3668e50117ebe",
+      "size": 2611473,
+      "supportedVersions": ">=4.0.0 <5.0.0",
+      "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.searcher@4.9.0/com.unbound.searcher-4.9.0.tar.gz",
+      "version": "4.9.0"
+    },
+    {
+      "compatVersion": "6.1.0",
+      "dependencies": {
+        "com.unity.modules.imgui": "1.0.0",
+        "com.unity.modules.jsonserialize": "1.0.0",
+        "com.unity.modules.uielements": "1.0.0",
+        "com.unity.modules.unitywebrequest": "1.0.0"
+      },
+      "engine": ">=6.0.7",
+      "license": "MIT",
+      "name": "com.unbound.services.analytics",
+      "replaces": "com.unity.services.analytics",
+      "sha256": "4d9e325c1f9b88a69f7a335b00fd7a397b3ac9db814afa613f8eede0d5956dc8",
+      "size": 25919,
+      "supportedVersions": ">=6.0.0 <7.0.0",
+      "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.services.analytics@6.1.0/com.unbound.services.analytics-6.1.0.tar.gz",
+      "version": "6.1.0"
+    },
+    {
+      "compatVersion": "1.16.0",
+      "dependencies": {
+        "com.unbound.newtonsoft-json": "3.2.1",
+        "com.unity.modules.androidjni": "1.0.0",
+        "com.unity.modules.unitywebrequest": "1.0.0"
+      },
+      "engine": ">=6.0.7",
+      "license": "MIT",
+      "name": "com.unbound.services.core",
+      "replaces": "com.unity.services.core",
+      "sha256": "a5f370913b2fbca988d9f1f1816b4c8e4d4f1e6f90049340d4d4bece15aa5542",
+      "size": 40243,
+      "supportedVersions": ">=1.0.0 <2.0.0",
+      "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.services.core@1.16.0/com.unbound.services.core-1.16.0.tar.gz",
+      "version": "1.16.0"
+    },
+    {
+      "compatVersion": "2.1.0",
+      "dependencies": {
+        "com.unity.modules.imgui": "1.0.0",
+        "com.unity.modules.jsonserialize": "1.0.0",
+        "com.unity.modules.uielements": "1.0.0"
+      },
+      "engine": ">=6.0.7",
+      "license": "MIT",
+      "name": "com.unbound.settings-manager",
+      "replaces": "com.unity.settings-manager",
+      "sha256": "b13365ba38b8dd714c2e43577e3b5c12fe4f8f1e7e66e411d56fea6bc3f2d76e",
+      "size": 16581,
+      "supportedVersions": ">=1.0.0 <3.0.0",
+      "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.settings-manager@2.1.0/com.unbound.settings-manager-2.1.0.tar.gz",
+      "version": "2.1.0"
+    },
+    {
+      "compatVersion": "17.0.4",
+      "dependencies": {
+        "com.unbound.render-pipelines.core": "17.0.4",
+        "com.unity.modules.imageconversion": "1.0.0",
+        "com.unity.modules.imgui": "1.0.0",
+        "com.unity.modules.jsonserialize": "1.0.0",
+        "com.unity.modules.uielements": "1.0.0"
+      },
+      "engine": ">=6.0.7",
+      "license": "MIT",
+      "name": "com.unbound.shadergraph",
+      "replaces": "com.unity.shadergraph",
+      "sha256": "a35d4cdafba28b1fe5263dc6e217e976e9941d205cb8bfae8a371a8f86c334d5",
+      "size": 255018,
+      "supportedVersions": ">=17.0.0 <18.0.0",
+      "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.shadergraph@17.0.4/com.unbound.shadergraph-17.0.4.tar.gz",
+      "version": "17.0.4"
+    },
+    {
+      "compatVersion": "2.9.2",
+      "dependencies": {
+        "com.unbound.burst": "1.8.30",
+        "com.unbound.collections": "2.6.7",
+        "com.unbound.mathematics": "1.3.2",
+        "com.unity.modules.imgui": "1.0.0"
+      },
+      "engine": ">=6.0.7",
+      "license": "MIT",
+      "name": "com.unbound.splines",
+      "replaces": "com.unity.splines",
+      "sha256": "5edfccea20a8ea85eeb52449ad7e0436fcb443b921c124befcf94b905e2761b9",
+      "size": 78983,
+      "supportedVersions": ">=2.0.0 <3.0.0",
+      "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.splines@2.9.2/com.unbound.splines-2.9.2.tar.gz",
+      "version": "2.9.2"
+    },
+    {
+      "compatVersion": "5.3.4",
+      "dependencies": {
+        "com.unity.modules.terrain": "1.0.0",
+        "com.unity.modules.terrainphysics": "1.0.0"
+      },
+      "engine": ">=6.0.7",
+      "license": "MIT",
+      "name": "com.unbound.terrain-tools",
+      "replaces": "com.unity.terrain-tools",
+      "sha256": "653342767c6a4acbf8fc687f422272bf2acffe63b70b6fae1dd9d245aa330596",
+      "size": 142361,
+      "supportedVersions": ">=5.0.0 <6.0.0",
+      "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.terrain-tools@5.3.4/com.unbound.terrain-tools-5.3.4.tar.gz",
+      "version": "5.3.4"
+    },
+    {
+      "compatVersion": "1.6.0",
+      "dependencies": {
+        "com.unbound.ext.nunit": "2.0.5",
+        "com.unity.modules.imgui": "1.0.0",
+        "com.unity.modules.jsonserialize": "1.0.0"
+      },
+      "engine": ">=6.0.7",
+      "license": "MIT",
+      "name": "com.unbound.test-framework",
+      "replaces": "com.unity.test-framework",
+      "sha256": "dd178fdc4bb4a355b063e457a4c976e20312a817ba40870247a73ff58732aaaf",
+      "size": 61048,
+      "supportedVersions": ">=1.1.0 <2.0.0",
+      "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.test-framework@1.6.0/com.unbound.test-framework-1.6.0.tar.gz",
+      "version": "1.6.0"
+    },
+    {
+      "compatVersion": "3.5.0",
+      "dependencies": {
+        "com.unity.modules.jsonserialize": "1.0.0"
+      },
+      "engine": ">=6.0.7",
+      "license": "MIT",
+      "name": "com.unbound.test-framework.performance",
+      "replaces": "com.unity.test-framework.performance",
+      "sha256": "037bb1096b790fb183d5bd2c5ee0107173c983922a0bf85070eaf3be7384a684",
+      "size": 35581,
+      "supportedVersions": ">=3.0.0 <4.0.0",
+      "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.test-framework.performance@3.5.0/com.unbound.test-framework.performance-3.5.0.tar.gz",
+      "version": "3.5.0"
+    },
+    {
+      "compatVersion": "1.8.11",
+      "dependencies": {
+        "com.unity.modules.animation": "1.0.0",
+        "com.unity.modules.audio": "1.0.0",
+        "com.unity.modules.director": "1.0.0",
+        "com.unity.modules.imgui": "1.0.0",
+        "com.unity.modules.particlesystem": "1.0.0",
+        "com.unity.modules.uielements": "1.0.0"
+      },
+      "engine": ">=6.0.7",
+      "license": "MIT",
+      "name": "com.unbound.timeline",
+      "replaces": "com.unity.timeline",
+      "sha256": "a40c9f02809400102f79e6212d293728ded44243a37cf56e58fd97d709e7bc04",
+      "size": 66015,
+      "supportedVersions": ">=1.8.0 <2.0.0",
+      "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.timeline@1.8.11/com.unbound.timeline-1.8.11.tar.gz",
+      "version": "1.8.11"
+    },
+    {
+      "compatVersion": "2.7.5",
+      "dependencies": {
+        "com.unbound.burst": "1.8.24",
+        "com.unbound.collections": "2.6.7",
+        "com.unbound.mathematics": "1.3.2"
+      },
+      "engine": ">=6.0.7",
+      "license": "MIT",
+      "name": "com.unbound.transport",
+      "replaces": "com.unity.transport",
+      "sha256": "13f8180747a87de4d0cfd8a0059f71e0f10f243c7a5c8119b121e64fb0794409",
+      "size": 73370,
+      "supportedVersions": ">=2.0.0 <3.0.0",
+      "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.transport@2.7.5/com.unbound.transport-2.7.5.tar.gz",
+      "version": "2.7.5"
+    },
+    {
       "compatVersion": "2.0.0",
       "dependencies": {
         "com.unity.modules.imgui": "1.0.0",
@@ -64,6 +1001,46 @@
       "supportedVersions": ">=2.0.0 <3.0.0",
       "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.ugui@2.0.0/com.unbound.ugui-2.0.0.tar.gz",
       "version": "2.0.0"
+    },
+    {
+      "compatVersion": "2.0.0-preview.25",
+      "dependencies": {
+        "com.unbound.2d.sprite": "1.0.0",
+        "com.unbound.ugui": "2.0.0"
+      },
+      "engine": ">=6.0.7",
+      "license": "MIT",
+      "name": "com.unbound.vectorgraphics",
+      "replaces": "com.unity.vectorgraphics",
+      "sha256": "d0b905bdb12431da6ab8b3dd1b043c248a92e6349d889b85f15822933dca1f1f",
+      "size": 68782,
+      "supportedVersions": ">=2.0.0-preview.1 <3.0.0",
+      "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.vectorgraphics@2.0.0/com.unbound.vectorgraphics-2.0.0.tar.gz",
+      "version": "2.0.0"
+    },
+    {
+      "compatVersion": "17.0.4",
+      "dependencies": {
+        "com.unbound.render-pipelines.core": "17.0.4",
+        "com.unbound.shadergraph": "17.0.4",
+        "com.unity.modules.animation": "1.0.0",
+        "com.unity.modules.audio": "1.0.0",
+        "com.unity.modules.imageconversion": "1.0.0",
+        "com.unity.modules.imgui": "1.0.0",
+        "com.unity.modules.jsonserialize": "1.0.0",
+        "com.unity.modules.physics": "1.0.0",
+        "com.unity.modules.terrain": "1.0.0",
+        "com.unity.modules.uielements": "1.0.0"
+      },
+      "engine": ">=6.0.7",
+      "license": "MIT",
+      "name": "com.unbound.visualeffectgraph",
+      "replaces": "com.unity.visualeffectgraph",
+      "sha256": "d1e2ac4906b1b8385aaf4167f8f2b5b14a5fcc2ec9090759ebba58b85c76d355",
+      "size": 207708,
+      "supportedVersions": ">=17.0.0 <18.0.0",
+      "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.visualeffectgraph@17.0.4/com.unbound.visualeffectgraph-17.0.4.tar.gz",
+      "version": "17.0.4"
     },
     {
       "compatVersion": "2.1.12",
