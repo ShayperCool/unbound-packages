@@ -283,7 +283,8 @@ namespace UnityEngine.AddressableAssets.ResourceLocators
     public class ContentCatalogData
     {
         private static readonly byte[] s_BinaryMagic = { (byte)'U', (byte)'B', (byte)'C', (byte)'C' };
-        private const int kBinaryFormatVersion = 1;
+        private const int kBinaryFormatVersionV1 = 1;
+        private const int kBinaryFormatVersion = 2;
 
         [SerializeField]
         private string m_LocatorId;
@@ -448,40 +449,155 @@ namespace UnityEngine.AddressableAssets.ResourceLocators
 
         public byte[] SerializeToByteArray()
         {
-            using (var ms = new MemoryStream(512))
+            var stringList = new List<string>(256);
+            var stringMap = new Dictionary<string, int>(StringComparer.Ordinal);
+            int InternString(string s)
+            {
+                if (s == null)
+                    return 0;
+                if (stringMap.TryGetValue(s, out int idx))
+                    return idx;
+                idx = stringList.Count + 1;
+                stringList.Add(s);
+                stringMap[s] = idx;
+                return idx;
+            }
+
+            void InternInitData(ObjectInitializationData d)
+            {
+                InternString(d.Id);
+                InternString(d.ObjectType.AssemblyName);
+                InternString(d.ObjectType.ClassName);
+                InternString(d.Data);
+            }
+
+            void InternKey(object key)
+            {
+                if (key == null) return;
+                if (key is string s) InternString(s);
+                else if (key is int || key is long) return;
+                else if (key is Hash128 h) InternString(h.ToString());
+                else InternString(key.ToString());
+            }
+
+            InternString(m_LocatorId);
+            InternString(m_BuildResultHash);
+            InternInitData(m_InstanceProviderData);
+            InternInitData(m_SceneProviderData);
+
+            int provCount = m_ResourceProviderData != null ? m_ResourceProviderData.Count : 0;
+            for (int i = 0; i < provCount; i++)
+                InternInitData(m_ResourceProviderData[i]);
+
+            int rawEntryCount = m_Entries != null ? m_Entries.Count : 0;
+            int validEntryCount = 0;
+            var depBuckets = new List<List<object>>();
+            var depBucketMap = new Dictionary<string, int>(StringComparer.Ordinal);
+            var entryDepBucketIndices = new int[rawEntryCount];
+            var entryDataJsons = new string[rawEntryCount];
+            var depKeyBuilder = new StringBuilder(128);
+
+            for (int i = 0; i < rawEntryCount; i++)
+            {
+                var e = m_Entries[i];
+                if (e == null)
+                    continue;
+                validEntryCount++;
+                InternString(e.InternalId);
+                InternString(e.Provider);
+                InternString(e.ResourceType?.Assembly.FullName);
+                InternString(e.ResourceType?.FullName);
+
+                if (e.Keys != null)
+                {
+                    for (int k = 0; k < e.Keys.Count; k++)
+                        InternKey(e.Keys[k]);
+                }
+
+                if (e.Dependencies != null && e.Dependencies.Count > 0)
+                {
+                    depKeyBuilder.Clear();
+                    for (int d = 0; d < e.Dependencies.Count; d++)
+                    {
+                        var dep = e.Dependencies[d];
+                        InternKey(dep);
+                        AppendKeySignature(depKeyBuilder, dep, InternString);
+                        depKeyBuilder.Append(';');
+                    }
+                    string sig = depKeyBuilder.ToString();
+                    if (!depBucketMap.TryGetValue(sig, out int bucketIdx))
+                    {
+                        bucketIdx = depBuckets.Count + 1;
+                        depBuckets.Add(e.Dependencies);
+                        depBucketMap[sig] = bucketIdx;
+                    }
+                    entryDepBucketIndices[i] = bucketIdx;
+                }
+
+                if (e.Data != null)
+                {
+                    var dt = e.Data.GetType();
+                    InternString(dt.Assembly.FullName);
+                    InternString(dt.FullName);
+                    string dataJson = e.Data is string ds ? ds : JsonUtility.ToJson(e.Data);
+                    entryDataJsons[i] = dataJson;
+                    InternString(dataJson);
+                }
+            }
+
+            using (var ms = new MemoryStream(1024))
             using (var bw = new BinaryWriter(ms, Encoding.UTF8, true))
             {
                 bw.Write(s_BinaryMagic);
                 bw.Write(kBinaryFormatVersion);
-                WriteNullableString(bw, m_LocatorId);
-                WriteNullableString(bw, m_BuildResultHash);
-                WriteInitData(bw, m_InstanceProviderData);
-                WriteInitData(bw, m_SceneProviderData);
 
-                int provCount = m_ResourceProviderData != null ? m_ResourceProviderData.Count : 0;
-                bw.Write(provCount);
+                // String table
+                WriteVarInt(bw, stringList.Count);
+                for (int i = 0; i < stringList.Count; i++)
+                {
+                    byte[] utf8 = Encoding.UTF8.GetBytes(stringList[i]);
+                    WriteVarInt(bw, utf8.Length);
+                    bw.Write(utf8);
+                }
+
+                // Deduplicated dependency buckets
+                WriteVarInt(bw, depBuckets.Count);
+                for (int b = 0; b < depBuckets.Count; b++)
+                {
+                    var bucket = depBuckets[b];
+                    WriteVarInt(bw, bucket.Count);
+                    for (int d = 0; d < bucket.Count; d++)
+                        WriteInternedKeyObject(bw, bucket[d], InternString);
+                }
+
+                // Header
+                WriteVarInt(bw, InternString(m_LocatorId));
+                WriteVarInt(bw, InternString(m_BuildResultHash));
+                WriteInternedInitData(bw, m_InstanceProviderData, InternString);
+                WriteInternedInitData(bw, m_SceneProviderData, InternString);
+
+                WriteVarInt(bw, provCount);
                 for (int i = 0; i < provCount; i++)
-                    WriteInitData(bw, m_ResourceProviderData[i]);
+                    WriteInternedInitData(bw, m_ResourceProviderData[i], InternString);
 
-                int entryCount = m_Entries != null ? m_Entries.Count : 0;
-                bw.Write(entryCount);
-                for (int i = 0; i < entryCount; i++)
+                // Entries
+                WriteVarInt(bw, validEntryCount);
+                for (int i = 0; i < rawEntryCount; i++)
                 {
                     var e = m_Entries[i];
-                    WriteNullableString(bw, e.InternalId);
-                    WriteNullableString(bw, e.Provider);
-                    WriteNullableString(bw, e.ResourceType?.Assembly.FullName);
-                    WriteNullableString(bw, e.ResourceType?.FullName);
+                    if (e == null)
+                        continue;
+                    WriteVarInt(bw, InternString(e.InternalId));
+                    WriteVarInt(bw, InternString(e.Provider));
+                    WriteVarInt(bw, InternString(e.ResourceType?.Assembly.FullName));
+                    WriteVarInt(bw, InternString(e.ResourceType?.FullName));
 
                     int kCount = e.Keys != null ? e.Keys.Count : 0;
-                    bw.Write(kCount);
+                    WriteVarInt(bw, kCount);
                     for (int k = 0; k < kCount; k++)
-                        WriteKeyObject(bw, e.Keys[k]);
+                        WriteInternedKeyObject(bw, e.Keys[k], InternString);
 
-                    int dCount = e.Dependencies != null ? e.Dependencies.Count : 0;
-                    bw.Write(dCount);
-                    for (int d = 0; d < dCount; d++)
-                        WriteKeyObject(bw, e.Dependencies[d]);
+                    WriteVarInt(bw, entryDepBucketIndices[i]);
 
                     if (e.Data == null)
                     {
@@ -491,9 +607,9 @@ namespace UnityEngine.AddressableAssets.ResourceLocators
                     {
                         bw.Write((byte)1);
                         var dt = e.Data.GetType();
-                        WriteNullableString(bw, dt.Assembly.FullName);
-                        WriteNullableString(bw, dt.FullName);
-                        WriteNullableString(bw, e.Data is string ds ? ds : JsonUtility.ToJson(e.Data));
+                        WriteVarInt(bw, InternString(dt.Assembly.FullName));
+                        WriteVarInt(bw, InternString(dt.FullName));
+                        WriteVarInt(bw, InternString(entryDataJsons[i]));
                     }
                 }
 
@@ -522,58 +638,299 @@ namespace UnityEngine.AddressableAssets.ResourceLocators
             {
                 br.ReadBytes(4); // magic
                 int version = br.ReadInt32();
-                if (version != kBinaryFormatVersion)
-                    throw new InvalidDataException($"Unsupported binary content catalog version: {version}");
+                if (version == kBinaryFormatVersionV1)
+                    return DeserializeV1(br);
+                if (version == kBinaryFormatVersion)
+                    return DeserializeV2(br);
+                throw new InvalidDataException($"Unsupported binary content catalog version: {version}");
+            }
+        }
 
-                var cat = new ContentCatalogData();
-                cat.m_LocatorId = ReadNullableString(br);
-                cat.m_BuildResultHash = ReadNullableString(br);
-                cat.m_InstanceProviderData = ReadInitData(br);
-                cat.m_SceneProviderData = ReadInitData(br);
+        private static ContentCatalogData DeserializeV1(BinaryReader br)
+        {
+            var cat = new ContentCatalogData();
+            cat.m_LocatorId = ReadNullableString(br);
+            cat.m_BuildResultHash = ReadNullableString(br);
+            cat.m_InstanceProviderData = ReadInitData(br);
+            cat.m_SceneProviderData = ReadInitData(br);
 
-                int provCount = br.ReadInt32();
-                cat.m_ResourceProviderData = new List<ObjectInitializationData>(provCount);
-                for (int i = 0; i < provCount; i++)
-                    cat.m_ResourceProviderData.Add(ReadInitData(br));
+            int provCount = br.ReadInt32();
+            cat.m_ResourceProviderData = new List<ObjectInitializationData>(provCount);
+            for (int i = 0; i < provCount; i++)
+                cat.m_ResourceProviderData.Add(ReadInitData(br));
 
-                int entryCount = br.ReadInt32();
-                var entries = new List<ContentCatalogDataEntry>(entryCount);
-                for (int i = 0; i < entryCount; i++)
+            int entryCount = br.ReadInt32();
+            var entries = new List<ContentCatalogDataEntry>(entryCount);
+            for (int i = 0; i < entryCount; i++)
+            {
+                string internalId = ReadNullableString(br);
+                string provider = ReadNullableString(br);
+                string typeAsm = ReadNullableString(br);
+                string typeName = ReadNullableString(br);
+                Type resType = SerializedType.ResolveType(typeAsm, typeName) ?? typeof(object);
+
+                int kCount = br.ReadInt32();
+                var keys = new List<object>(kCount);
+                for (int k = 0; k < kCount; k++)
+                    keys.Add(ReadKeyObject(br));
+
+                int dCount = br.ReadInt32();
+                var deps = new List<object>(dCount);
+                for (int d = 0; d < dCount; d++)
+                    deps.Add(ReadKeyObject(br));
+
+                object extraData = null;
+                byte hasData = br.ReadByte();
+                if (hasData != 0)
                 {
-                    string internalId = ReadNullableString(br);
-                    string provider = ReadNullableString(br);
-                    string typeAsm = ReadNullableString(br);
-                    string typeName = ReadNullableString(br);
-                    Type resType = SerializedType.ResolveType(typeAsm, typeName) ?? typeof(object);
-
-                    int kCount = br.ReadInt32();
-                    var keys = new List<object>(kCount);
-                    for (int k = 0; k < kCount; k++)
-                        keys.Add(ReadKeyObject(br));
-
-                    int dCount = br.ReadInt32();
-                    var deps = new List<object>(dCount);
-                    for (int d = 0; d < dCount; d++)
-                        deps.Add(ReadKeyObject(br));
-
-                    object extraData = null;
-                    byte hasData = br.ReadByte();
-                    if (hasData != 0)
-                    {
-                        string dataAsm = ReadNullableString(br);
-                        string dataClass = ReadNullableString(br);
-                        string dataJson = ReadNullableString(br);
-                        Type dataType = SerializedType.ResolveType(dataAsm, dataClass);
-                        if (dataType == typeof(string))
-                            extraData = dataJson;
-                        else if (dataType != null && !string.IsNullOrEmpty(dataJson))
-                            extraData = JsonUtility.FromJson(dataJson, dataType);
-                    }
-
-                    entries.Add(new ContentCatalogDataEntry(resType, internalId, provider, keys, deps, extraData));
+                    string dataAsm = ReadNullableString(br);
+                    string dataClass = ReadNullableString(br);
+                    string dataJson = ReadNullableString(br);
+                    Type dataType = SerializedType.ResolveType(dataAsm, dataClass);
+                    if (dataType == typeof(string))
+                        extraData = dataJson;
+                    else if (dataType != null && !string.IsNullOrEmpty(dataJson))
+                        extraData = JsonUtility.FromJson(dataJson, dataType);
                 }
-                cat.SetData(entries);
-                return cat;
+
+                entries.Add(new ContentCatalogDataEntry(resType, internalId, provider, keys, deps, extraData));
+            }
+            cat.SetData(entries);
+            return cat;
+        }
+
+        private static ContentCatalogData DeserializeV2(BinaryReader br)
+        {
+            int strCount = ReadCheckedCount(br, "string table");
+            var strings = new string[strCount];
+            for (int i = 0; i < strCount; i++)
+            {
+                int len = ReadCheckedCount(br, "string byte length");
+                if (len == 0)
+                {
+                    strings[i] = string.Empty;
+                }
+                else
+                {
+                    byte[] raw = br.ReadBytes(len);
+                    if (raw.Length != len)
+                        throw new InvalidDataException($"Unexpected end of stream reading binary catalog string {i} (expected {len} bytes, got {raw.Length}).");
+                    strings[i] = Encoding.UTF8.GetString(raw);
+                }
+            }
+
+            string ReadStr()
+            {
+                int idx = ReadVarInt(br);
+                if (idx == 0)
+                    return null;
+                if (idx < 0 || idx > strings.Length)
+                    throw new InvalidDataException($"Invalid binary catalog string index: {idx}");
+                return strings[idx - 1];
+            }
+
+            int bucketCount = ReadCheckedCount(br, "dependency bucket table");
+            var depBuckets = new List<object>[bucketCount];
+            for (int b = 0; b < bucketCount; b++)
+            {
+                int dCount = ReadCheckedCount(br, "dependency bucket entries");
+                var deps = new List<object>(dCount);
+                for (int d = 0; d < dCount; d++)
+                    deps.Add(ReadInternedKeyObject(br, ReadStr));
+                depBuckets[b] = deps;
+            }
+
+            var resolvedTypes = new Dictionary<(string asm, string cls), Type>();
+            Type ResolveCached(string asm, string cls)
+            {
+                if (string.IsNullOrEmpty(cls))
+                    return null;
+                var key = (asm ?? string.Empty, cls);
+                if (!resolvedTypes.TryGetValue(key, out var t))
+                {
+                    t = SerializedType.ResolveType(asm, cls);
+                    resolvedTypes[key] = t;
+                }
+                return t;
+            }
+
+            var cat = new ContentCatalogData();
+            cat.m_LocatorId = ReadStr();
+            cat.m_BuildResultHash = ReadStr();
+            cat.m_InstanceProviderData = ReadInternedInitData(ReadStr, ResolveCached);
+            cat.m_SceneProviderData = ReadInternedInitData(ReadStr, ResolveCached);
+
+            int provCount = ReadCheckedCount(br, "resource provider table");
+            cat.m_ResourceProviderData = new List<ObjectInitializationData>(provCount);
+            for (int i = 0; i < provCount; i++)
+                cat.m_ResourceProviderData.Add(ReadInternedInitData(ReadStr, ResolveCached));
+
+            int entryCount = ReadCheckedCount(br, "catalog entries");
+            var entries = new List<ContentCatalogDataEntry>(entryCount);
+
+            for (int i = 0; i < entryCount; i++)
+            {
+                string internalId = ReadStr();
+                string provider = ReadStr();
+                string typeAsm = ReadStr();
+                string typeName = ReadStr();
+                Type resType = ResolveCached(typeAsm, typeName) ?? typeof(object);
+
+                int kCount = ReadCheckedCount(br, "entry keys");
+                var keys = new List<object>(kCount);
+                for (int k = 0; k < kCount; k++)
+                    keys.Add(ReadInternedKeyObject(br, ReadStr));
+
+                int depBucketIdx = ReadVarInt(br);
+                List<object> deps = null;
+                if (depBucketIdx > 0)
+                {
+                    if (depBucketIdx > depBuckets.Length)
+                        throw new InvalidDataException($"Invalid binary catalog dependency bucket index: {depBucketIdx}");
+                    deps = depBuckets[depBucketIdx - 1];
+                }
+
+                object extraData = null;
+                byte hasData = br.ReadByte();
+                if (hasData != 0)
+                {
+                    string dataAsm = ReadStr();
+                    string dataClass = ReadStr();
+                    string dataJson = ReadStr();
+                    Type dataType = ResolveCached(dataAsm, dataClass);
+                    if (dataType == typeof(string))
+                        extraData = dataJson;
+                    else if (dataType != null && !string.IsNullOrEmpty(dataJson))
+                        extraData = JsonUtility.FromJson(dataJson, dataType);
+                }
+
+                entries.Add(new ContentCatalogDataEntry(resType, internalId, provider, keys, deps, extraData));
+            }
+            cat.SetData(entries);
+            return cat;
+        }
+
+        private static void WriteVarInt(BinaryWriter bw, int value)
+        {
+            if (value < 0)
+                throw new ArgumentOutOfRangeException(nameof(value), value, "Binary catalog varint must be non-negative.");
+            uint v = (uint)value;
+            while (v >= 0x80u)
+            {
+                bw.Write((byte)((v & 0x7Fu) | 0x80u));
+                v >>= 7;
+            }
+            bw.Write((byte)v);
+        }
+
+        private static int ReadCheckedCount(BinaryReader br, string fieldName)
+        {
+            int count = ReadVarInt(br);
+            long remaining = br.BaseStream.Length - br.BaseStream.Position;
+            if (count > remaining)
+                throw new InvalidDataException($"Binary catalog {fieldName} count ({count}) exceeds remaining stream bytes ({remaining}).");
+            return count;
+        }
+
+        private static int ReadVarInt(BinaryReader br)
+        {
+            ulong result = 0;
+            int shift = 0;
+            while (true)
+            {
+                byte b = br.ReadByte();
+                result |= (ulong)(b & 0x7F) << shift;
+                if (result > int.MaxValue)
+                    throw new InvalidDataException("Invalid varint overflow in binary content catalog.");
+                if ((b & 0x80) == 0)
+                    return (int)result;
+                shift += 7;
+                if (shift >= 35)
+                    throw new InvalidDataException("Invalid varint in binary content catalog.");
+            }
+        }
+
+        private static void AppendKeySignature(StringBuilder sb, object key, Func<string, int> internString)
+        {
+            if (key == null) sb.Append("0");
+            else if (key is string s) sb.Append("1:").Append(internString(s));
+            else if (key is int iv) sb.Append("2:").Append(iv);
+            else if (key is long lv) sb.Append("3:").Append(lv);
+            else if (key is Hash128 h) sb.Append("4:").Append(internString(h.ToString()));
+            else sb.Append("1:").Append(internString(key.ToString()));
+        }
+
+        private static void WriteInternedInitData(BinaryWriter bw, ObjectInitializationData data, Func<string, int> internString)
+        {
+            WriteVarInt(bw, internString(data.Id));
+            WriteVarInt(bw, internString(data.ObjectType.AssemblyName));
+            WriteVarInt(bw, internString(data.ObjectType.ClassName));
+            WriteVarInt(bw, internString(data.Data));
+        }
+
+        private static ObjectInitializationData ReadInternedInitData(Func<string> readStr, Func<string, string, Type> resolveType)
+        {
+            string id = readStr();
+            string asm = readStr();
+            string cls = readStr();
+            string data = readStr();
+            Type t = resolveType(asm, cls);
+            return t != null
+                ? ObjectInitializationData.CreateSerializedInitializationData(t, id, data)
+                : default;
+        }
+
+        private static void WriteInternedKeyObject(BinaryWriter bw, object key, Func<string, int> internString)
+        {
+            if (key == null)
+            {
+                bw.Write((byte)0);
+            }
+            else if (key is string s)
+            {
+                bw.Write((byte)1);
+                WriteVarInt(bw, internString(s));
+            }
+            else if (key is int iv)
+            {
+                bw.Write((byte)2);
+                bw.Write(iv);
+            }
+            else if (key is long lv)
+            {
+                bw.Write((byte)3);
+                bw.Write(lv);
+            }
+            else if (key is Hash128 h)
+            {
+                bw.Write((byte)4);
+                WriteVarInt(bw, internString(h.ToString()));
+            }
+            else
+            {
+                bw.Write((byte)1);
+                WriteVarInt(bw, internString(key.ToString()));
+            }
+        }
+
+        private static object ReadInternedKeyObject(BinaryReader br, Func<string> readStr)
+        {
+            byte tag = br.ReadByte();
+            switch (tag)
+            {
+                case 0: return null;
+                case 1: return readStr();
+                case 2: return br.ReadInt32();
+                case 3: return br.ReadInt64();
+                case 4:
+                {
+                    string hStr = readStr();
+                    if (hStr == null)
+                        throw new InvalidDataException("Binary catalog Hash128 key has null string.");
+                    return Hash128.Parse(hStr);
+                }
+                default:
+                    throw new InvalidDataException($"Unknown binary catalog key tag: {tag}");
             }
         }
 
@@ -782,18 +1139,6 @@ namespace UnityEngine.AddressableAssets.ResourceLocators
             return sb.ToString();
         }
 
-        private static void WriteNullableString(BinaryWriter bw, string s)
-        {
-            if (s == null)
-            {
-                bw.Write(-1);
-                return;
-            }
-            byte[] utf8 = Encoding.UTF8.GetBytes(s);
-            bw.Write(utf8.Length);
-            bw.Write(utf8);
-        }
-
         private static string ReadNullableString(BinaryReader br)
         {
             int len = br.ReadInt32();
@@ -803,14 +1148,6 @@ namespace UnityEngine.AddressableAssets.ResourceLocators
                 return string.Empty;
             byte[] utf8 = br.ReadBytes(len);
             return Encoding.UTF8.GetString(utf8);
-        }
-
-        private static void WriteInitData(BinaryWriter bw, ObjectInitializationData data)
-        {
-            WriteNullableString(bw, data.Id);
-            WriteNullableString(bw, data.ObjectType.AssemblyName);
-            WriteNullableString(bw, data.ObjectType.ClassName);
-            WriteNullableString(bw, data.Data);
         }
 
         private static ObjectInitializationData ReadInitData(BinaryReader br)
@@ -823,39 +1160,6 @@ namespace UnityEngine.AddressableAssets.ResourceLocators
             return t != null
                 ? ObjectInitializationData.CreateSerializedInitializationData(t, id, data)
                 : default;
-        }
-
-        private static void WriteKeyObject(BinaryWriter bw, object key)
-        {
-            if (key == null)
-            {
-                bw.Write((byte)0);
-            }
-            else if (key is string s)
-            {
-                bw.Write((byte)1);
-                WriteNullableString(bw, s);
-            }
-            else if (key is int iv)
-            {
-                bw.Write((byte)2);
-                bw.Write(iv);
-            }
-            else if (key is long lv)
-            {
-                bw.Write((byte)3);
-                bw.Write(lv);
-            }
-            else if (key is Hash128 h)
-            {
-                bw.Write((byte)4);
-                WriteNullableString(bw, h.ToString());
-            }
-            else
-            {
-                bw.Write((byte)1);
-                WriteNullableString(bw, key.ToString());
-            }
         }
 
         private static object ReadKeyObject(BinaryReader br)

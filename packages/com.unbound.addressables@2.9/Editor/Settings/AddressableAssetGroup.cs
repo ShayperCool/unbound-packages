@@ -304,9 +304,22 @@ namespace UnityEditor.AddressableAssets.Settings
             if (results == null)
                 return;
             EnsureEntryMap();
+            Dictionary<string, AddressableAssetGroup> explicitEntryOwners = null;
+            if (recurseAll && m_Settings != null)
+            {
+                foreach (var e in m_EntryMap.Values)
+                {
+                    string p = e.AssetPath;
+                    if (!string.IsNullOrEmpty(p) && AssetDatabase.IsValidFolder(p))
+                    {
+                        explicitEntryOwners = AddressableAssetEntry.BuildExplicitEntryOwnerMap(m_Settings);
+                        break;
+                    }
+                }
+            }
             foreach (var e in m_EntryMap.Values)
             {
-                e.GatherAllAssets(results, includeSelf, recurseAll, includeSubObjects, entryFilter);
+                e.GatherAllAssets(results, includeSelf, recurseAll, includeSubObjects, entryFilter, explicitEntryOwners);
             }
         }
 

@@ -457,6 +457,17 @@ namespace UnityEditor.AddressableAssets.Settings
 
         public void GatherAllAssets(List<AddressableAssetEntry> assets, bool includeSelf, bool recurseAll, bool includeSubObjects, Func<AddressableAssetEntry, bool> entryFilter = null)
         {
+            GatherAllAssets(assets, includeSelf, recurseAll, includeSubObjects, entryFilter, null);
+        }
+
+        internal void GatherAllAssets(
+            List<AddressableAssetEntry> assets,
+            bool includeSelf,
+            bool recurseAll,
+            bool includeSubObjects,
+            Func<AddressableAssetEntry, bool> entryFilter,
+            Dictionary<string, AddressableAssetGroup> explicitEntryOwners)
+        {
             if (assets == null)
                 return;
 
@@ -473,8 +484,14 @@ namespace UnityEditor.AddressableAssets.Settings
                     string[] childGuids = AssetDatabase.FindAssets(string.Empty, new[] { path });
                     if (childGuids != null)
                     {
-                        string folderPrefix = path.EndsWith("/", StringComparison.Ordinal) ? path : (path + "/");
-                        string addrPrefix = string.IsNullOrEmpty(m_Address) ? path.TrimEnd('/') : m_Address.TrimEnd('/');
+                        string normalizedPath = path.Replace('\\', '/').TrimEnd('/');
+                        string folderPrefix = normalizedPath + "/";
+                        string addrPrefix = string.IsNullOrEmpty(m_Address) ? normalizedPath : m_Address.TrimEnd('/');
+                        explicitEntryOwners = explicitEntryOwners ?? BuildExplicitEntryOwnerMap(m_ParentGroup?.Settings);
+                        var dirOwnedByCloserFolder = explicitEntryOwners != null
+                            ? new Dictionary<string, bool>(StringComparer.Ordinal)
+                            : null;
+                        var walkedDirs = explicitEntryOwners != null ? new List<string>(8) : null;
                         var seen = new HashSet<string>(StringComparer.Ordinal);
                         for (int i = 0; i < childGuids.Length; i++)
                         {
@@ -484,9 +501,20 @@ namespace UnityEditor.AddressableAssets.Settings
                             string cPath = AssetDatabase.GUIDToAssetPath(cGuid);
                             if (string.IsNullOrEmpty(cPath) || AssetDatabase.IsValidFolder(cPath))
                                 continue;
-                            string rel = cPath.StartsWith(folderPrefix, StringComparison.Ordinal)
-                                ? cPath.Substring(folderPrefix.Length)
-                                : cPath;
+                            string normalizedChildPath = cPath.Replace('\\', '/');
+                            if (explicitEntryOwners != null)
+                            {
+                                // An asset explicitly registered in another Addressables group is owned by
+                                // that group rather than duplicated into this folder's group/bundle.
+                                // Same-group overlaps stay eligible so PrepGroupBundlePacking can merge labels.
+                                if (explicitEntryOwners.TryGetValue(cGuid, out var existingGroup) && existingGroup != m_ParentGroup)
+                                    continue;
+                                if (IsOwnedByCloserExplicitFolder(normalizedChildPath, normalizedPath, folderPrefix, explicitEntryOwners, m_ParentGroup, dirOwnedByCloserFolder, walkedDirs))
+                                    continue;
+                            }
+                            string rel = normalizedChildPath.StartsWith(folderPrefix, StringComparison.Ordinal)
+                                ? normalizedChildPath.Substring(folderPrefix.Length)
+                                : normalizedChildPath;
                             var subEntry = new AddressableAssetEntry(cGuid, addrPrefix + "/" + rel, m_ParentGroup, true)
                             {
                                 ParentEntry = this,
@@ -512,6 +540,73 @@ namespace UnityEditor.AddressableAssets.Settings
                         assets.Add(SubAssets[i]);
                 }
             }
+        }
+
+        internal static Dictionary<string, AddressableAssetGroup> BuildExplicitEntryOwnerMap(AddressableAssetSettings settings)
+        {
+            if (settings?.groups == null)
+                return null;
+            var map = new Dictionary<string, AddressableAssetGroup>(StringComparer.Ordinal);
+            var groups = settings.groups;
+            for (int g = 0; g < groups.Count; g++)
+            {
+                var group = groups[g];
+                if (group == null)
+                    continue;
+                foreach (var entry in group.entries)
+                {
+                    if (entry != null && !string.IsNullOrEmpty(entry.guid) && !map.ContainsKey(entry.guid))
+                        map[entry.guid] = group;
+                }
+            }
+            return map;
+        }
+
+        private static bool IsOwnedByCloserExplicitFolder(
+            string normalizedChildPath,
+            string rootFolderPath,
+            string rootFolderPrefix,
+            Dictionary<string, AddressableAssetGroup> explicitEntryOwners,
+            AddressableAssetGroup ownerGroup,
+            Dictionary<string, bool> cache,
+            List<string> walkedDirs)
+        {
+            int slash = normalizedChildPath.LastIndexOf('/');
+            if (slash <= rootFolderPath.Length)
+                return false;
+
+            string dir = normalizedChildPath.Substring(0, slash);
+            if (cache.TryGetValue(dir, out bool cached))
+                return cached;
+
+            walkedDirs.Clear();
+            bool owned = false;
+            string cur = dir;
+            while (cur.Length > rootFolderPath.Length && cur.StartsWith(rootFolderPrefix, StringComparison.Ordinal))
+            {
+                if (cache.TryGetValue(cur, out bool curOwned))
+                {
+                    owned = curOwned;
+                    break;
+                }
+                walkedDirs.Add(cur);
+                string dirGuid = AssetDatabase.AssetPathToGUID(cur);
+                if (!string.IsNullOrEmpty(dirGuid)
+                    && explicitEntryOwners.TryGetValue(dirGuid, out var closerGroup)
+                    && closerGroup != ownerGroup)
+                {
+                    owned = true;
+                    break;
+                }
+                int nextSlash = cur.LastIndexOf('/');
+                if (nextSlash <= rootFolderPath.Length)
+                    break;
+                cur = cur.Substring(0, nextSlash);
+            }
+
+            for (int i = 0; i < walkedDirs.Count; i++)
+                cache[walkedDirs[i]] = owned;
+            return owned;
         }
 
         public string GetAssetLoadPath(bool isBundled)

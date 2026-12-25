@@ -1160,5 +1160,739 @@ namespace UnityEngine.AddressableAssets.RegressionTests
                 AddressablesRuntimeProperties.ClearCachedPropertyValues();
             }
         }
+
+        private string CreateUncompressiblePngAsset(string relPath, int width, int height, int seed)
+        {
+            var tex = new Texture2D(width, height, TextureFormat.RGBA32, false);
+            var pixels = new Color32[width * height];
+            uint state = (uint)seed;
+            for (int i = 0; i < pixels.Length; i++)
+            {
+                state = state * 1664525u + 1013904223u;
+                byte r = (byte)(state >> 24);
+                state = state * 1664525u + 1013904223u;
+                byte g = (byte)(state >> 24);
+                state = state * 1664525u + 1013904223u;
+                byte b = (byte)(state >> 24);
+                pixels[i] = new Color32(r, g, b, 255);
+            }
+            tex.SetPixels32(pixels);
+            tex.Apply(false, false);
+            byte[] png = ImageConversion.EncodeToPNG(tex);
+            Object.DestroyImmediate(tex);
+
+            File.WriteAllBytes(relPath, png);
+            m_CreatedAssetPaths.Add(relPath);
+            AssetDatabase.Refresh();
+            AssetDatabase.ImportAsset(relPath, ImportAssetOptions.ForceUpdate);
+            return AssetDatabase.AssetPathToGUID(relPath);
+        }
+
+        private string CreateTexturedMaterialYaml(string relPath, string matName, string texGuid)
+        {
+            string matGuid = Guid.NewGuid().ToString("N");
+            string yaml =
+                "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n" +
+                "--- !u!21 &2100000\nMaterial:\n" +
+                "  serializedVersion: 8\n" +
+                $"  m_Name: {matName}\n" +
+                "  m_Shader: {fileID: 10752, guid: 0000000000000000f000000000000000, type: 0}\n" +
+                "  m_SavedProperties:\n" +
+                "    serializedVersion: 3\n" +
+                "    m_TexEnvs:\n" +
+                "    - _MainTex:\n" +
+                $"        m_Texture: {{fileID: 2800000, guid: {texGuid}, type: 3}}\n" +
+                "        m_Scale: {x: 1, y: 1}\n" +
+                "        m_Offset: {x: 0, y: 0}\n" +
+                "    m_Floats: []\n" +
+                "    m_Colors:\n" +
+                "    - _Color: {r: 1, g: 1, b: 1, a: 1}\n";
+            File.WriteAllText(relPath, yaml);
+            File.WriteAllText(relPath + ".meta",
+                $"fileFormatVersion: 2\nguid: {matGuid}\nNativeFormatImporter:\n  externalObjects: {{}}\n  mainObjectFileID: 2100000\n");
+            m_CreatedAssetPaths.Add(relPath);
+            AssetDatabase.Refresh();
+            AssetDatabase.ImportAsset(relPath, ImportAssetOptions.ForceUpdate);
+            return AssetDatabase.AssetPathToGUID(relPath);
+        }
+
+        private string CreateRendererPrefabYaml(string relPath, string goName, string matGuid)
+        {
+            string prefabGuid = Guid.NewGuid().ToString("N");
+            string yaml =
+                "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n" +
+                "--- !u!1 &100000\nGameObject:\n" +
+                "  m_ObjectHideFlags: 0\n" +
+                "  m_Component:\n" +
+                "  - component: {fileID: 400000}\n" +
+                "  - component: {fileID: 2300000}\n" +
+                $"  m_Name: {goName}\n" +
+                "  m_IsActive: 1\n" +
+                "--- !u!4 &400000\nTransform:\n" +
+                "  m_GameObject: {fileID: 100000}\n" +
+                "  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}\n" +
+                "  m_LocalPosition: {x: 0, y: 0, z: 0}\n" +
+                "  m_LocalScale: {x: 1, y: 1, z: 1}\n" +
+                "  m_Children: []\n" +
+                "--- !u!23 &2300000\nMeshRenderer:\n" +
+                "  m_GameObject: {fileID: 100000}\n" +
+                "  m_Enabled: 1\n" +
+                "  m_Materials:\n" +
+                $"  - {{fileID: 2100000, guid: {matGuid}, type: 2}}\n";
+            File.WriteAllText(relPath, yaml);
+            File.WriteAllText(relPath + ".meta",
+                $"fileFormatVersion: 2\nguid: {prefabGuid}\nPrefabImporter:\n  externalObjects: {{}}\n  userData: \n");
+            m_CreatedAssetPaths.Add(relPath);
+            AssetDatabase.Refresh();
+            AssetDatabase.ImportAsset(relPath, ImportAssetOptions.ForceUpdate);
+            return AssetDatabase.AssetPathToGUID(relPath);
+        }
+
+        private AddressableAssetSettings CreateTestPackedSettings(out string buildPathVarId, out string loadPathVarId)
+        {
+            m_Settings = AddressableAssetSettings.Create("Assets/AddressableAssetsData", "SizeRegSettings", false, false);
+            string profId = m_Settings.profileSettings.Reset();
+            m_Settings.activeProfileId = profId;
+            m_Settings.profileSettings.CreateValue("BuildTarget", "[UnityEditor.EditorUserBuildSettings.activeBuildTarget]");
+            buildPathVarId = m_Settings.profileSettings.CreateValue("Local.BuildPath", "[UnityEngine.AddressableAssets.Addressables.BuildPath]/[BuildTarget]");
+            loadPathVarId = m_Settings.profileSettings.CreateValue("Local.LoadPath", "{UnityEngine.AddressableAssets.Addressables.RuntimePath}/[BuildTarget]");
+
+            m_PackedBuilder = ScriptableObject.CreateInstance<BuildScriptPackedMode>();
+            m_PackedPlayModeBuilder = ScriptableObject.CreateInstance<BuildScriptPackedPlayMode>();
+            m_Settings.AddDataBuilder(m_PackedBuilder, false);
+            m_Settings.AddDataBuilder(m_PackedPlayModeBuilder, false);
+            m_Settings.ActivePlayerDataBuilderIndex = 0;
+            m_Settings.ActivePlayModeDataBuilderIndex = 1;
+            AddressableAssetSettingsDefaultObject.Settings = m_Settings;
+            return m_Settings;
+        }
+
+        [Test]
+        public void BuildPlayerContent_CrossBundleTransitiveImplicitDependency_Recursive_IsNotDuplicatedAndLoadsAtRuntime()
+        {
+            RunCrossBundleTransitiveImplicitDependencyTest(nonRecursiveBuilding: false);
+        }
+
+        [Test]
+        public void BuildPlayerContent_CrossBundleTransitiveImplicitDependency_NonRecursive_IsNotDuplicatedAndLoadsAtRuntime()
+        {
+            RunCrossBundleTransitiveImplicitDependencyTest(nonRecursiveBuilding: true);
+        }
+
+        private void RunCrossBundleTransitiveImplicitDependencyTest(bool nonRecursiveBuilding)
+        {
+            string dir = m_TempFolder + "/CrossBundleImplicit";
+            AssetDatabase.CreateFolder(m_TempFolder, "CrossBundleImplicit");
+
+            // Large uncompressible implicit texture (256x256, ~45 KB BC1/DXT1 compressed) not assigned to any Addressables group
+            string texGuid = CreateUncompressiblePngAsset(dir + "/LargeImplicitTex.png", 256, 256, 1337);
+            Assert.IsFalse(string.IsNullOrEmpty(texGuid));
+
+            // GroupBase owns ExplicitBaseMat, which directly references LargeImplicitTex
+            string baseMatGuid = CreateTexturedMaterialYaml(dir + "/ExplicitBaseMat.mat", "ExplicitBaseMat", texGuid);
+            // GroupConsumer owns ExplicitConsumer prefab, which references ExplicitBaseMat (explicit in GroupBase)
+            string consumerGuid = CreateRendererPrefabYaml(dir + "/ExplicitConsumer.prefab", "ExplicitConsumer", baseMatGuid);
+            // GroupOther independently owns OtherMat, which ALSO directly references LargeImplicitTex
+            // (verifies duplicated implicit objects do not cause GroupConsumer to spuriously depend on GroupOther)
+            string otherMatGuid = CreateTexturedMaterialYaml(dir + "/OtherMat.mat", "OtherMat", texGuid);
+
+            CreateTestPackedSettings(out string buildPathVarId, out string loadPathVarId);
+            m_Settings.NonRecursiveBuilding = nonRecursiveBuilding;
+
+            AddressableAssetGroup MakeGroup(string name, bool isDefault)
+            {
+                var g = m_Settings.CreateGroup(name, isDefault, false, false, null, typeof(BundledAssetGroupSchema));
+                var s = g.GetSchema<BundledAssetGroupSchema>();
+                s.BuildPath.SetVariableById(m_Settings, buildPathVarId);
+                s.LoadPath.SetVariableById(m_Settings, loadPathVarId);
+                s.IncludeInBuild = true;
+                return g;
+            }
+
+            var groupBase = MakeGroup("SizeBase", true);
+            var groupConsumer = MakeGroup("SizeConsumer", false);
+            var groupOther = MakeGroup("SizeOther", false);
+
+            m_Settings.CreateOrMoveEntry(baseMatGuid, groupBase, false, false).SetAddress("ExplicitBaseMat", false);
+            m_Settings.CreateOrMoveEntry(consumerGuid, groupConsumer, false, false).SetAddress("ExplicitConsumer", false);
+            m_Settings.CreateOrMoveEntry(otherMatGuid, groupOther, false, false).SetAddress("OtherMat", false);
+
+            AddressableAssetSettings.BuildPlayerContent(out AddressablesPlayerBuildResult buildResult);
+            Assert.IsNotNull(buildResult);
+            Assert.IsTrue(string.IsNullOrEmpty(buildResult.Error), $"BuildPlayerContent error: {buildResult.Error}");
+
+            AddressablesPlayerBuildResult.BundleBuildResult baseBundle = null;
+            AddressablesPlayerBuildResult.BundleBuildResult consumerBundle = null;
+            AddressablesPlayerBuildResult.BundleBuildResult otherBundle = null;
+            for (int i = 0; i < buildResult.AssetBundleBuildResults.Count; i++)
+            {
+                var b = buildResult.AssetBundleBuildResults[i];
+                if (b.InternalBundleName.StartsWith("sizebase_", StringComparison.OrdinalIgnoreCase)) baseBundle = b;
+                else if (b.InternalBundleName.StartsWith("sizeconsumer_", StringComparison.OrdinalIgnoreCase)) consumerBundle = b;
+                else if (b.InternalBundleName.StartsWith("sizeother_", StringComparison.OrdinalIgnoreCase)) otherBundle = b;
+            }
+
+            Assert.IsNotNull(baseBundle, "Expected sizebase bundle.");
+            Assert.IsNotNull(consumerBundle, "Expected sizeconsumer bundle.");
+            Assert.IsNotNull(otherBundle, "Expected sizeother bundle.");
+
+            long baseSize = new FileInfo(baseBundle.FilePath).Length;
+            long consumerSize = new FileInfo(consumerBundle.FilePath).Length;
+            long otherSize = new FileInfo(otherBundle.FilePath).Length;
+
+            Assert.Greater(baseSize, 20 * 1024, $"Expected GroupBase bundle to contain the 256x256 texture, got {baseSize} bytes.");
+            Assert.Greater(otherSize, 20 * 1024, $"Expected GroupOther bundle to contain the 256x256 texture, got {otherSize} bytes.");
+            Assert.Less(consumerSize, baseSize / 2,
+                $"GroupConsumer ({consumerSize} B) must NOT duplicate GroupBase's ({baseSize} B) implicit texture across explicit bundle boundary.");
+
+            // Verify catalog dependencies: ExplicitConsumer must depend on GroupBase and NOT spuriously on GroupOther
+            string catalogPath = Path.Combine(Addressables.BuildPath, "catalog.bin");
+            var catalog = ContentCatalogData.DeserializeFromByteArray(File.ReadAllBytes(catalogPath));
+            ContentCatalogDataEntry consumerEntry = null;
+            for (int i = 0; i < catalog.Entries.Count; i++)
+            {
+                if (catalog.Entries[i].Keys.Contains("ExplicitConsumer"))
+                {
+                    consumerEntry = catalog.Entries[i];
+                    break;
+                }
+            }
+            Assert.IsNotNull(consumerEntry, "ExplicitConsumer entry missing from catalog.");
+            Assert.IsTrue(consumerEntry.Dependencies.Contains(consumerBundle.InternalBundleName), "Expected self bundle dependency.");
+            Assert.IsTrue(consumerEntry.Dependencies.Contains(baseBundle.InternalBundleName), "Expected dependency on GroupBase bundle.");
+            Assert.IsFalse(consumerEntry.Dependencies.Contains(otherBundle.InternalBundleName),
+                "GroupConsumer must NOT spuriously depend on GroupOther solely because both GroupBase and GroupOther pack the same implicit texture.");
+
+            // Verify runtime loading via Addressables resolves cross-bundle Material and its implicit Texture2D
+            Addressables.ResetRuntimeInstance();
+            var initOp = Addressables.InitializeAsync(false);
+            initOp.WaitForCompletion();
+            Assert.AreEqual(AsyncOperationStatus.Succeeded, initOp.Status, "Addressables.InitializeAsync failed.");
+            try
+            {
+                var loadOp = Addressables.LoadAssetAsync<GameObject>("ExplicitConsumer");
+                var prefab = loadOp.WaitForCompletion();
+                Assert.AreEqual(AsyncOperationStatus.Succeeded, loadOp.Status, "LoadAssetAsync<GameObject> failed.");
+                Assert.IsNotNull(prefab, "Loaded prefab was null.");
+                var mr = prefab.GetComponent<MeshRenderer>();
+                Assert.IsNotNull(mr, "Loaded prefab missing MeshRenderer.");
+                Assert.IsNotNull(mr.sharedMaterial, "Cross-bundle sharedMaterial failed to resolve.");
+                Assert.AreEqual("ExplicitBaseMat", mr.sharedMaterial.name);
+                Assert.IsNotNull(mr.sharedMaterial.mainTexture, "Implicit Texture2D on cross-bundle material failed to resolve.");
+                Assert.AreEqual(256, mr.sharedMaterial.mainTexture.width);
+                Assert.AreEqual(256, mr.sharedMaterial.mainTexture.height);
+                Addressables.Release(loadOp);
+            }
+            finally
+            {
+                Addressables.Release(initOp);
+                Addressables.ResetRuntimeInstance();
+            }
+        }
+
+        [Test]
+        public void BuildPlayerContent_PrefabVariantReferencingExplicitBasePrefab_DoesNotDuplicateBaseImplicitTexture()
+        {
+            string dir = m_TempFolder + "/PrefabVariantDedup";
+            AssetDatabase.CreateFolder(m_TempFolder, "PrefabVariantDedup");
+
+            string texGuid = CreateUncompressiblePngAsset(dir + "/VariantBaseTex.png", 256, 256, 4242);
+            string matGuid = CreateTexturedMaterialYaml(dir + "/VariantBaseMat.mat", "VariantBaseMat", texGuid);
+            string basePrefabGuid = CreateRendererPrefabYaml(dir + "/BasePrefab.prefab", "BasePrefab", matGuid);
+
+            // Create a Prefab Variant referencing BasePrefab via both editor-only PrefabAsset (100100000)
+            // and valid player object (100000) without directly referencing VariantBaseTex.
+            string variantPath = dir + "/VariantPrefab.prefab";
+            string variantGuid = Guid.NewGuid().ToString("N");
+            string variantYaml =
+                "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n" +
+                "--- !u!1 &100000\nGameObject:\n" +
+                "  m_ObjectHideFlags: 0\n" +
+                $"  m_CorrespondingSourceObject: {{fileID: 100000, guid: {basePrefabGuid}, type: 3}}\n" +
+                "  m_PrefabInstance: {fileID: 0}\n" +
+                $"  m_PrefabAsset: {{fileID: 100100000, guid: {basePrefabGuid}, type: 3}}\n" +
+                "  m_Component:\n" +
+                "  - component: {fileID: 400000}\n" +
+                "  m_Name: VariantPrefab\n" +
+                "  m_IsActive: 1\n" +
+                "--- !u!4 &400000\nTransform:\n" +
+                "  m_GameObject: {fileID: 100000}\n" +
+                "  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}\n" +
+                "  m_LocalPosition: {x: 0, y: 0, z: 0}\n" +
+                "  m_LocalScale: {x: 1, y: 1, z: 1}\n" +
+                "  m_Children: []\n";
+            File.WriteAllText(variantPath, variantYaml);
+            File.WriteAllText(variantPath + ".meta",
+                $"fileFormatVersion: 2\nguid: {variantGuid}\nPrefabImporter:\n  externalObjects: {{}}\n  userData: \n");
+            m_CreatedAssetPaths.Add(variantPath);
+            AssetDatabase.Refresh();
+            AssetDatabase.ImportAsset(variantPath, ImportAssetOptions.ForceUpdate);
+            variantGuid = AssetDatabase.AssetPathToGUID(variantPath);
+
+            CreateTestPackedSettings(out string buildPathVarId, out string loadPathVarId);
+            m_Settings.NonRecursiveBuilding = false;
+
+            var groupBase = m_Settings.CreateGroup("VarBase", true, false, false, null, typeof(BundledAssetGroupSchema));
+            var schemaBase = groupBase.GetSchema<BundledAssetGroupSchema>();
+            schemaBase.BuildPath.SetVariableById(m_Settings, buildPathVarId);
+            schemaBase.LoadPath.SetVariableById(m_Settings, loadPathVarId);
+
+            var groupVar = m_Settings.CreateGroup("VarChild", false, false, false, null, typeof(BundledAssetGroupSchema));
+            var schemaVar = groupVar.GetSchema<BundledAssetGroupSchema>();
+            schemaVar.BuildPath.SetVariableById(m_Settings, buildPathVarId);
+            schemaVar.LoadPath.SetVariableById(m_Settings, loadPathVarId);
+
+            m_Settings.CreateOrMoveEntry(basePrefabGuid, groupBase, false, false).SetAddress("BasePrefab", false);
+            m_Settings.CreateOrMoveEntry(variantGuid, groupVar, false, false).SetAddress("VariantPrefab", false);
+
+            AddressableAssetSettings.BuildPlayerContent(out AddressablesPlayerBuildResult buildResult);
+            Assert.IsNotNull(buildResult);
+            Assert.IsTrue(string.IsNullOrEmpty(buildResult.Error), $"BuildPlayerContent error: {buildResult.Error}");
+
+            AddressablesPlayerBuildResult.BundleBuildResult baseBundle = null;
+            AddressablesPlayerBuildResult.BundleBuildResult varBundle = null;
+            for (int i = 0; i < buildResult.AssetBundleBuildResults.Count; i++)
+            {
+                var b = buildResult.AssetBundleBuildResults[i];
+                if (b.InternalBundleName.StartsWith("varbase_", StringComparison.OrdinalIgnoreCase)) baseBundle = b;
+                else if (b.InternalBundleName.StartsWith("varchild_", StringComparison.OrdinalIgnoreCase)) varBundle = b;
+            }
+            Assert.IsNotNull(baseBundle);
+            Assert.IsNotNull(varBundle);
+
+            long baseSize = new FileInfo(baseBundle.FilePath).Length;
+            long varSize = new FileInfo(varBundle.FilePath).Length;
+            Assert.Greater(baseSize, 20 * 1024, $"Expected BasePrefab bundle to hold implicit texture, got {baseSize} B.");
+            Assert.Less(varSize, baseSize / 2,
+                $"Variant bundle ({varSize} B) must NOT pack non-player PrefabAsset or duplicate BasePrefab's ({baseSize} B) implicit texture.");
+
+            var abBase = AssetBundle.LoadFromFile(baseBundle.FilePath);
+            var abVar = AssetBundle.LoadFromFile(varBundle.FilePath);
+            Assert.IsNotNull(abBase);
+            Assert.IsNotNull(abVar);
+            try
+            {
+                var loadedVar = abVar.LoadAsset<GameObject>(variantPath);
+                Assert.IsNotNull(loadedVar, "VariantPrefab failed to load from built bundle.");
+                Assert.AreEqual("VariantPrefab", loadedVar.name);
+            }
+            finally
+            {
+                abVar.Unload(true);
+                abBase.Unload(true);
+            }
+        }
+
+        [Test]
+        public void FolderEntry_GatherAllAssets_ExcludesChildrenOwnedByOtherGroupsAndCloserExplicitSubfolders()
+        {
+            string root = m_TempFolder + "/FolderOwnerReg";
+            string subOther = root + "/SubOther";
+            string deepOther = subOther + "/Deep";
+            AssetDatabase.CreateFolder(m_TempFolder, "FolderOwnerReg");
+            AssetDatabase.CreateFolder(root, "SubOther");
+            AssetDatabase.CreateFolder(subOther, "Deep");
+
+            string rootOnlyPath = root + "/root_only.txt";
+            string directOtherPath = root + "/direct_other.txt";
+            string subFilePath = subOther + "/sub_file.txt";
+            string deepFilePath = deepOther + "/deep_file.txt";
+            File.WriteAllText(rootOnlyPath, "root");
+            File.WriteAllText(directOtherPath, "direct");
+            File.WriteAllText(subFilePath, "sub");
+            File.WriteAllText(deepFilePath, "deep");
+            m_CreatedAssetPaths.Add(rootOnlyPath);
+            m_CreatedAssetPaths.Add(directOtherPath);
+            m_CreatedAssetPaths.Add(subFilePath);
+            m_CreatedAssetPaths.Add(deepFilePath);
+            AssetDatabase.Refresh();
+
+            string rootGuid = AssetDatabase.AssetPathToGUID(root);
+            string subOtherGuid = AssetDatabase.AssetPathToGUID(subOther);
+            string rootOnlyGuid = AssetDatabase.AssetPathToGUID(rootOnlyPath);
+            string directOtherGuid = AssetDatabase.AssetPathToGUID(directOtherPath);
+            string subFileGuid = AssetDatabase.AssetPathToGUID(subFilePath);
+            string deepFileGuid = AssetDatabase.AssetPathToGUID(deepFilePath);
+
+            m_Settings = ScriptableObject.CreateInstance<AddressableAssetSettings>();
+            var groupRoot = m_Settings.CreateGroup("GroupRoot", true, false, false, null, typeof(BundledAssetGroupSchema));
+            var groupDirect = m_Settings.CreateGroup("GroupDirect", false, false, false, null, typeof(BundledAssetGroupSchema));
+            var groupSub = m_Settings.CreateGroup("GroupSub", false, false, false, null, typeof(BundledAssetGroupSchema));
+
+            m_Settings.CreateOrMoveEntry(rootGuid, groupRoot, false, false);
+            m_Settings.CreateOrMoveEntry(directOtherGuid, groupDirect, false, false);
+            m_Settings.CreateOrMoveEntry(subOtherGuid, groupSub, false, false);
+
+            var rootPacked = BuildScriptPackedMode.PrepGroupBundlePacking(groupRoot, new List<AssetBundleBuild>(), groupRoot.GetSchema<BundledAssetGroupSchema>());
+            var directPacked = BuildScriptPackedMode.PrepGroupBundlePacking(groupDirect, new List<AssetBundleBuild>(), groupDirect.GetSchema<BundledAssetGroupSchema>());
+            var subPacked = BuildScriptPackedMode.PrepGroupBundlePacking(groupSub, new List<AssetBundleBuild>(), groupSub.GetSchema<BundledAssetGroupSchema>());
+
+            Assert.AreEqual(1, rootPacked.Count, "Root folder group must exclude children explicitly owned by other groups or closer explicit subfolders.");
+            Assert.AreEqual(rootOnlyGuid, rootPacked[0].guid);
+
+            Assert.AreEqual(1, directPacked.Count);
+            Assert.AreEqual(directOtherGuid, directPacked[0].guid);
+
+            var subGuids = new HashSet<string>();
+            for (int i = 0; i < subPacked.Count; i++)
+                subGuids.Add(subPacked[i].guid);
+            Assert.AreEqual(2, subGuids.Count);
+            Assert.IsTrue(subGuids.Contains(subFileGuid));
+            Assert.IsTrue(subGuids.Contains(deepFileGuid));
+        }
+
+        [Test]
+        public void ContentCatalogData_BinaryV2_DeduplicatesStringsAndDependencyBuckets_RoundTripsAndReadsLegacyV1()
+        {
+            var depListA = new List<object>();
+            var depListB = new List<object>();
+            for (int i = 0; i < 8; i++)
+            {
+                depListA.Add($"shared_dependency_bundle_alpha_{i}_assets_all.bundle");
+                depListB.Add($"shared_dependency_bundle_beta_{i}_assets_all.bundle");
+            }
+
+            var catalog = new ContentCatalogData("AddressablesMainContentCatalog")
+            {
+                BuildResultHash = "0123456789abcdef0123456789abcdef",
+                InstanceProviderData = UnityEngine.ResourceManagement.Util.ObjectInitializationData.CreateSerializedInitializationData<InstanceProvider>(),
+                SceneProviderData = UnityEngine.ResourceManagement.Util.ObjectInitializationData.CreateSerializedInitializationData<SceneProvider>()
+            };
+            catalog.ResourceProviderData.Add(UnityEngine.ResourceManagement.Util.ObjectInitializationData.CreateSerializedInitializationData<AssetBundleProvider>());
+            catalog.ResourceProviderData.Add(UnityEngine.ResourceManagement.Util.ObjectInitializationData.CreateSerializedInitializationData<BundledAssetProvider>());
+
+            var entries = new List<ContentCatalogDataEntry>();
+            var hashKey = Hash128.Compute("catalog_v2_hash_key");
+            entries.Add(new ContentCatalogDataEntry(
+                typeof(IAssetBundleResource),
+                "{UnityEngine.AddressableAssets.Addressables.RuntimePath}/Android/shared_bundle.bundle",
+                typeof(AssetBundleProvider).FullName,
+                new object[] { "shared_bundle.bundle", 42, 1234567890123L, hashKey },
+                null,
+                new AssetBundleRequestOptions { BundleName = "shared_bundle.bundle", BundleSize = 12345, Crc = 999u, Hash = "abcd" }));
+
+            // Include string extraData, empty string vs null distinction, and a null entry (skipped cleanly)
+            entries.Add(new ContentCatalogDataEntry(
+                typeof(string),
+                string.Empty,
+                null,
+                new object[] { string.Empty, null },
+                depListA,
+                "raw_string_extra_data"));
+            entries.Add(null);
+
+            for (int i = 0; i < 400; i++)
+            {
+                var deps = (i % 2 == 0) ? depListA : depListB;
+                entries.Add(new ContentCatalogDataEntry(
+                    typeof(GameObject),
+                    $"Assets/Content/Items/Item_{i:D4}.prefab",
+                    typeof(BundledAssetProvider).FullName,
+                    new object[] { $"item_{i:D4}", "common_label" },
+                    deps,
+                    null));
+            }
+            catalog.SetData(entries);
+
+            byte[] v2Bytes = catalog.SerializeToByteArray();
+            Assert.IsTrue(ContentCatalogData.IsBinaryCatalog(v2Bytes));
+            Assert.AreEqual(2, BitConverter.ToInt32(v2Bytes, 4), "Expected binary catalog format version 2.");
+
+            // Build equivalent V1 payload to verify V2 size win AND V1 backward compatibility
+            byte[] v1Bytes = BuildLegacyV1BinaryCatalog(catalog);
+            Assert.Less(v2Bytes.Length, v1Bytes.Length / 3,
+                $"Expected V2 binary catalog ({v2Bytes.Length} B) to be < 33% of V1 ({v1Bytes.Length} B) via string interning and dependency bucket dedup.");
+
+            // Round-trip V2
+            var rtV2 = ContentCatalogData.DeserializeFromByteArray(v2Bytes);
+            Assert.IsNotNull(rtV2);
+            Assert.AreEqual(catalog.ProviderId, rtV2.ProviderId);
+            Assert.AreEqual(catalog.BuildResultHash, rtV2.BuildResultHash);
+            Assert.AreEqual(typeof(InstanceProvider), rtV2.InstanceProviderData.ObjectType.Value);
+            Assert.AreEqual(typeof(SceneProvider), rtV2.SceneProviderData.ObjectType.Value);
+            Assert.AreEqual(2, rtV2.ResourceProviderData.Count);
+            Assert.AreEqual(typeof(AssetBundleProvider), rtV2.ResourceProviderData[0].ObjectType.Value);
+            Assert.AreEqual(typeof(BundledAssetProvider), rtV2.ResourceProviderData[1].ObjectType.Value);
+            // 1 bundle entry + 1 string-extraData entry + 400 item entries (null entry skipped)
+            Assert.AreEqual(402, rtV2.Entries.Count);
+            Assert.AreEqual(typeof(IAssetBundleResource), rtV2.Entries[0].ResourceType);
+            Assert.AreEqual(4, rtV2.Entries[0].Keys.Count);
+            Assert.AreEqual("shared_bundle.bundle", rtV2.Entries[0].Keys[0]);
+            Assert.AreEqual(42, rtV2.Entries[0].Keys[1]);
+            Assert.AreEqual(1234567890123L, rtV2.Entries[0].Keys[2]);
+            Assert.AreEqual(hashKey, rtV2.Entries[0].Keys[3]);
+            Assert.IsInstanceOf<AssetBundleRequestOptions>(rtV2.Entries[0].Data);
+            Assert.AreEqual(12345L, ((AssetBundleRequestOptions)rtV2.Entries[0].Data).BundleSize);
+            Assert.AreEqual(0, rtV2.Entries[0].Dependencies.Count);
+
+            // Empty string vs null preservation & string extraData round-trip
+            Assert.AreEqual(string.Empty, rtV2.Entries[1].InternalId);
+            Assert.IsNull(rtV2.Entries[1].Provider);
+            Assert.AreEqual(string.Empty, rtV2.Entries[1].Keys[0]);
+            Assert.IsNull(rtV2.Entries[1].Keys[1]);
+            Assert.AreEqual("raw_string_extra_data", rtV2.Entries[1].Data);
+
+            Assert.AreEqual(depListA.Count, rtV2.Entries[2].Dependencies.Count);
+            Assert.AreEqual(depListA[0], rtV2.Entries[2].Dependencies[0]);
+            // Verify entries sharing a dependency bucket do not alias the same mutable List<object>
+            Assert.AreNotSame(rtV2.Entries[2].Dependencies, rtV2.Entries[4].Dependencies,
+                "Entries sharing a V2 dependency bucket must receive independent List<object> instances.");
+
+            // Verify legacy V1 deserialization still works
+            var rtV1 = ContentCatalogData.DeserializeFromByteArray(v1Bytes);
+            Assert.IsNotNull(rtV1);
+            Assert.AreEqual(402, rtV1.Entries.Count);
+            Assert.AreEqual(rtV2.Entries[2].InternalId, rtV1.Entries[2].InternalId);
+            Assert.AreEqual(rtV2.Entries[2].Dependencies.Count, rtV1.Entries[2].Dependencies.Count);
+
+            // Verify corrupted V2 payloads fail loudly with InvalidDataException (no OOM or silent garbage)
+            byte[] overflowVarInt = { (byte)'U', (byte)'B', (byte)'C', (byte)'C', 2, 0, 0, 0, 0xFF, 0xFF, 0xFF, 0xFF, 0x0F };
+            Assert.Throws<InvalidDataException>(() => ContentCatalogData.DeserializeFromByteArray(overflowVarInt));
+            byte[] hugeCountOomGuard = { (byte)'U', (byte)'B', (byte)'C', (byte)'C', 2, 0, 0, 0, 0x80, 0x80, 0x80, 0x40 };
+            Assert.Throws<InvalidDataException>(() => ContentCatalogData.DeserializeFromByteArray(hugeCountOomGuard));
+            byte[] truncatedStr = { (byte)'U', (byte)'B', (byte)'C', (byte)'C', 2, 0, 0, 0, 1, 10, (byte)'a', (byte)'b' };
+            Assert.Throws<InvalidDataException>(() => ContentCatalogData.DeserializeFromByteArray(truncatedStr));
+            // Out-of-range string index in LocatorId (strCount=0, bucketCount=0, locatorIdIdx=5)
+            byte[] badStrIdx = { (byte)'U', (byte)'B', (byte)'C', (byte)'C', 2, 0, 0, 0, 0, 0, 5 };
+            Assert.Throws<InvalidDataException>(() => ContentCatalogData.DeserializeFromByteArray(badStrIdx));
+            // Unknown key tag (99) inside bucket 0 (strCount=0, bucketCount=1, dCount=1, tag=99)
+            byte[] unknownKeyTag = { (byte)'U', (byte)'B', (byte)'C', (byte)'C', 2, 0, 0, 0, 0, 1, 1, 99 };
+            Assert.Throws<InvalidDataException>(() => ContentCatalogData.DeserializeFromByteArray(unknownKeyTag));
+            // Null Hash128 string inside bucket 0 (strCount=0, bucketCount=1, dCount=1, tag=4, strIdx=0)
+            byte[] nullHashKey = { (byte)'U', (byte)'B', (byte)'C', (byte)'C', 2, 0, 0, 0, 0, 1, 1, 4, 0 };
+            Assert.Throws<InvalidDataException>(() => ContentCatalogData.DeserializeFromByteArray(nullHashKey));
+            // Out-of-range dependency bucket index in entry 0 (strCount=0, bucketCount=0, header fields=0, provCount=0, entryCount=1, entry fields=0, kCount=0, depBucketIdx=1)
+            byte[] badDepBucketIdx = {
+                (byte)'U', (byte)'B', (byte)'C', (byte)'C', 2, 0, 0, 0,
+                0, 0,
+                0, 0,
+                0, 0, 0, 0,
+                0, 0, 0, 0,
+                0,
+                1,
+                0, 0, 0, 0, 0, 1
+            };
+            Assert.Throws<InvalidDataException>(() => ContentCatalogData.DeserializeFromByteArray(badDepBucketIdx));
+        }
+
+        private static byte[] BuildLegacyV1BinaryCatalog(ContentCatalogData cat)
+        {
+            using (var ms = new MemoryStream())
+            using (var bw = new BinaryWriter(ms, System.Text.Encoding.UTF8, true))
+            {
+                void WriteStr(string s)
+                {
+                    if (s == null) { bw.Write(-1); return; }
+                    byte[] b = System.Text.Encoding.UTF8.GetBytes(s);
+                    bw.Write(b.Length);
+                    bw.Write(b);
+                }
+                void WriteInit(UnityEngine.ResourceManagement.Util.ObjectInitializationData d)
+                {
+                    WriteStr(d.Id);
+                    WriteStr(d.ObjectType.AssemblyName);
+                    WriteStr(d.ObjectType.ClassName);
+                    WriteStr(d.Data);
+                }
+                void WriteKey(object key)
+                {
+                    if (key == null) bw.Write((byte)0);
+                    else if (key is string s) { bw.Write((byte)1); WriteStr(s); }
+                    else if (key is int iv) { bw.Write((byte)2); bw.Write(iv); }
+                    else if (key is long lv) { bw.Write((byte)3); bw.Write(lv); }
+                    else if (key is Hash128 h) { bw.Write((byte)4); WriteStr(h.ToString()); }
+                    else { bw.Write((byte)1); WriteStr(key.ToString()); }
+                }
+
+                bw.Write(new byte[] { (byte)'U', (byte)'B', (byte)'C', (byte)'C' });
+                bw.Write(1); // V1
+                WriteStr(cat.ProviderId);
+                WriteStr(cat.BuildResultHash);
+                WriteInit(cat.InstanceProviderData);
+                WriteInit(cat.SceneProviderData);
+                bw.Write(cat.ResourceProviderData.Count);
+                for (int i = 0; i < cat.ResourceProviderData.Count; i++)
+                    WriteInit(cat.ResourceProviderData[i]);
+                int validEntries = 0;
+                for (int i = 0; i < cat.Entries.Count; i++)
+                    if (cat.Entries[i] != null) validEntries++;
+                bw.Write(validEntries);
+                for (int i = 0; i < cat.Entries.Count; i++)
+                {
+                    var e = cat.Entries[i];
+                    if (e == null) continue;
+                    WriteStr(e.InternalId);
+                    WriteStr(e.Provider);
+                    WriteStr(e.ResourceType?.Assembly.FullName);
+                    WriteStr(e.ResourceType?.FullName);
+                    bw.Write(e.Keys.Count);
+                    for (int k = 0; k < e.Keys.Count; k++) WriteKey(e.Keys[k]);
+                    bw.Write(e.Dependencies.Count);
+                    for (int d = 0; d < e.Dependencies.Count; d++) WriteKey(e.Dependencies[d]);
+                    if (e.Data == null) bw.Write((byte)0);
+                    else
+                    {
+                        bw.Write((byte)1);
+                        var dt = e.Data.GetType();
+                        WriteStr(dt.Assembly.FullName);
+                        WriteStr(dt.FullName);
+                        WriteStr(e.Data is string ds ? ds : JsonUtility.ToJson(e.Data));
+                    }
+                }
+                bw.Flush();
+                return ms.ToArray();
+            }
+        }
+
+        [Test]
+        public void Sbp_SceneBundle_CrossBundleExplicitPrefab_Recursive_DoesNotDuplicateImplicitTextureIntoSceneBundle()
+        {
+            RunSceneBundleCrossBundleExplicitPrefabDedupTest(nonRecursiveDependencies: false);
+        }
+
+        [Test]
+        public void Sbp_SceneBundle_CrossBundleExplicitPrefab_NonRecursive_DoesNotDuplicateImplicitTextureIntoSceneBundle()
+        {
+            RunSceneBundleCrossBundleExplicitPrefabDedupTest(nonRecursiveDependencies: true);
+        }
+
+        private void RunSceneBundleCrossBundleExplicitPrefabDedupTest(bool nonRecursiveDependencies)
+        {
+            string dir = m_TempFolder + "/SceneDedupReg";
+            AssetDatabase.CreateFolder(m_TempFolder, "SceneDedupReg");
+
+            // Large 512x512 (~170 KB BC1) texture owned implicitly by explicit SceneExtPrefab in prefab_bundle
+            string extTexGuid = CreateUncompressiblePngAsset(dir + "/SceneExtTex.png", 512, 512, 9001);
+            string extMatGuid = CreateTexturedMaterialYaml(dir + "/SceneExtMat.mat", "SceneExtMat", extTexGuid);
+            string prefabPath = dir + "/SceneExtPrefab.prefab";
+            string prefabGuid = CreateRendererPrefabYaml(prefabPath, "SceneExtPrefab", extMatGuid);
+
+            // Positive control: 2-hop local unbundled chain (RefScene -> SceneLocalMat -> SceneLocalTex 256x256 ~45 KB BC1 + built-in shader)
+            // MUST still be packed into scene_bundle AND its built-in shader must be visible in SceneInfo.referencedObjects.
+            string localTexGuid = CreateUncompressiblePngAsset(dir + "/SceneLocalTex.png", 256, 256, 7777);
+            string localMatGuid = CreateTexturedMaterialYaml(dir + "/SceneLocalMat.mat", "SceneLocalMat", localTexGuid);
+
+            string scenePath = dir + "/RefScene.unity";
+            string sceneGuid = Guid.NewGuid().ToString("N");
+            string sceneYaml =
+                "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n" +
+                "--- !u!1 &100001\nGameObject:\n" +
+                "  m_ObjectHideFlags: 0\n" +
+                $"  m_CorrespondingSourceObject: {{fileID: 100000, guid: {prefabGuid}, type: 3}}\n" +
+                "  m_Component:\n" +
+                "  - component: {fileID: 400001}\n" +
+                "  - component: {fileID: 2300001}\n" +
+                "  m_Name: SceneRoot\n" +
+                "  m_IsActive: 1\n" +
+                "--- !u!4 &400001\nTransform:\n" +
+                "  m_GameObject: {fileID: 100001}\n" +
+                "  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}\n" +
+                "  m_LocalPosition: {x: 0, y: 0, z: 0}\n" +
+                "  m_LocalScale: {x: 1, y: 1, z: 1}\n" +
+                "  m_Children: []\n" +
+                "--- !u!23 &2300001\nMeshRenderer:\n" +
+                "  m_GameObject: {fileID: 100001}\n" +
+                "  m_Enabled: 1\n" +
+                "  m_Materials:\n" +
+                $"  - {{fileID: 2100000, guid: {localMatGuid}, type: 2}}\n";
+            File.WriteAllText(scenePath, sceneYaml);
+            File.WriteAllText(scenePath + ".meta",
+                $"fileFormatVersion: 2\nguid: {sceneGuid}\nDefaultImporter:\n  externalObjects: {{}}\n  userData: \n");
+            m_CreatedAssetPaths.Add(scenePath);
+            AssetDatabase.Refresh();
+            AssetDatabase.ImportAsset(scenePath, ImportAssetOptions.ForceUpdate);
+
+            string outDir = Path.Combine("Library", "SbpSceneDedupOut_" + Guid.NewGuid().ToString("N").Substring(0, 8));
+            m_TempDiskDirs.Add(outDir);
+            Directory.CreateDirectory(outDir);
+
+            var builds = new List<AssetBundleBuild>
+            {
+                new AssetBundleBuild
+                {
+                    assetBundleName = "prefab_bundle.bundle",
+                    assetNames = new[] { prefabPath },
+                    addressableNames = new[] { prefabPath }
+                },
+                new AssetBundleBuild
+                {
+                    assetBundleName = "scene_bundle.bundle",
+                    assetNames = new[] { scenePath },
+                    addressableNames = new[] { scenePath }
+                }
+            };
+
+            var content = new BundleBuildContent(builds);
+            var buildParams = new BundleBuildParameters(
+                EditorUserBuildSettings.activeBuildTarget,
+                EditorUserBuildSettings.selectedBuildTargetGroup,
+                outDir)
+            {
+                UseCache = false,
+                NonRecursiveDependencies = nonRecursiveDependencies
+            };
+
+            // Verify public SceneInfo.referencedObjects contains 2-hop unbundled texture + built-in shader
+            // and CreateBuiltInBundle collects the built-in shader from the scene's 2-hop material.
+            var checkCtx = new BuildContext();
+            var checkDepData = new BuildDependencyData();
+            var checkLayout = new BundleExplictObjectLayout();
+            checkCtx.SetContextObject<IBuildParameters>(buildParams);
+            checkCtx.SetContextObject<IBuildContent>(content);
+            checkCtx.SetContextObject<IDependencyData>(checkDepData);
+            checkCtx.SetContextObject<IBundleExplictObjectLayout>(checkLayout);
+            var checkTasks = new IBuildTask[]
+            {
+                new UnityEditor.Build.Pipeline.Tasks.CalculateSceneDependencyData(),
+                new UnityEditor.Build.Pipeline.Tasks.CreateBuiltInBundle("UnityBuiltInShaders"),
+            };
+            Assert.AreEqual(ReturnCode.Success, BuildTasksRunner.Run(checkTasks, checkCtx));
+            var sceneG = new GUID(AssetDatabase.AssetPathToGUID(scenePath));
+            Assert.IsTrue(checkDepData.SceneInfo.TryGetValue(sceneG, out var sceneDepInfo));
+            bool foundLocalTexInSceneInfo = false;
+            bool foundBuiltinInSceneInfo = false;
+            var localTexG = new GUID(localTexGuid);
+            for (int i = 0; i < sceneDepInfo.referencedObjects.Count; i++)
+            {
+                var r = sceneDepInfo.referencedObjects[i];
+                if (r.guid == localTexG) foundLocalTexInSceneInfo = true;
+                if (string.Equals(r.filePath, UnityEditor.Build.Utilities.CommonStrings.UnityBuiltInExtraPath, StringComparison.OrdinalIgnoreCase))
+                    foundBuiltinInSceneInfo = true;
+            }
+            Assert.IsTrue(foundLocalTexInSceneInfo, "SceneInfo.referencedObjects must include 2-hop unbundled SceneLocalTex.");
+            Assert.IsTrue(foundBuiltinInSceneInfo, "SceneInfo.referencedObjects must include 2-hop built-in shader from SceneLocalMat.");
+            Assert.Greater(checkLayout.ExplicitObjectLocation.Count, 0,
+                "CreateBuiltInBundle must collect the built-in shader referenced 2-hop by the scene.");
+
+            ReturnCode rc = ContentPipeline.BuildAssetBundles(buildParams, content, out IBundleBuildResults results);
+            Assert.GreaterOrEqual((int)rc, (int)ReturnCode.Success, $"SBP BuildAssetBundles failed: {rc}");
+            Assert.IsTrue(results.BundleInfos.TryGetValue("prefab_bundle.bundle", out var prefabInfo));
+            Assert.IsTrue(results.BundleInfos.TryGetValue("scene_bundle.bundle", out var sceneInfo));
+
+            long prefabSize = new FileInfo(prefabInfo.FileName).Length;
+            long sceneSize = new FileInfo(sceneInfo.FileName).Length;
+            Assert.Greater(prefabSize, 100 * 1024, $"Expected prefab_bundle to hold 512x512 implicit texture, got {prefabSize} B.");
+            Assert.Greater(sceneSize, 20 * 1024,
+                $"Positive control failed: scene_bundle ({sceneSize} B) must still pack its 2-hop local unbundled SceneLocalMat -> SceneLocalTex.");
+            Assert.Less(sceneSize, prefabSize / 2,
+                $"scene_bundle ({sceneSize} B) must NOT duplicate prefab_bundle's ({prefabSize} B) 512x512 implicit texture.");
+            Assert.IsNotNull(sceneInfo.Dependencies);
+            Assert.Contains("prefab_bundle.bundle", sceneInfo.Dependencies,
+                "scene_bundle must declare a dependency on prefab_bundle.");
+
+            var sceneAb = AssetBundle.LoadFromFile(sceneInfo.FileName);
+            Assert.IsNotNull(sceneAb, "Failed to load built scene AssetBundle.");
+            try
+            {
+                Assert.IsTrue(sceneAb.isStreamedSceneAssetBundle, "Expected streamed scene AssetBundle.");
+                string[] scenePaths = sceneAb.GetAllScenePaths();
+                Assert.IsNotNull(scenePaths);
+                Assert.AreEqual(1, scenePaths.Length, "Expected 1 scene path in scene bundle.");
+            }
+            finally
+            {
+                sceneAb.Unload(true);
+            }
+        }
     }
 }
