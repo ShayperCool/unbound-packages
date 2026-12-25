@@ -26,6 +26,7 @@ namespace UnityEditor.AddressableAssets.Build.DataBuilders
         internal Dictionary<string, AddressableAssetGroup> bundleToGroup;
         internal Dictionary<string, BundledAssetGroupSchema> bundleToSchema;
         internal Dictionary<string, List<AddressableAssetEntry>> bundleToEntries;
+        internal HashSet<string> sceneLoadPaths;
         internal AddressablesDataBuilderInput builderInput;
         internal FileRegistry fileRegistry;
 
@@ -47,6 +48,7 @@ namespace UnityEditor.AddressableAssets.Build.DataBuilders
             bundleToGroup = new Dictionary<string, AddressableAssetGroup>(StringComparer.Ordinal);
             bundleToSchema = new Dictionary<string, BundledAssetGroupSchema>(StringComparer.Ordinal);
             bundleToEntries = new Dictionary<string, List<AddressableAssetEntry>>(StringComparer.Ordinal);
+            sceneLoadPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             fileRegistry = new FileRegistry();
         }
     }

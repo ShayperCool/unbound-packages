@@ -93,6 +93,16 @@ namespace UnityEditor.AddressableAssets.Build.DataBuilders
             BundledAssetGroupSchema schema,
             Func<AddressableAssetEntry, bool> entryFilter = null)
         {
+            return PrepGroupBundlePacking(assetGroup, bundleInputDefs, schema, entryFilter, null);
+        }
+
+        internal static List<AddressableAssetEntry> PrepGroupBundlePacking(
+            AddressableAssetGroup assetGroup,
+            List<AssetBundleBuild> bundleInputDefs,
+            BundledAssetGroupSchema schema,
+            Func<AddressableAssetEntry, bool> entryFilter,
+            HashSet<string> sharedSceneLoadPaths)
+        {
             var packedEntries = new List<AddressableAssetEntry>();
             if (assetGroup == null || bundleInputDefs == null)
                 return packedEntries;
@@ -163,8 +173,8 @@ namespace UnityEditor.AddressableAssets.Build.DataBuilders
                     usedBundleNames.Add(bundleInputDefs[i].assetBundleName);
             }
 
-            PackEntryBuckets(regularEntries, groupSlug + "_assets", mode, bundleInputDefs, packedEntries, usedBundleNames);
-            PackEntryBuckets(sceneEntries, groupSlug + "_scenes", mode, bundleInputDefs, packedEntries, usedBundleNames);
+            PackEntryBuckets(regularEntries, groupSlug + "_assets", mode, bundleInputDefs, packedEntries, usedBundleNames, isSceneBucket: false, sharedSceneLoadPaths: null);
+            PackEntryBuckets(sceneEntries, groupSlug + "_scenes", mode, bundleInputDefs, packedEntries, usedBundleNames, isSceneBucket: true, sharedSceneLoadPaths: sharedSceneLoadPaths ?? new HashSet<string>(StringComparer.OrdinalIgnoreCase));
 
             return packedEntries;
         }
@@ -195,7 +205,9 @@ namespace UnityEditor.AddressableAssets.Build.DataBuilders
             BundledAssetGroupSchema.BundlePackingMode mode,
             List<AssetBundleBuild> bundleInputDefs,
             List<AddressableAssetEntry> packedEntries,
-            HashSet<string> usedBundleNames)
+            HashSet<string> usedBundleNames,
+            bool isSceneBucket,
+            HashSet<string> sharedSceneLoadPaths)
         {
             if (entries.Count == 0)
                 return;
@@ -259,11 +271,14 @@ namespace UnityEditor.AddressableAssets.Build.DataBuilders
 
                 var assetNames = new string[list.Count];
                 var addressableNames = new string[list.Count];
+                var bundleLoadPaths = isSceneBucket
+                    ? sharedSceneLoadPaths
+                    : new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 for (int i = 0; i < list.Count; i++)
                 {
                     string path = list[i].AssetPath;
                     assetNames[i] = path;
-                    addressableNames[i] = list[i].GetAssetLoadPath(true);
+                    addressableNames[i] = list[i].GetAssetLoadPath(true, bundleLoadPaths);
                     list[i].BundleFileId = bundleName;
                     packedEntries.Add(list[i]);
                 }
@@ -407,7 +422,7 @@ namespace UnityEditor.AddressableAssets.Build.DataBuilders
                 return string.Empty;
 
             int beforeCount = aaContext.bundleBuilds.Count;
-            var packed = PrepGroupBundlePacking(assetGroup, aaContext.bundleBuilds, schema);
+            var packed = PrepGroupBundlePacking(assetGroup, aaContext.bundleBuilds, schema, null, aaContext.sceneLoadPaths);
             if (packed.Count == 0)
                 return string.Empty;
 
@@ -582,15 +597,31 @@ namespace UnityEditor.AddressableAssets.Build.DataBuilders
                         aaContext.bundleToImmediateBundleDependencies[internalBundleName] = new List<string>(details.Dependencies ?? Array.Empty<string>());
                     }
 
-                    // Emit catalog entries for every packed asset (with own bundle as Dependencies[0],
-                    // followed by transitive bundle dependencies so BundledAssetProvider loads from deps[0]).
-                    foreach (var kvp in aaContext.bundleToEntries)
+                    // Emit catalog entries for every packed asset in the exact bundle order used during
+                    // PrepGroupBundlePacking so per-bundle and cross-bundle scene load paths match the
+                    // AssetBundleBuild.addressableNames written into each bundle.
+                    var orderedBundles = new List<string>(aaContext.bundleToEntries.Count);
+                    var seenBundles = new HashSet<string>(StringComparer.Ordinal);
+                    for (int b = 0; b < aaContext.bundleBuilds.Count; b++)
                     {
-                        string internalBundleName = kvp.Key;
+                        string bName = aaContext.bundleBuilds[b].assetBundleName;
+                        if (!string.IsNullOrEmpty(bName) && seenBundles.Add(bName) && aaContext.bundleToEntries.ContainsKey(bName))
+                            orderedBundles.Add(bName);
+                    }
+                    foreach (var key in aaContext.bundleToEntries.Keys)
+                    {
+                        if (seenBundles.Add(key))
+                            orderedBundles.Add(key);
+                    }
+
+                    var catalogSceneLoadPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    for (int b = 0; b < orderedBundles.Count; b++)
+                    {
+                        string internalBundleName = orderedBundles[b];
                         if (!bundleDepsByInternalName.ContainsKey(internalBundleName))
                             continue;
 
-                        var entries = kvp.Value;
+                        var entries = aaContext.bundleToEntries[internalBundleName];
                         aaContext.bundleToSchema.TryGetValue(internalBundleName, out var schema);
                         bool includeAddr = schema == null || schema.IncludeAddressInCatalog;
                         bool includeGuid = schema == null || schema.IncludeGUIDInCatalog;
@@ -614,6 +645,11 @@ namespace UnityEditor.AddressableAssets.Build.DataBuilders
                             }
                         }
 
+                        bool isSceneBundle = entries.Count > 0 && entries[0] != null && entries[0].IsScene;
+                        var bundleLoadPaths = isSceneBundle
+                            ? catalogSceneLoadPaths
+                            : new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
                         for (int i = 0; i < entries.Count; i++)
                         {
                             var entry = entries[i];
@@ -629,7 +665,7 @@ namespace UnityEditor.AddressableAssets.Build.DataBuilders
                                 includeAddr,
                                 includeGuid,
                                 includeLabels,
-                                null);
+                                bundleLoadPaths);
 
                             if (GUID.TryParse(entry.guid, out var entryGuid))
                             {

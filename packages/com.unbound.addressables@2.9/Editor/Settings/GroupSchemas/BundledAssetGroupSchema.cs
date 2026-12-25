@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.IO;
 using UnityEditor;
 using UnityEditor.AddressableAssets.Settings;
 using UnityEngine;
@@ -214,6 +215,78 @@ namespace UnityEditor.AddressableAssets.Settings.GroupSchemas
         {
             var baseId = m_BundledAssetProviderType.Value != null ? m_BundledAssetProviderType.Value.FullName : typeof(BundledAssetProvider).FullName;
             return m_ForceUniqueProvider && Group != null ? $"{baseId} - {Group.Name}" : baseId;
+        }
+
+        internal string GetAssetLoadPath(AddressableAssetEntry entry, HashSet<string> otherLoadPaths = null)
+        {
+            return GetAssetLoadPath(m_InternalIdNamingMode, entry, otherLoadPaths);
+        }
+
+        internal static string GetAssetLoadPath(AssetNamingMode namingMode, AddressableAssetEntry entry, HashSet<string> otherLoadPaths = null)
+        {
+            if (entry == null)
+                return string.Empty;
+
+            string assetPath = entry.AssetPath;
+            string fallback = !string.IsNullOrEmpty(assetPath) ? assetPath : (entry.address ?? entry.guid ?? string.Empty);
+
+            switch (namingMode)
+            {
+                case AssetNamingMode.Filename:
+                {
+                    string fileName = !string.IsNullOrEmpty(assetPath) ? Path.GetFileName(assetPath) : fallback;
+                    if (string.IsNullOrEmpty(fileName))
+                        fileName = fallback;
+                    return ReserveUniqueLoadPath(fileName, fallback, entry.guid, otherLoadPaths);
+                }
+
+                case AssetNamingMode.GUID:
+                {
+                    string id = !string.IsNullOrEmpty(entry.guid) ? entry.guid : fallback;
+                    return ReserveUniqueLoadPath(id, fallback, null, otherLoadPaths);
+                }
+
+                case AssetNamingMode.Dynamic:
+                {
+                    string guid = entry.guid;
+                    if (string.IsNullOrEmpty(guid))
+                        return ReserveUniqueLoadPath(fallback, null, null, otherLoadPaths);
+                    if (otherLoadPaths == null)
+                        return guid;
+                    for (int len = 1; len <= guid.Length; len++)
+                    {
+                        string prefix = guid.Substring(0, len);
+                        if (otherLoadPaths.Add(prefix))
+                            return prefix;
+                    }
+                    return ReserveUniqueLoadPath(fallback, guid, null, otherLoadPaths);
+                }
+
+                case AssetNamingMode.FullPath:
+                default:
+                    return ReserveUniqueLoadPath(fallback, entry.guid, null, otherLoadPaths);
+            }
+        }
+
+        private static string ReserveUniqueLoadPath(string primary, string secondary, string tertiary, HashSet<string> otherLoadPaths)
+        {
+            if (otherLoadPaths == null)
+                return primary;
+            if (otherLoadPaths.Add(primary))
+                return primary;
+            if (!string.IsNullOrEmpty(secondary) && otherLoadPaths.Add(secondary))
+                return secondary;
+            if (!string.IsNullOrEmpty(tertiary) && otherLoadPaths.Add(tertiary))
+                return tertiary;
+
+            int suffix = 1;
+            string candidate = $"{primary}_{suffix}";
+            while (!otherLoadPaths.Add(candidate))
+            {
+                suffix++;
+                candidate = $"{primary}_{suffix}";
+            }
+            return candidate;
         }
 
         public virtual BuildCompression GetBuildCompressionForBundle(string bundleId)

@@ -104,6 +104,9 @@ namespace UnityEditor.AddressableAssets.Build.BuildPipelineTasks
             output.ProviderTypes.Add(typeof(BundledAssetProvider));
             output.ProviderTypes.Add(typeof(AssetBundleProvider));
 
+            var sceneLoadPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var assetLoadPathsByBundle = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
+
             for (int i = 0; i < input.AddressableAssetEntries.Count; i++)
             {
                 var entry = input.AddressableAssetEntries[i];
@@ -133,6 +136,23 @@ namespace UnityEditor.AddressableAssets.Build.BuildPipelineTasks
                     }
                 }
 
+                HashSet<string> otherLoadPaths;
+                if (entry.IsScene)
+                {
+                    otherLoadPaths = sceneLoadPaths;
+                }
+                else
+                {
+                    string bundleKey = !string.IsNullOrEmpty(entry.BundleFileId)
+                        ? entry.BundleFileId
+                        : (deps.Count > 0 ? deps[0]?.ToString() ?? string.Empty : string.Empty);
+                    if (!assetLoadPathsByBundle.TryGetValue(bundleKey, out otherLoadPaths))
+                    {
+                        otherLoadPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                        assetLoadPathsByBundle[bundleKey] = otherLoadPaths;
+                    }
+                }
+
                 entry.CreateCatalogEntries(
                     output.Locations,
                     isBundled: true,
@@ -144,7 +164,7 @@ namespace UnityEditor.AddressableAssets.Build.BuildPipelineTasks
                     includeAddr,
                     includeGuid,
                     includeLabels,
-                    null);
+                    otherLoadPaths);
             }
 
             return output;

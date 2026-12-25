@@ -1894,5 +1894,306 @@ namespace UnityEngine.AddressableAssets.RegressionTests
                 sceneAb.Unload(true);
             }
         }
+
+        private string CreateMinimalSceneAsset(string scenePath, string explicitGuid = null)
+        {
+            string sceneGuid = string.IsNullOrEmpty(explicitGuid) ? Guid.NewGuid().ToString("N") : explicitGuid;
+            string sceneYaml =
+                "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n" +
+                "--- !u!1 &100001\nGameObject:\n" +
+                "  m_ObjectHideFlags: 0\n" +
+                "  m_Component:\n" +
+                "  - component: {fileID: 400001}\n" +
+                "  m_Name: NamingModeRoot\n" +
+                "  m_IsActive: 1\n" +
+                "--- !u!4 &400001\nTransform:\n" +
+                "  m_GameObject: {fileID: 100001}\n" +
+                "  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}\n" +
+                "  m_LocalPosition: {x: 0, y: 0, z: 0}\n" +
+                "  m_LocalScale: {x: 1, y: 1, z: 1}\n" +
+                "  m_Children: []\n";
+            File.WriteAllText(scenePath, sceneYaml);
+            File.WriteAllText(scenePath + ".meta",
+                $"fileFormatVersion: 2\nguid: {sceneGuid}\nDefaultImporter:\n  externalObjects: {{}}\n  userData: \n");
+            m_CreatedAssetPaths.Add(scenePath);
+            AssetDatabase.Refresh();
+            AssetDatabase.ImportAsset(scenePath, ImportAssetOptions.ForceUpdate);
+            return AssetDatabase.AssetPathToGUID(scenePath);
+        }
+
+        private string CreateColoredMaterialAsset(string matPath, string matName, Color color, string explicitGuid = null)
+        {
+            var shader = Shader.Find("Unlit/Color") ?? Shader.Find("Standard");
+            var mat = new Material(shader) { name = matName, color = color };
+            AssetDatabase.CreateAsset(mat, matPath);
+            m_CreatedAssetPaths.Add(matPath);
+            if (!string.IsNullOrEmpty(explicitGuid))
+            {
+                string metaPath = matPath + ".meta";
+                if (File.Exists(metaPath))
+                {
+                    string meta = File.ReadAllText(metaPath);
+                    string oldGuid = AssetDatabase.AssetPathToGUID(matPath);
+                    if (!string.IsNullOrEmpty(oldGuid))
+                    {
+                        File.WriteAllText(metaPath, meta.Replace("guid: " + oldGuid, "guid: " + explicitGuid));
+                        AssetDatabase.Refresh();
+                        AssetDatabase.ImportAsset(matPath, ImportAssetOptions.ForceUpdate);
+                    }
+                }
+            }
+            return AssetDatabase.AssetPathToGUID(matPath);
+        }
+
+        [Test]
+        public void InternalIdNamingMode_Guid_PacksAndLoadsSceneAndRegularAssetByGuid()
+        {
+            string dir = m_TempFolder + "/NamingModeGuid";
+            AssetDatabase.CreateFolder(m_TempFolder, "NamingModeGuid");
+
+            string scenePath = dir + "/LevelAlpha.unity";
+            string sceneGuid = CreateMinimalSceneAsset(scenePath);
+            string matPath = dir + "/HeroMat.mat";
+            string matGuid = CreateColoredMaterialAsset(matPath, "HeroMat", new Color(0.2f, 0.8f, 0.4f, 1f));
+
+            m_Settings = ScriptableObject.CreateInstance<AddressableAssetSettings>();
+            m_PackedBuilder = ScriptableObject.CreateInstance<BuildScriptPackedMode>();
+            m_PackedPlayModeBuilder = ScriptableObject.CreateInstance<BuildScriptPackedPlayMode>();
+            m_Settings.DataBuilders.Add(m_PackedBuilder);
+            m_Settings.DataBuilders.Add(m_PackedPlayModeBuilder);
+            m_Settings.ActivePlayerDataBuilderIndex = 0;
+            m_Settings.ActivePlayModeDataBuilderIndex = 1;
+
+            var group = m_Settings.CreateGroup("GuidNamedGroup", setAsDefaultGroup: true, readOnly: false, postEvent: false, schemasToCopy: null);
+            var schema = group.AddSchema<BundledAssetGroupSchema>(false);
+            schema.BundleMode = BundledAssetGroupSchema.BundlePackingMode.PackTogether;
+            schema.InternalIdNamingMode = BundledAssetGroupSchema.AssetNamingMode.GUID;
+
+            var sceneEntry = m_Settings.CreateOrMoveEntry(sceneGuid, group, readOnly: false, postEvent: false);
+            sceneEntry.SetAddress("levels/alpha", false);
+            var matEntry = m_Settings.CreateOrMoveEntry(matGuid, group, readOnly: false, postEvent: false);
+            matEntry.SetAddress("mats/hero", false);
+
+            AddressableAssetSettingsDefaultObject.Settings = m_Settings;
+            AddressableAssetSettings.BuildPlayerContent(out AddressablesPlayerBuildResult buildResult);
+            Assert.IsTrue(string.IsNullOrEmpty(buildResult.Error), $"BuildPlayerContent failed: {buildResult.Error}");
+
+            // 1. Verify built AssetBundle internal names / scene paths use GUIDs
+            string sceneBundlePath = null;
+            string assetBundlePath = null;
+            for (int i = 0; i < buildResult.AssetBundleBuildResults.Count; i++)
+            {
+                var br = buildResult.AssetBundleBuildResults[i];
+                if (br.InternalBundleName.Contains("_scenes"))
+                    sceneBundlePath = br.FilePath;
+                else if (br.InternalBundleName.Contains("_assets"))
+                    assetBundlePath = br.FilePath;
+            }
+            Assert.IsNotNull(sceneBundlePath, "Expected scene bundle in build output.");
+            Assert.IsNotNull(assetBundlePath, "Expected regular asset bundle in build output.");
+
+            var sceneAb = AssetBundle.LoadFromFile(sceneBundlePath);
+            Assert.IsNotNull(sceneAb);
+            try
+            {
+                string[] scenePaths = sceneAb.GetAllScenePaths();
+                Assert.AreEqual(1, scenePaths.Length);
+                Assert.AreEqual(sceneGuid, scenePaths[0],
+                    $"Scene bundle must expose GUID '{sceneGuid}' as scene path under AssetNamingMode.GUID, not '{scenePaths[0]}'.");
+            }
+            finally
+            {
+                sceneAb.Unload(true);
+            }
+
+            // 2. Verify catalog InternalIds match GUIDs
+            string catalogPath = Path.Combine(Addressables.BuildPath, "catalog.bin");
+            Assert.IsTrue(File.Exists(catalogPath), $"Catalog missing at {catalogPath}");
+            var catalog = ContentCatalogData.DeserializeFromByteArray(File.ReadAllBytes(catalogPath));
+            var locator = catalog.CreateLocator();
+
+            Assert.IsTrue(locator.Locate("levels/alpha", typeof(SceneInstance), out var sceneLocs) && sceneLocs.Count > 0);
+            Assert.AreEqual(sceneGuid, sceneLocs[0].InternalId,
+                $"Scene catalog InternalId must equal scene GUID '{sceneGuid}'.");
+
+            Assert.IsTrue(locator.Locate("mats/hero", typeof(Material), out var matLocs) && matLocs.Count > 0);
+            Assert.AreEqual(matGuid, matLocs[0].InternalId,
+                $"Material catalog InternalId must equal asset GUID '{matGuid}'.");
+
+            // 3. Verify runtime Addressables loads BOTH the GUID-named Material and GUID-named Scene
+            var initOp = Addressables.InitializeAsync();
+            initOp.WaitForCompletion();
+            Assert.AreEqual(AsyncOperationStatus.Succeeded, initOp.Status);
+
+            var matOp = Addressables.LoadAssetAsync<Material>("mats/hero");
+            var loadedMat = matOp.WaitForCompletion();
+            Assert.AreEqual(AsyncOperationStatus.Succeeded, matOp.Status, $"LoadAssetAsync failed: {matOp.OperationException}");
+            Assert.IsNotNull(loadedMat);
+            Assert.AreEqual("HeroMat", loadedMat.name);
+            Addressables.Release(matOp);
+
+            var sceneOp = Addressables.LoadSceneAsync("levels/alpha", UnityEngine.SceneManagement.LoadSceneMode.Additive, activateOnLoad: true);
+            var loadedSceneInst = sceneOp.WaitForCompletion();
+            Assert.AreEqual(AsyncOperationStatus.Succeeded, sceneOp.Status, $"LoadSceneAsync failed: {sceneOp.OperationException}");
+            try
+            {
+                Assert.IsTrue(loadedSceneInst.Scene.IsValid(), "Loaded GUID-named scene must be valid.");
+                Assert.AreEqual(sceneGuid, loadedSceneInst.Scene.name,
+                    $"Loaded scene.name must equal GUID '{sceneGuid}' under AssetNamingMode.GUID, not '{loadedSceneInst.Scene.name}'.");
+            }
+            finally
+            {
+                var unloadOp = Addressables.UnloadSceneAsync(sceneOp);
+                unloadOp.WaitForCompletion();
+            }
+        }
+
+        [Test]
+        public void InternalIdNamingMode_AllModesAndCollisionControls_RespectSchemaAndIsBundled()
+        {
+            string dir = m_TempFolder + "/NamingModeAll";
+            string subA = dir + "/SubA";
+            string subB = dir + "/SubB";
+            AssetDatabase.CreateFolder(m_TempFolder, "NamingModeAll");
+            AssetDatabase.CreateFolder(dir, "SubA");
+            AssetDatabase.CreateFolder(dir, "SubB");
+
+            string fullPathMat = dir + "/FullPathMat.mat";
+            string fullPathGuid = CreateColoredMaterialAsset(fullPathMat, "FullPathMat", Color.red);
+
+            // Same filename in two different folders to exercise Filename collision disambiguation
+            string dupA = subA + "/SharedName.mat";
+            string dupAGuid = CreateColoredMaterialAsset(dupA, "SharedA", Color.green);
+            string dupB = subB + "/SharedName.mat";
+            string dupBGuid = CreateColoredMaterialAsset(dupB, "SharedB", Color.blue);
+
+            // Two scenes with a shared 4-char GUID prefix in PackSeparately to exercise cross-bundle Dynamic disambiguation
+            string dynScene1Path = subA + "/DynScene1.unity";
+            string dynScene1Guid = CreateMinimalSceneAsset(dynScene1Path, "dead1111000000000000000000000001");
+            string dynScene2Path = subB + "/DynScene2.unity";
+            string dynScene2Guid = CreateMinimalSceneAsset(dynScene2Path, "dead2222000000000000000000000002");
+
+            m_Settings = ScriptableObject.CreateInstance<AddressableAssetSettings>();
+            m_PackedBuilder = ScriptableObject.CreateInstance<BuildScriptPackedMode>();
+            m_PackedPlayModeBuilder = ScriptableObject.CreateInstance<BuildScriptPackedPlayMode>();
+            m_Settings.DataBuilders.Add(m_PackedBuilder);
+            m_Settings.DataBuilders.Add(m_PackedPlayModeBuilder);
+            m_Settings.ActivePlayerDataBuilderIndex = 0;
+            m_Settings.ActivePlayModeDataBuilderIndex = 1;
+
+            var fullGroup = m_Settings.CreateGroup("FullPathGroup", setAsDefaultGroup: true, readOnly: false, postEvent: false, schemasToCopy: null);
+            var fullSchema = fullGroup.AddSchema<BundledAssetGroupSchema>(false);
+            fullSchema.InternalIdNamingMode = BundledAssetGroupSchema.AssetNamingMode.FullPath;
+            var fullEntry = m_Settings.CreateOrMoveEntry(fullPathGuid, fullGroup, false, false);
+            fullEntry.SetAddress("full/mat", false);
+
+            var fileGroup = m_Settings.CreateGroup("FilenameGroup", setAsDefaultGroup: false, readOnly: false, postEvent: false, schemasToCopy: null);
+            var fileSchema = fileGroup.AddSchema<BundledAssetGroupSchema>(false);
+            fileSchema.BundleMode = BundledAssetGroupSchema.BundlePackingMode.PackTogether;
+            fileSchema.InternalIdNamingMode = BundledAssetGroupSchema.AssetNamingMode.Filename;
+            var dupAEntry = m_Settings.CreateOrMoveEntry(dupAGuid, fileGroup, false, false);
+            dupAEntry.SetAddress("file/a", false);
+            var dupBEntry = m_Settings.CreateOrMoveEntry(dupBGuid, fileGroup, false, false);
+            dupBEntry.SetAddress("file/b", false);
+
+            var dynGroup = m_Settings.CreateGroup("DynamicSceneGroup", setAsDefaultGroup: false, readOnly: false, postEvent: false, schemasToCopy: null);
+            var dynSchema = dynGroup.AddSchema<BundledAssetGroupSchema>(false);
+            dynSchema.BundleMode = BundledAssetGroupSchema.BundlePackingMode.PackSeparately;
+            dynSchema.InternalIdNamingMode = BundledAssetGroupSchema.AssetNamingMode.Dynamic;
+            var dyn1Entry = m_Settings.CreateOrMoveEntry(dynScene1Guid, dynGroup, false, false);
+            dyn1Entry.SetAddress("dyn/s1", false);
+            var dyn2Entry = m_Settings.CreateOrMoveEntry(dynScene2Guid, dynGroup, false, false);
+            dyn2Entry.SetAddress("dyn/s2", false);
+
+            // Control: isBundled == false (Fast Mode / AssetDatabase) MUST still return AssetPath regardless of schema mode
+            Assert.AreEqual(dynScene1Path, dyn1Entry.GetAssetLoadPath(isBundled: false),
+                "Unbundled (AssetDatabase) load path must always return AssetPath even when schema uses Dynamic/GUID.");
+
+            AddressableAssetSettingsDefaultObject.Settings = m_Settings;
+            AddressableAssetSettings.BuildPlayerContent(out AddressablesPlayerBuildResult buildResult);
+            Assert.IsTrue(string.IsNullOrEmpty(buildResult.Error), $"BuildPlayerContent failed: {buildResult.Error}");
+
+            string catalogPath = Path.Combine(Addressables.BuildPath, "catalog.bin");
+            var catalog = ContentCatalogData.DeserializeFromByteArray(File.ReadAllBytes(catalogPath));
+            var locator = catalog.CreateLocator();
+
+            // 1. FullPath
+            Assert.IsTrue(locator.Locate("full/mat", typeof(Material), out var fullLocs) && fullLocs.Count > 0);
+            Assert.AreEqual(fullPathMat, fullLocs[0].InternalId);
+
+            // 2. Filename + collision disambiguation
+            Assert.IsTrue(locator.Locate("file/a", typeof(Material), out var fileALocs) && fileALocs.Count > 0);
+            Assert.IsTrue(locator.Locate("file/b", typeof(Material), out var fileBLocs) && fileBLocs.Count > 0);
+            Assert.AreEqual("SharedName.mat", fileALocs[0].InternalId);
+            Assert.AreNotEqual(fileALocs[0].InternalId, fileBLocs[0].InternalId,
+                "Colliding Filename entries in the same bundle must be disambiguated.");
+
+            // 3. Dynamic across PackSeparately scene bundles
+            Assert.IsTrue(locator.Locate("dyn/s1", typeof(SceneInstance), out var dyn1Locs) && dyn1Locs.Count > 0);
+            Assert.IsTrue(locator.Locate("dyn/s2", typeof(SceneInstance), out var dyn2Locs) && dyn2Locs.Count > 0);
+            Assert.AreEqual("d", dyn1Locs[0].InternalId, "First Dynamic scene should get shortest 1-char GUID prefix.");
+            Assert.AreEqual("de", dyn2Locs[0].InternalId, "Second Dynamic scene with shared prefix should get shortest non-colliding prefix.");
+            Assert.AreNotEqual(dyn1Locs[0].InternalId, dyn2Locs[0].InternalId);
+
+            // Verify runtime loading of both colliding Filename materials (proves bundle container == catalog InternalId)
+            var initOp = Addressables.InitializeAsync();
+            initOp.WaitForCompletion();
+            Assert.AreEqual(AsyncOperationStatus.Succeeded, initOp.Status);
+
+            var opA = Addressables.LoadAssetAsync<Material>("file/a");
+            var loadedA = opA.WaitForCompletion();
+            Assert.AreEqual(AsyncOperationStatus.Succeeded, opA.Status, $"LoadAssetAsync(file/a) failed: {opA.OperationException}");
+            Assert.IsNotNull(loadedA);
+            Assert.AreEqual("SharedName", loadedA.name);
+            Assert.AreEqual(1f, loadedA.color.g, 0.02f);
+            Assert.Less(loadedA.color.b, 0.05f);
+
+            var opB = Addressables.LoadAssetAsync<Material>("file/b");
+            var loadedB = opB.WaitForCompletion();
+            Assert.AreEqual(AsyncOperationStatus.Succeeded, opB.Status, $"LoadAssetAsync(file/b) failed: {opB.OperationException}");
+            Assert.IsNotNull(loadedB);
+            Assert.AreEqual("SharedName", loadedB.name);
+            Assert.AreEqual(1f, loadedB.color.b, 0.02f);
+            Assert.Less(loadedB.color.g, 0.05f);
+
+            Addressables.Release(opA);
+            Addressables.Release(opB);
+
+            // Also verify both Dynamic PackSeparately scenes load cleanly from their bundles with distinct short names
+            var dynSceneOp1 = Addressables.LoadSceneAsync("dyn/s1", UnityEngine.SceneManagement.LoadSceneMode.Additive, activateOnLoad: true);
+            var dynInst1 = dynSceneOp1.WaitForCompletion();
+            Assert.AreEqual(AsyncOperationStatus.Succeeded, dynSceneOp1.Status, $"LoadSceneAsync(dyn/s1) failed: {dynSceneOp1.OperationException}");
+            var dynSceneOp2 = Addressables.LoadSceneAsync("dyn/s2", UnityEngine.SceneManagement.LoadSceneMode.Additive, activateOnLoad: true);
+            var dynInst2 = dynSceneOp2.WaitForCompletion();
+            Assert.AreEqual(AsyncOperationStatus.Succeeded, dynSceneOp2.Status, $"LoadSceneAsync(dyn/s2) failed: {dynSceneOp2.OperationException}");
+            try
+            {
+                Assert.AreEqual("d", dynInst1.Scene.name);
+                Assert.AreEqual("de", dynInst2.Scene.name);
+            }
+            finally
+            {
+                Addressables.UnloadSceneAsync(dynSceneOp2).WaitForCompletion();
+                Addressables.UnloadSceneAsync(dynSceneOp1).WaitForCompletion();
+            }
+
+            // Verify GenerateLocationListsTask also honors per-bundle / shared-scene disambiguation
+            var taskInput = new GenerateLocationListsTask.Input
+            {
+                AddressableAssetEntries = new List<AddressableAssetEntry> { dupAEntry, dupBEntry, dyn1Entry, dyn2Entry },
+                Settings = m_Settings,
+                Target = EditorUserBuildSettings.activeBuildTarget
+            };
+            dupAEntry.BundleFileId = "file_bundle";
+            dupBEntry.BundleFileId = "file_bundle";
+            dyn1Entry.BundleFileId = "dyn_s1_bundle";
+            dyn2Entry.BundleFileId = "dyn_s2_bundle";
+            var taskOut = GenerateLocationListsTask.ProcessInput(taskInput);
+            Assert.AreEqual(4, taskOut.Locations.Count);
+            Assert.AreEqual("SharedName.mat", taskOut.Locations[0].InternalId);
+            Assert.AreNotEqual(taskOut.Locations[0].InternalId, taskOut.Locations[1].InternalId);
+            Assert.AreEqual("d", taskOut.Locations[2].InternalId);
+            Assert.AreEqual("de", taskOut.Locations[3].InternalId);
+        }
     }
 }

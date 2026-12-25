@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
+using UnityEditor.AddressableAssets.Settings.GroupSchemas;
 using UnityEditor.Build.Content;
 using UnityEngine;
 using UnityEngine.AddressableAssets.ResourceLocators;
@@ -616,8 +617,19 @@ namespace UnityEditor.AddressableAssets.Settings
 
         public string GetAssetLoadPath(bool isBundled, HashSet<string> otherLoadPaths)
         {
+            if (isBundled && m_ParentGroup != null)
+            {
+                var schema = m_ParentGroup.GetSchema<BundledAssetGroupSchema>();
+                if (schema != null)
+                    return schema.GetAssetLoadPath(this, otherLoadPaths);
+                if (m_ParentGroup.Settings != null)
+                    return BundledAssetGroupSchema.GetAssetLoadPath(m_ParentGroup.Settings.InternalIdNamingMode, this, otherLoadPaths);
+            }
+
             string path = AssetPath;
-            return !string.IsNullOrEmpty(path) ? path : (m_Address ?? m_GUID ?? string.Empty);
+            string result = !string.IsNullOrEmpty(path) ? path : (m_Address ?? m_GUID ?? string.Empty);
+            otherLoadPaths?.Add(result);
+            return result;
         }
 
         public override string ToString()
