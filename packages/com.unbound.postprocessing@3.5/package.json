@@ -1,6 +1,6 @@
 {
   "name": "com.unbound.postprocessing",
-  "version": "3.5.1",
+  "version": "3.5.2",
   "displayName": "Unbound Post Processing",
   "description": "Clean-room Unbound replacement for Post-Processing Stack v2 (3.5), providing PostProcessLayer, volume blending, all 11 built-in screen-space effects, AA modes, deferred fog, debug monitors, clean-room shaders/LUTs, and Editor inspectors.",
   "unity": "6000.0",

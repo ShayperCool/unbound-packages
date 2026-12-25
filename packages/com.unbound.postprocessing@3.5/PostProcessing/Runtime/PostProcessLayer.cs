@@ -535,15 +535,15 @@ namespace UnityEngine.Rendering.PostProcessing
                     aoBundle.renderer.RenderOrLog(context);
             }
 
-            // Screen Space Reflections (guard same-RT read/write hazard)
+            // Screen Space Reflections (guard same-RT read/write hazard and screen CameraTarget reads)
             var ssrBundle = GetBundle<ScreenSpaceReflections>();
             if (ssrBundle != null && ssrBundle.settings.IsEnabledAndSupported(context))
             {
-                if (origSrc == origDst)
+                if (origSrc == origDst || origSrc == BuiltinRenderTextureType.CameraTarget)
                 {
                     int tempId = m_TargetPool.Get();
                     context.GetScreenSpaceTemporaryRT(cmd, tempId, 0, context.sourceFormat);
-                    cmd.BlitFullscreenTriangle(origSrc, tempId);
+                    BlitCopyStd(context, origSrc, tempId, false);
                     context.source = tempId;
                     context.destination = origDst;
                     ssrBundle.renderer.RenderOrLog(context);
@@ -551,6 +551,8 @@ namespace UnityEngine.Rendering.PostProcessing
                 }
                 else
                 {
+                    context.source = origSrc;
+                    context.destination = origDst;
                     ssrBundle.renderer.RenderOrLog(context);
                 }
             }
@@ -560,7 +562,7 @@ namespace UnityEngine.Rendering.PostProcessing
             {
                 int tempId = m_TargetPool.Get();
                 context.GetScreenSpaceTemporaryRT(cmd, tempId, 0, context.sourceFormat);
-                cmd.BlitFullscreenTriangle(origSrc, tempId);
+                BlitCopyStd(context, origSrc, tempId, false);
                 context.source = tempId;
                 context.destination = origDst;
                 fog.Render(context);
@@ -570,7 +572,22 @@ namespace UnityEngine.Rendering.PostProcessing
             // Custom BeforeTransparent effects
             if (HasActiveEffects(PostProcessEvent.BeforeTransparent, context))
             {
-                RenderList(sortedBundles[PostProcessEvent.BeforeTransparent], context, "OpaqueOnly");
+                if (origSrc == origDst || origSrc == BuiltinRenderTextureType.CameraTarget)
+                {
+                    int tempId = m_TargetPool.Get();
+                    context.GetScreenSpaceTemporaryRT(cmd, tempId, 0, context.sourceFormat);
+                    BlitCopyStd(context, origSrc, tempId, false);
+                    context.source = tempId;
+                    context.destination = origDst;
+                    RenderList(sortedBundles[PostProcessEvent.BeforeTransparent], context, "OpaqueOnly");
+                    cmd.ReleaseTemporaryRT(tempId);
+                }
+                else
+                {
+                    context.source = origSrc;
+                    context.destination = origDst;
+                    RenderList(sortedBundles[PostProcessEvent.BeforeTransparent], context, "OpaqueOnly");
+                }
             }
 
             context.source = origSrc;
@@ -630,21 +647,29 @@ namespace UnityEngine.Rendering.PostProcessing
             bool anyEffect = anyPreUber || anyUberEffect || hasAfterStack || fxaaActive || finalBlitToCameraTarget
                 || debugLayer.debugOverlay != DebugOverlay.None || debugLayer.HasActiveMonitors(context);
 
+            bool sourceIsCameraTarget = currentSource == BuiltinRenderTextureType.CameraTarget;
             if (!anyEffect)
             {
                 if (!sameSourceAndDest)
-                    cmd.BlitFullscreenTriangle(currentSource, finalDestination);
+                {
+                    if (sourceIsCameraTarget)
+                        BlitCopyStd(context, currentSource, finalDestination, stopNaNPropagation);
+                    else
+                        cmd.BlitFullscreenTriangle(currentSource, finalDestination);
+                }
                 m_SettingsUpdateNeeded = true;
                 return;
             }
 
             int currentTempId = -1;
 
-            // Ensure currentSource is a readable temporary texture if source == destination
-            if (sameSourceAndDest)
+            // Ensure currentSource is a readable temporary texture when source == destination
+            // or when reading from BuiltinRenderTextureType.CameraTarget (screen cameras
+            // require BuiltinBlit rather than SetGlobalTexture + BlitFullscreenTriangle).
+            if (sameSourceAndDest || sourceIsCameraTarget)
             {
                 int copyId = AcquireTempTarget(context);
-                cmd.BlitFullscreenTriangle(currentSource, copyId);
+                BlitCopyStd(context, currentSource, copyId, stopNaNPropagation);
                 currentSource = copyId;
                 currentTempId = copyId;
             }
@@ -796,7 +821,7 @@ namespace UnityEngine.Rendering.PostProcessing
                     {
                         int finalTemp = AcquireTempTarget(context);
                         cmd.BlitFullscreenTriangle(currentSource, finalTemp, finalSheet, 0);
-                        cmd.BuiltinBlit(finalTemp, finalDestination);
+                        BlitCopyStd(context, finalTemp, finalDestination, false);
                     }
                     else
                     {
@@ -805,7 +830,7 @@ namespace UnityEngine.Rendering.PostProcessing
                 }
                 else if (finalBlitToCameraTarget)
                 {
-                    cmd.BuiltinBlit(currentSource, finalDestination);
+                    BlitCopyStd(context, currentSource, finalDestination, false);
                 }
                 else
                 {
@@ -826,6 +851,30 @@ namespace UnityEngine.Rendering.PostProcessing
             m_ActiveTempTargets.Clear();
 
             m_SettingsUpdateNeeded = true;
+        }
+
+        Material GetCopyStdMaterial(PostProcessRenderContext context)
+        {
+            if (context != null && context.propertySheets != null && context.resources != null && context.resources.shaders != null && context.resources.shaders.copyStd != null)
+                return context.propertySheets.Get(context.resources.shaders.copyStd).material;
+            return RuntimeUtilities.copyStdMaterial;
+        }
+
+        void BlitCopyStd(PostProcessRenderContext context, RenderTargetIdentifier source, RenderTargetIdentifier destination, bool killNaN)
+        {
+            var cmd = context.command;
+            var copyMat = GetCopyStdMaterial(context);
+            if (copyMat != null)
+            {
+                int pass = killNaN && copyMat.passCount > 1 ? 1 : 0;
+                if (pass == 1)
+                    m_NaNKilled = true;
+                cmd.BuiltinBlit(source, destination, copyMat, pass);
+            }
+            else
+            {
+                cmd.BuiltinBlit(source, destination);
+            }
         }
 
         int AcquireTempTarget(PostProcessRenderContext context)
