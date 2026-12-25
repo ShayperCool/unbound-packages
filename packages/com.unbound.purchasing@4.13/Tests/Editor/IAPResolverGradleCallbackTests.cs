@@ -17,7 +17,7 @@ namespace UnityEngine.Purchasing.RegressionTests
     [TestFixture]
     public class IAPResolverGradleCallbackTests
     {
-        private const string ExpectedBillingArtifact = "com.android.billingclient:billing:7.1.1";
+        private const string ExpectedBillingArtifact = "com.android.billingclient:billing:8.3.0";
         private const string BillingCoordinatePrefix = "com.android.billingclient:billing";
 
         private string m_TempDir;
@@ -70,6 +70,32 @@ namespace UnityEngine.Purchasing.RegressionTests
             IPostGenerateGradleAndroidProject callback = CreateResolverCallback();
             Assert.AreEqual("IAPResolver.IAPAndroidDependencies", callback.GetType().FullName);
             Assert.GreaterOrEqual(callback.callbackOrder, 0);
+        }
+
+        [Test]
+        public void IAPAndroidDependencies_DeclaresBillingClient830ForBilling8Compatibility()
+        {
+            Assembly asm = AppDomain.CurrentDomain.GetAssemblies()
+                .FirstOrDefault(a => string.Equals(a.GetName().Name, "IAPResolver", StringComparison.Ordinal));
+            Assert.IsNotNull(asm, "Expected Editor assembly 'IAPResolver' to be loaded.");
+
+            Type depsType = asm.GetType("IAPResolver.IAPAndroidDependencies");
+            Assert.IsNotNull(depsType, "Expected IAPResolver.IAPAndroidDependencies type.");
+            Assert.AreEqual("8.3.0", depsType.GetField("BillingLibraryVersion")?.GetRawConstantValue());
+            Assert.AreEqual(ExpectedBillingArtifact, depsType.GetField("GooglePlayBillingArtifact")?.GetRawConstantValue());
+
+            Type bootstrapType = asm.GetType("UnityEditor.Purchasing.IAPResolverBootstrap");
+            Assert.IsNotNull(bootstrapType, "Expected UnityEditor.Purchasing.IAPResolverBootstrap type.");
+            Assert.AreEqual("8.3.0",
+                bootstrapType.GetField("BillingLibraryVersion", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)?.GetRawConstantValue());
+
+            string gradlePath = Path.Combine(m_TempDir, "build.gradle");
+            File.WriteAllText(gradlePath, "dependencies {\n    implementation project(':unbound_compat')\n}\n");
+            CreateResolverCallback().OnPostGenerateGradleAndroidProject(m_TempDir);
+
+            string updated = File.ReadAllText(gradlePath);
+            StringAssert.Contains("com.android.billingclient:billing:8.3.0", updated);
+            StringAssert.DoesNotContain("com.android.billingclient:billing:7.1.1", updated);
         }
 
         [Test]
