@@ -116,12 +116,14 @@ def locate(name, version):
 def archive_files(folder, name=None):
     # Keep tests and private artifacts outside the shipped package.
     excluded = re.compile(r'^(?:tests?~?|qa|private|evidence|handoff|room[-_ ]?[ab]|logs?|'
-                          r'third[-_ ]?party|vendor|artifacts)(?:\.meta)?$', re.IGNORECASE)
+                          r'artifacts)(?:\.meta)?$', re.IGNORECASE)
+    top_level_excluded = re.compile(r'^(?:third[-_ ]?party|vendor)(?:\.meta)?$', re.IGNORECASE)
     blocked = {'.exe', '.dll', '.dylib', '.so', '.pdb', '.zip', '.gz', '.log', '.tgz',
                '.pem', '.pfx', '.key', '.env', '.pyc'}
     for path in sorted(folder.rglob('*')):
         relative = path.relative_to(folder)
-        if any(excluded.fullmatch(part) for part in relative.parts):
+        if (any(excluded.fullmatch(part) for part in relative.parts)
+                or top_level_excluded.fullmatch(relative.parts[0])):
             continue
         is_allowed_dll = (path.suffix.lower() == '.dll' and path.is_file()
                           and (name, relative.as_posix()) in ALLOWED_DLLS)

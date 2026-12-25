@@ -79,6 +79,27 @@ class ReleaseTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'found 2'):
             release.pack(self.tag, self.dist)
 
+    def test_preserve_nested_third_party_sources_and_exclude_top_level(self):
+        (self.source / 'ThirdParty').mkdir()
+        (self.source / 'ThirdParty' / 'private.json').write_text('{}')
+        (self.source / 'ThirdParty.meta').touch()
+        (self.source / 'vendor').mkdir()
+        (self.source / 'vendor' / 'internal.txt').write_text('internal')
+        nested = self.source / 'Runtime' / 'ThirdParty'
+        nested.mkdir(parents=True)
+        (nested / 'clipper.cs').write_text('namespace ClipperLib {}\n')
+        (nested / 'clipper.cs.meta').touch()
+
+        release.pack(self.tag, self.dist)
+        archive = self.dist / 'com.unbound.example-1.0.0.tar.gz'
+        with tarfile.open(archive) as package:
+            names = package.getnames()
+        self.assertIn('package/Runtime/ThirdParty/clipper.cs', names)
+        self.assertIn('package/Runtime/ThirdParty/clipper.cs.meta', names)
+        self.assertNotIn('package/ThirdParty/private.json', names)
+        self.assertNotIn('package/ThirdParty.meta', names)
+        self.assertNotIn('package/vendor/internal.txt', names)
+
     def test_license_requirements(self):
         data = json.loads(self.manifest.read_text())
         for license_id in ['', 'proprietary text', 'mit']:
