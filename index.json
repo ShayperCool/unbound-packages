@@ -1057,6 +1057,21 @@
       "supportedVersions": ">=2.1.0 <3.0.0",
       "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.xr.legacyinputhelpers@2.1.0/com.unbound.xr.legacyinputhelpers-2.1.0.tar.gz",
       "version": "2.1.0"
+    },
+    {
+      "compatVersion": "3.5.1",
+      "dependencies": {
+        "com.unity.modules.physics": "1.0.0"
+      },
+      "engine": ">=6.0.7",
+      "license": "MIT",
+      "name": "com.unbound.postprocessing",
+      "replaces": "com.unity.postprocessing",
+      "sha256": "9ab43880fe168de9a75fc38a5a56da77d86900592807b1d1f17c8be68e3785fb",
+      "size": 1490733,
+      "supportedVersions": ">=3.0.0 <4.0.0",
+      "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.postprocessing@3.5.2/com.unbound.postprocessing-3.5.2.tar.gz",
+      "version": "3.5.2"
     }
   ],
   "schema": 1
