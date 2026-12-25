@@ -72,10 +72,39 @@ float4 GetScaledScreenParams()
     return (_ScaledScreenParams.x > 0.0) ? _ScaledScreenParams : _ScreenParams;
 }
 
+void TransformScreenUV(inout float2 uv, float screenHeight)
+{
+    #if UNITY_UV_STARTS_AT_TOP
+    // On top-down UV APIs (Metal, Vulkan, D3D), screen-space textures
+    // (_CameraDepthTexture, _CameraNormalsTexture, _ScreenSpaceOcclusionTexture,
+    // _CameraOpaqueTexture) are rendered into flipped offscreen RTs (v=0 bottom,
+    // v=1 top). Direct backbuffer draws are unflipped (_ProjectionParams.x > 0,
+    // SV_Position.y=0 top), so flip Y to match offscreen texture orientation.
+    if (_ProjectionParams.x > 0.0)
+        uv.y = screenHeight - uv.y;
+    #endif
+}
+
+void TransformScreenUV(inout float2 uv)
+{
+    #if UNITY_UV_STARTS_AT_TOP
+    TransformScreenUV(uv, GetScaledScreenParams().y);
+    #endif
+}
+
+void TransformNormalizedScreenUV(inout float2 uv)
+{
+    #if UNITY_UV_STARTS_AT_TOP
+    TransformScreenUV(uv, 1.0);
+    #endif
+}
+
 float2 GetNormalizedScreenSpaceUV(float2 positionCS)
 {
     float4 sp = GetScaledScreenParams();
-    return positionCS.xy / max(sp.xy, float2(1.0, 1.0));
+    float2 uv = positionCS.xy / max(sp.xy, float2(1.0, 1.0));
+    TransformNormalizedScreenUV(uv);
+    return uv;
 }
 
 float2 GetNormalizedScreenSpaceUV(float4 positionCS)

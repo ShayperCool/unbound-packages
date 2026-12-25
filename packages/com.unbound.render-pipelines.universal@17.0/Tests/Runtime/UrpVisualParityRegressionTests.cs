@@ -2877,5 +2877,160 @@ namespace UnityEngine.Rendering.Universal.Tests
             Assert.Greater(c2DDownCenter.b, 0.70f, $"Separate Renderer2D overlay at renderScale=0.75 must fill center blue, got {c2DDownCenter}");
             Assert.Greater(c2DDownTopRight.b, 0.70f, $"Separate Renderer2D overlay at renderScale=0.75 must fill top-right (0.92,0.92), got {c2DDownTopRight}");
         }
+
+        private sealed class InjectScreenSpaceOcclusionPass : ScriptableRenderPass
+        {
+            public Texture OcclusionTexture;
+
+            public InjectScreenSpaceOcclusionPass()
+            {
+                renderPassEvent = RenderPassEvent.BeforeRenderingOpaques;
+            }
+
+            public override void Execute(ScriptableRenderContext context, ref RenderingData renderingData)
+            {
+                var cmd = CommandBufferPool.Get("InjectScreenSpaceOcclusion");
+                cmd.SetGlobalTexture("_ScreenSpaceOcclusionTexture", OcclusionTexture);
+                cmd.SetGlobalVector("_AmbientOcclusionParam", new Vector4(1f, 0f, 0f, 1f));
+                cmd.EnableShaderKeyword("_SCREEN_SPACE_OCCLUSION");
+                context.ExecuteCommandBuffer(cmd);
+                CommandBufferPool.Release(cmd);
+            }
+
+            public override void RecordRenderGraph(RenderGraphModule.RenderGraph renderGraph, ContextContainer frameData)
+            {
+                Shader.SetGlobalTexture("_ScreenSpaceOcclusionTexture", OcclusionTexture);
+                Shader.SetGlobalVector("_AmbientOcclusionParam", new Vector4(1f, 0f, 0f, 1f));
+                Shader.EnableKeyword("_SCREEN_SPACE_OCCLUSION");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Gpu3D_ScaleBiasRt_And_NormalizedScreenSpaceUV_Orientation()
+        {
+            var rd = Track(ScriptableObject.CreateInstance<UniversalRendererData>());
+            var asset = CreatePipeline(rd, hdr: false, shadows: false);
+            asset.msaaSampleCount = 1;
+            asset.renderScale = 1f;
+
+            var rt = Track(new RenderTexture(64, 64, 16, RenderTextureFormat.ARGB32));
+            rt.Create();
+
+            var camGo = Track(new GameObject("ScreenUvCam"));
+            camGo.transform.position = new Vector3(0f, 0f, -5f);
+            var cam = camGo.AddComponent<Camera>();
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = Color.black;
+            cam.targetTexture = rt;
+            var uacd = camGo.AddComponent<UniversalAdditionalCameraData>();
+            uacd.renderPostProcessing = false;
+
+            var dirLight = Track(new GameObject("ScreenUvLight")).AddComponent<Light>();
+            dirLight.type = LightType.Directional;
+            dirLight.intensity = 1.5f;
+            dirLight.transform.rotation = Quaternion.Euler(0f, 0f, 0f);
+
+            yield return null;
+
+            // 1. Rendering into a RenderTexture on top-down UV platforms uploads `_ScaleBiasRt = (-1, 1, -1, 1)`.
+            cam.Render();
+            Vector4 scaleBiasRt = Shader.GetGlobalVector("_ScaleBiasRt");
+            Vector4 expectedRt = SystemInfo.graphicsUVStartsAtTop
+                ? new Vector4(-1f, 1f, -1f, 1f)
+                : new Vector4(1f, 0f, 1f, 1f);
+            Assert.AreEqual(expectedRt, scaleBiasRt,
+                $"_ScaleBiasRt when rendering into a RenderTexture must match {expectedRt}, got {scaleBiasRt}");
+
+            // 2. Direct backbuffer (`renderIntoTexture == false`) uploads `_ScaleBiasRt = (1, 0, 1, 1)`.
+            var cmd = new CommandBuffer { name = "ScaleBiasDirectCheck" };
+            UniversalRenderPipeline.UploadCameraFrameGlobals(cmd, cam, 64, 64, renderIntoTexture: false);
+            Graphics.ExecuteCommandBuffer(cmd);
+            cmd.Dispose();
+            Vector4 scaleBiasDirect = Shader.GetGlobalVector("_ScaleBiasRt");
+            Assert.AreEqual(new Vector4(1f, 0f, 1f, 1f), scaleBiasDirect,
+                $"_ScaleBiasRt for direct backbuffer render must be (1, 0, 1, 1), got {scaleBiasDirect}");
+
+            // 3. Offscreen RT & direct backbuffer sampling of `_ScreenSpaceOcclusionTexture` via
+            //    `GetNormalizedScreenSpaceUV` must both keep top bright (mask y>=2 = 1) and
+            //    bottom dark (mask y<2 = 0) on top-down UV APIs (Metal / Vulkan).
+            var maskTex = Track(new Texture2D(2, 4, TextureFormat.RGBA32, false));
+            for (int y = 0; y < 4; y++)
+                for (int x = 0; x < 2; x++)
+                    maskTex.SetPixel(x, y, y >= 2 ? Color.white : Color.black);
+            maskTex.filterMode = FilterMode.Point;
+            maskTex.wrapMode = TextureWrapMode.Clamp;
+            maskTex.Apply();
+
+            var quad = Track(GameObject.CreatePrimitive(PrimitiveType.Quad));
+            quad.transform.position = Vector3.zero;
+            quad.transform.localScale = new Vector3(20f, 20f, 1f);
+            var litMat = Track(new Material(Shader.Find("Universal Render Pipeline/Lit")));
+            litMat.SetColor("_BaseColor", Color.white);
+            litMat.SetFloat("_Smoothness", 0f);
+            quad.GetComponent<MeshRenderer>().sharedMaterial = litMat;
+
+            var pass = new InjectScreenSpaceOcclusionPass { OcclusionTexture = maskTex };
+            var oldAo = Shader.GetGlobalTexture("_ScreenSpaceOcclusionTexture");
+            var oldParam = Shader.GetGlobalVector("_AmbientOcclusionParam");
+            bool oldKw = Shader.IsKeywordEnabled("_SCREEN_SPACE_OCCLUSION");
+            try
+            {
+                // 3a. Offscreen RT (`cam.targetTexture = rt`, `_ProjectionParams.x == -1`)
+                asset.GetRenderer(0).EnqueuePass(pass);
+                cam.Render();
+                var snapRt = Track(ReadBack(rt));
+                Color rtTop = SampleCenter(snapRt, 0.5f, 0.85f);
+                Color rtBottom = SampleCenter(snapRt, 0.5f, 0.15f);
+                Assert.Greater(rtTop.r, rtBottom.r + 0.15f,
+                    $"Offscreen RT sampling of _ScreenSpaceOcclusionTexture via GetNormalizedScreenSpaceUV must keep top bright and bottom dark, got top={rtTop} bottom={rtBottom}");
+
+                // 3b. Direct backbuffer (`cam.targetTexture = null`, `_ProjectionParams.x == +1`)
+                cam.targetTexture = null;
+                RenderPipelineManager.beginCameraRendering += EnqueueOnce;
+                try
+                {
+                    yield return new WaitForEndOfFrame();
+                    int sw = Mathf.Max(1, Screen.width);
+                    int sh = Mathf.Max(1, Screen.height);
+                    var screenTex = Track(new Texture2D(sw, sh, TextureFormat.RGBA32, false));
+                    screenTex.ReadPixels(new Rect(0, 0, sw, sh), 0, 0);
+                    screenTex.Apply();
+                    Color scrTop = SampleCenter(screenTex, 0.5f, 0.85f);
+                    Color scrBottom = SampleCenter(screenTex, 0.5f, 0.15f);
+                    Assert.Greater(scrTop.r, scrBottom.r + 0.15f,
+                        $"Direct backbuffer sampling of _ScreenSpaceOcclusionTexture via GetNormalizedScreenSpaceUV must keep top bright and bottom dark (not Y-inverted), got top={scrTop} bottom={scrBottom}");
+
+                    // 4. Screen camera with `supportsCameraOpaqueTexture = true` must allocate a
+                    //    sampleable intermediate RT (avoiding blitting from the unsampleable swapchain
+                    //    backbuffer, which produced HalfGray) and copy rows upright into
+                    //    `_CameraOpaqueTexture`: bright top half and dark bottom half.
+                    asset.supportsCameraOpaqueTexture = true;
+                    yield return new WaitForEndOfFrame();
+                    var opaqueTex = Shader.GetGlobalTexture("_CameraOpaqueTexture") as RenderTexture;
+                    Assert.IsNotNull(opaqueTex, "Direct backbuffer render with supportsCameraOpaqueTexture must populate _CameraOpaqueTexture");
+                    var opaqueSnap = Track(ReadBack(opaqueTex));
+                    Color opTop = SampleCenter(opaqueSnap, 0.5f, 0.85f);
+                    Color opBottom = SampleCenter(opaqueSnap, 0.5f, 0.15f);
+                    Assert.Greater(opTop.r, opBottom.r + 0.15f,
+                        $"_CameraOpaqueTexture copied from direct backbuffer must keep top bright and bottom dark (not Y-inverted), got top={opTop} bottom={opBottom}");
+                }
+                finally
+                {
+                    RenderPipelineManager.beginCameraRendering -= EnqueueOnce;
+                }
+            }
+            finally
+            {
+                if (!oldKw) Shader.DisableKeyword("_SCREEN_SPACE_OCCLUSION");
+                Shader.SetGlobalTexture("_ScreenSpaceOcclusionTexture", oldAo);
+                Shader.SetGlobalVector("_AmbientOcclusionParam", oldParam);
+            }
+
+            void EnqueueOnce(ScriptableRenderContext ctx, Camera c)
+            {
+                if (c == cam)
+                    asset.GetRenderer(0).EnqueuePass(pass);
+            }
+        }
     }
 }

@@ -63,6 +63,7 @@ float4 _ZBufferParams;
 float4 unity_OrthoParams;
 float4 _ScaledScreenParams;
 float4 _ScreenSize;
+float4 _ScaleBiasRt;
 float2 _GlobalMipBias;
 
 float4 unity_FogParams;

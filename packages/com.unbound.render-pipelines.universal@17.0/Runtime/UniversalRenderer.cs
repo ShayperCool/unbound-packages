@@ -1988,13 +1988,17 @@ namespace UnityEngine.Rendering.Universal
 
             // Copy opaque color buffer to _CameraOpaqueTexture when requested (for water/glass refraction)
             bool wantsOpaqueTex = !isOverlay && (
-                (asset != null && asset.supportsCameraOpaqueTexture)
-                || (camData != null && camData.requiresColorTexture)
+                (camData != null
+                    ? camData.requiresColorTexture
+                    : (asset != null && asset.supportsCameraOpaqueTexture))
                 || AnyQueuedPassRequires(ScriptableRenderPassInput.Color));
             if (wantsOpaqueTex)
             {
                 var opaqueRT = EnsureOpaqueTexture(rtW, rtH, uCam.isHdrEnabled);
-                cmd.Blit(colorTarget, opaqueRT);
+                if (!uCam.isTargetFlipped && SystemInfo.graphicsUVStartsAtTop)
+                    cmd.Blit(colorTarget, opaqueRT, new Vector2(1f, -1f), new Vector2(0f, 1f));
+                else
+                    cmd.Blit(colorTarget, opaqueRT);
                 cmd.SetGlobalTexture(s_CameraOpaqueTexId, opaqueRT);
                 cmd.SetGlobalVector(s_CameraOpaqueTexelSizeId, new Vector4(1f / opaqueRT.width, 1f / opaqueRT.height, opaqueRT.width, opaqueRT.height));
             }

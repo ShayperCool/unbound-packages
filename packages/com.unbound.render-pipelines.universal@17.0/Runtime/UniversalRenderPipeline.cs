@@ -245,6 +245,7 @@ namespace UnityEngine.Rendering.Universal
 
         private static readonly int s_ScreenSizeId = Shader.PropertyToID("_ScreenSize");
         private static readonly int s_ScaledScreenParamsId = Shader.PropertyToID("_ScaledScreenParams");
+        private static readonly int s_ScaleBiasRtId = Shader.PropertyToID("_ScaleBiasRt");
         private static readonly int s_GlobalMipBiasId = Shader.PropertyToID("_GlobalMipBias");
         private static readonly int s_WorldToCameraId = Shader.PropertyToID("unity_WorldToCamera");
         private static readonly int s_CameraToWorldId = Shader.PropertyToID("unity_CameraToWorld");
@@ -264,6 +265,8 @@ namespace UnityEngine.Rendering.Universal
             float h = Mathf.Max(1, scaledH);
             cmd.SetGlobalVector(s_ScreenSizeId, new Vector4(w, h, 1f / w, 1f / h));
             cmd.SetGlobalVector(s_ScaledScreenParamsId, new Vector4(w, h, 1f + 1f / w, 1f + 1f / h));
+            bool yflip = renderIntoTexture && SystemInfo.graphicsUVStartsAtTop;
+            cmd.SetGlobalVector(s_ScaleBiasRtId, yflip ? new Vector4(-1f, 1f, -1f, 1f) : new Vector4(1f, 0f, 1f, 1f));
             float clampedScale = mipBiasScale > 0.001f ? Mathf.Min(mipBiasScale, 1f) : 1f;
             float mipBias = Mathf.Abs(clampedScale - 1f) > 1e-4f ? Mathf.Log(clampedScale, 2f) : 0f;
             cmd.SetGlobalVector(s_GlobalMipBiasId, new Vector4(mipBias, clampedScale, 0f, 0f));
@@ -357,9 +360,13 @@ namespace UnityEngine.Rendering.Universal
                 ? AntialiasingMode.TemporalAntiAliasing
                 : (baseCamData != null ? baseCamData.antialiasing : AntialiasingMode.None);
             bool needsFxaa = aaMode == AntialiasingMode.FastApproximateAntialiasing;
+            bool requiresOpaqueTexture = baseCamData != null
+                ? baseCamData.requiresColorTexture
+                : (currentAsset != null && currentAsset.supportsCameraOpaqueTexture);
             bool useIntermediate = postProcessActive || needsUpscale || needsFxaa || useStp
                 || (renderer.requiresHdrIntermediate && baseCamera.targetTexture == null && currentAsset != null && currentAsset.supportsHDR && baseCamera.allowHDR)
                 || sampledColor
+                || (screenTarget && requiresOpaqueTexture && renderer.SupportsCameraOpaque())
                 || (renderer is UniversalRenderer forward && forward.RequiresIntermediate(baseCamera, currentAsset));
 
             RenderTargetIdentifier finalTarget = baseCamera.targetTexture != null
@@ -402,7 +409,7 @@ namespace UnityEngine.Rendering.Universal
             uCamData.isDefaultViewport = baseCamera.rect == new Rect(0f, 0f, 1f, 1f);
             uCamData.maxShadowDistance = currentAsset != null ? Mathf.Min(currentAsset.shadowDistance, baseCamera.farClipPlane) : 0f;
             uCamData.requiresDepthTexture = (baseCamData != null && baseCamData.requiresDepthTexture) || (currentAsset != null && currentAsset.supportsCameraDepthTexture);
-            uCamData.requiresOpaqueTexture = (baseCamData != null && baseCamData.requiresColorTexture) || (currentAsset != null && currentAsset.supportsCameraOpaqueTexture);
+            uCamData.requiresOpaqueTexture = requiresOpaqueTexture;
             uCamData.volumeLayerMask = volMask;
             uCamData.volumeTrigger = volTrigger;
             uCamData.resolveFinalTarget = true;
