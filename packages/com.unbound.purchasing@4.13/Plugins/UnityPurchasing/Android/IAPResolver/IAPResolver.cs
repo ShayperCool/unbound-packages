@@ -17,7 +17,7 @@ namespace IAPResolver
     {
         public const string BillingLibraryGroup = "com.android.billingclient";
         public const string BillingLibraryArtifact = "billing";
-        public const string BillingLibraryVersion = "8.3.0";
+        public const string BillingLibraryVersion = "7.1.1";
         public const string GooglePlayBillingArtifact =
             BillingLibraryGroup + ":" + BillingLibraryArtifact + ":" + BillingLibraryVersion;
 

@@ -1,0 +1,19 @@
+{
+  "name": "UnityEngine.Purchasing.Codeless",
+  "rootNamespace": "UnityEngine.Purchasing",
+  "references": [
+    "Unity.Services.Core",
+    "UnityEngine.Purchasing",
+    "UnityEngine.Purchasing.Stores",
+    "UnityEngine.UI"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

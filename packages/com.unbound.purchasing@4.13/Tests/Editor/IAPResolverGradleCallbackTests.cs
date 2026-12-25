@@ -17,7 +17,7 @@ namespace UnityEngine.Purchasing.RegressionTests
     [TestFixture]
     public class IAPResolverGradleCallbackTests
     {
-        private const string ExpectedBillingArtifact = "com.android.billingclient:billing:8.3.0";
+        private const string ExpectedBillingArtifact = "com.android.billingclient:billing:7.1.1";
         private const string BillingCoordinatePrefix = "com.android.billingclient:billing";
 
         private string m_TempDir;
@@ -73,7 +73,7 @@ namespace UnityEngine.Purchasing.RegressionTests
         }
 
         [Test]
-        public void IAPAndroidDependencies_DeclaresBillingClient830ForBilling8Compatibility()
+        public void IAPAndroidDependencies_DeclaresBillingClient711ForBilling7Compatibility()
         {
             Assembly asm = AppDomain.CurrentDomain.GetAssemblies()
                 .FirstOrDefault(a => string.Equals(a.GetName().Name, "IAPResolver", StringComparison.Ordinal));
@@ -81,12 +81,12 @@ namespace UnityEngine.Purchasing.RegressionTests
 
             Type depsType = asm.GetType("IAPResolver.IAPAndroidDependencies");
             Assert.IsNotNull(depsType, "Expected IAPResolver.IAPAndroidDependencies type.");
-            Assert.AreEqual("8.3.0", depsType.GetField("BillingLibraryVersion")?.GetRawConstantValue());
+            Assert.AreEqual("7.1.1", depsType.GetField("BillingLibraryVersion")?.GetRawConstantValue());
             Assert.AreEqual(ExpectedBillingArtifact, depsType.GetField("GooglePlayBillingArtifact")?.GetRawConstantValue());
 
             Type bootstrapType = asm.GetType("UnityEditor.Purchasing.IAPResolverBootstrap");
             Assert.IsNotNull(bootstrapType, "Expected UnityEditor.Purchasing.IAPResolverBootstrap type.");
-            Assert.AreEqual("8.3.0",
+            Assert.AreEqual("7.1.1",
                 bootstrapType.GetField("BillingLibraryVersion", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)?.GetRawConstantValue());
 
             string gradlePath = Path.Combine(m_TempDir, "build.gradle");
@@ -94,8 +94,24 @@ namespace UnityEngine.Purchasing.RegressionTests
             CreateResolverCallback().OnPostGenerateGradleAndroidProject(m_TempDir);
 
             string updated = File.ReadAllText(gradlePath);
-            StringAssert.Contains("com.android.billingclient:billing:8.3.0", updated);
-            StringAssert.DoesNotContain("com.android.billingclient:billing:7.1.1", updated);
+            StringAssert.Contains("com.android.billingclient:billing:7.1.1", updated);
+            StringAssert.DoesNotContain("com.android.billingclient:billing:8.3.0", updated);
+        }
+
+        [Test]
+        public void StandardPurchasingModule_ReportsV413PackageVersion()
+        {
+            ConstructorInfo ctor = typeof(StandardPurchasingModule)
+                .GetConstructors(BindingFlags.Instance | BindingFlags.NonPublic)
+                .FirstOrDefault(c =>
+                {
+                    ParameterInfo[] parameters = c.GetParameters();
+                    return parameters.Length == 2 && parameters[1].ParameterType == typeof(AppStore);
+                });
+            Assert.IsNotNull(ctor, "Expected private StandardPurchasingModule(UnityUtil, AppStore) constructor.");
+
+            var module = (StandardPurchasingModule)ctor.Invoke(new object[] { null, AppStore.fake });
+            Assert.AreEqual("4.13.0", module.Version);
         }
 
         [Test]

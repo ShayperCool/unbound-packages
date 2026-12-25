@@ -1,0 +1,18 @@
+{
+  "name": "UnityEngine.Purchasing.WinRTStub",
+  "rootNamespace": "UnityEngine.Purchasing.Default",
+  "references": [
+    "UnityEngine.Purchasing.WinRTCore"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [
+    "WSA"
+  ],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

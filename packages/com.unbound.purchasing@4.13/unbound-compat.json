@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "replaces": "com.unity.purchasing",
   "compatVersion": "4.13.0",
-  "supportedVersions": ">=4.0.0 <5.0.0",
+  "supportedVersions": ">=4.0.0 <4.14.0",
   "virtualPathAlias": true,
   "asmdefGuidMap": {
     "059c931883a8a274690376c0592ea9a0": "Runtime/Codeless/UnityEngine.Purchasing.Codeless.asmdef",

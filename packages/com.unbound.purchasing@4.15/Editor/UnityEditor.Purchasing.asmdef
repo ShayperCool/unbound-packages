@@ -1,0 +1,32 @@
+{
+  "name": "UnityEditor.Purchasing",
+  "rootNamespace": "UnityEditor.Purchasing",
+  "references": [
+    "Purchasing.Common",
+    "Unity.Services.Core.Editor",
+    "UnityEngine.Purchasing",
+    "UnityEngine.Purchasing.Codeless",
+    "UnityEngine.Purchasing.Security",
+    "UnityEngine.Purchasing.SecurityCore",
+    "UnityEngine.Purchasing.SecurityStub",
+    "UnityEngine.Purchasing.Stores",
+    "UnityEngine.UI"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [
+    {
+      "name": "com.unity.services.core",
+      "expression": "1.0.0-pre",
+      "define": "SERVICES_SDK_CORE_ENABLED"
+    }
+  ],
+  "noEngineReferences": false
+}

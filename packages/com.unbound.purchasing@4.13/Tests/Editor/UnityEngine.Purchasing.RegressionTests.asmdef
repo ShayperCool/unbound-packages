@@ -3,6 +3,7 @@
   "rootNamespace": "UnityEngine.Purchasing.RegressionTests",
   "references": [
     "UnityEngine.Purchasing",
+    "UnityEngine.Purchasing.Stores",
     "IAPResolver",
     "UnityEngine.TestRunner",
     "UnityEditor.TestRunner"
