@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using UnityEditor.Build.Content;
 using UnityEditor.Build.Pipeline.Injector;
 using UnityEditor.Build.Pipeline.Interfaces;
+using UnityEditor.Build.Pipeline.Utilities;
 
 namespace UnityEditor.Build.Pipeline.Tasks
 {
@@ -33,7 +34,7 @@ namespace UnityEditor.Build.Pipeline.Tasks
                 CollectMonoScripts(kvp.Value?.referencedObjects);
 
             foreach (var kvp in m_DependencyData.SceneInfo)
-                CollectMonoScripts(kvp.Value.referencedObjects);
+                CollectMonoScripts(PlayerDependencyHelper.GetSceneReferencedObjects(m_DependencyData, kvp.Key));
 
             return ReturnCode.Success;
         }

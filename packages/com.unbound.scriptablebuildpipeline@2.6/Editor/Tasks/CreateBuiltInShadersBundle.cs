@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEditor.Build.Content;
 using UnityEditor.Build.Pipeline.Injector;
 using UnityEditor.Build.Pipeline.Interfaces;
+using UnityEditor.Build.Pipeline.Utilities;
 using UnityEditor.Build.Utilities;
 using UnityEngine;
 
@@ -37,7 +38,7 @@ namespace UnityEditor.Build.Pipeline.Tasks
                 CollectBuiltInShaders(kvp.Value?.referencedObjects);
 
             foreach (var kvp in m_DependencyData.SceneInfo)
-                CollectBuiltInShaders(kvp.Value.referencedObjects);
+                CollectBuiltInShaders(PlayerDependencyHelper.GetSceneReferencedObjects(m_DependencyData, kvp.Key));
 
             return ReturnCode.Success;
         }
