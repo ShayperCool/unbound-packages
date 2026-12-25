@@ -13,6 +13,10 @@ namespace UnityEditor.Build.Pipeline
         public Dictionary<GUID, BuildUsageTagSet> AssetUsage { get; }
         public Dictionary<GUID, SceneDependencyInfo> SceneInfo { get; }
         public Dictionary<GUID, BuildUsageTagSet> SceneUsage { get; }
+        internal Dictionary<GUID, ObjectIdentifier[]> ResolvedSceneReferences { get; }
+        internal Dictionary<GUID, HashSet<ObjectIdentifier>> LocalImplicitReferences { get; }
+        internal Dictionary<GUID, HashSet<long>> ValidLocalIdsCache { get; }
+        internal Dictionary<ObjectIdentifier, ObjectIdentifier[]> DirectDependenciesCache { get; }
         public Dictionary<GUID, Hash128> DependencyHash { get; }
         public BuildUsageCache DependencyUsageCache { get; }
         public BuildUsageTagGlobal GlobalUsage { get; set; }
@@ -23,6 +27,10 @@ namespace UnityEditor.Build.Pipeline
             AssetUsage = new Dictionary<GUID, BuildUsageTagSet>();
             SceneInfo = new Dictionary<GUID, SceneDependencyInfo>();
             SceneUsage = new Dictionary<GUID, BuildUsageTagSet>();
+            ResolvedSceneReferences = new Dictionary<GUID, ObjectIdentifier[]>();
+            LocalImplicitReferences = new Dictionary<GUID, HashSet<ObjectIdentifier>>();
+            ValidLocalIdsCache = new Dictionary<GUID, HashSet<long>>();
+            DirectDependenciesCache = new Dictionary<ObjectIdentifier, ObjectIdentifier[]>();
             DependencyHash = new Dictionary<GUID, Hash128>();
             DependencyUsageCache = new BuildUsageCache();
         }

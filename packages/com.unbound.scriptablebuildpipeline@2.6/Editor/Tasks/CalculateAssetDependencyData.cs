@@ -53,6 +53,11 @@ namespace UnityEditor.Build.Pipeline.Tasks
             var bundleContent = m_Content as IBundleBuildContent;
             var target = m_Parameters.Target;
             var typeDb = m_Parameters.ScriptInfo;
+            bool nonRecursive = m_Parameters.NonRecursiveDependencies;
+            var explicitAssetGuids = PlayerDependencyHelper.CollectExplicitBundleAssetGuids(m_Content);
+            var bdd = m_DependencyData as BuildDependencyData;
+            var validLocalIdsByGuid = bdd?.ValidLocalIdsCache ?? new Dictionary<GUID, HashSet<long>>();
+            var directDepCache = bdd?.DirectDependenciesCache ?? new Dictionary<ObjectIdentifier, ObjectIdentifier[]>();
 
             for (int i = 0; i < m_Content.Assets.Count; i++)
             {
@@ -63,9 +68,26 @@ namespace UnityEditor.Build.Pipeline.Tasks
                 string path = AssetDatabase.GUIDToAssetPath(asset.ToString());
                 var included = ContentBuildInterface.GetPlayerObjectIdentifiersInAsset(asset, target)
                     ?? Array.Empty<ObjectIdentifier>();
-                var referenced = included.Length > 0
-                    ? (ContentBuildInterface.GetPlayerDependenciesForObjects(included, target, typeDb) ?? Array.Empty<ObjectIdentifier>())
-                    : Array.Empty<ObjectIdentifier>();
+                if (!validLocalIdsByGuid.ContainsKey(asset))
+                {
+                    var ownIds = new HashSet<long>();
+                    for (int k = 0; k < included.Length; k++)
+                        ownIds.Add(included[k].localIdentifierInFile);
+                    validLocalIdsByGuid[asset] = ownIds;
+                }
+
+                var referenced = PlayerDependencyHelper.CollectAssetDependencies(
+                    included,
+                    target,
+                    typeDb,
+                    nonRecursive,
+                    explicitAssetGuids,
+                    validLocalIdsByGuid,
+                    directDepCache,
+                    out var localImplicit);
+
+                if (localImplicit != null && bdd != null)
+                    bdd.LocalImplicitReferences[asset] = localImplicit;
 
                 string address = path ?? string.Empty;
                 if (bundleContent != null && bundleContent.Addresses.TryGetValue(asset, out var customAddr) && !string.IsNullOrEmpty(customAddr))

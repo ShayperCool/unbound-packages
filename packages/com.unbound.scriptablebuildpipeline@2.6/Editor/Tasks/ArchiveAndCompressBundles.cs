@@ -69,6 +69,8 @@ namespace UnityEditor.Build.Pipeline.Tasks
 
             var bundleToFiles = new Dictionary<string, List<ResourceFile>>();
             var objectToBundle = new Dictionary<ObjectIdentifier, string>();
+            var implicitOwnerCandidates = new Dictionary<ObjectIdentifier, string>();
+            var duplicatedImplicitObjects = new HashSet<ObjectIdentifier>();
             var bundleOwnObjects = new Dictionary<string, HashSet<ObjectIdentifier>>(StringComparer.Ordinal);
 
             // Prefer explicitly-owned bundle assets in objectToBundle so shared unbundled duplicates don't misattribute ownership
@@ -113,15 +115,42 @@ namespace UnityEditor.Build.Pipeline.Tasks
                         list.Add(writeResult.resourceFiles[i]);
                 }
 
+                bool isRelocatedBundle = m_Content?.BundleLayout == null || !m_Content.BundleLayout.ContainsKey(bundleName);
                 if (bundleWriteData.FileToObjects.TryGetValue(internalFile, out var objects) && objects != null)
                 {
                     for (int i = 0; i < objects.Count; i++)
                     {
-                        ownSet.Add(objects[i]);
-                        if (!objectToBundle.ContainsKey(objects[i]))
-                            objectToBundle[objects[i]] = bundleName;
+                        var obj = objects[i];
+                        ownSet.Add(obj);
+                        if (objectToBundle.ContainsKey(obj))
+                            continue;
+                        if (isRelocatedBundle)
+                        {
+                            objectToBundle[obj] = bundleName;
+                        }
+                        else if (!duplicatedImplicitObjects.Contains(obj))
+                        {
+                            if (implicitOwnerCandidates.TryGetValue(obj, out var prevBundle))
+                            {
+                                if (!string.Equals(prevBundle, bundleName, StringComparison.Ordinal))
+                                {
+                                    implicitOwnerCandidates.Remove(obj);
+                                    duplicatedImplicitObjects.Add(obj);
+                                }
+                            }
+                            else
+                            {
+                                implicitOwnerCandidates[obj] = bundleName;
+                            }
+                        }
                     }
                 }
+            }
+
+            foreach (var kvp in implicitOwnerCandidates)
+            {
+                if (!objectToBundle.ContainsKey(kvp.Key))
+                    objectToBundle[kvp.Key] = kvp.Value;
             }
 
             if (m_Content?.AdditionalFiles != null)
@@ -217,9 +246,11 @@ namespace UnityEditor.Build.Pipeline.Tasks
                             }
                         }
                     }
-                    else if (m_DependencyData.SceneInfo.TryGetValue(guid, out var sceneInfo) && sceneInfo.referencedObjects != null)
+                    else if (m_DependencyData.SceneInfo.ContainsKey(guid))
                     {
-                        var refs = sceneInfo.referencedObjects;
+                        var refs = PlayerDependencyHelper.GetSceneReferencedObjects(m_DependencyData, guid);
+                        if (refs == null)
+                            continue;
                         for (int j = 0; j < refs.Count; j++)
                         {
                             if (ownSet != null && ownSet.Contains(refs[j]))
