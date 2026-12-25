@@ -1,5 +1,6 @@
 // Clean-room Unbound Addressables 1.x/2.x compat symbol regression tests (MIT License)
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
@@ -338,6 +339,124 @@ namespace UnityEngine.AddressableAssets.RegressionTests
 
             fresh.ResourceManager.Dispose();
             explicitImpl.ResourceManager.Dispose();
+        }
+
+        private sealed class FixedSizeData : ILocationSizeData
+        {
+            private readonly long m_Size;
+            public FixedSizeData(long size) => m_Size = size;
+            public long ComputeSize(IResourceLocation location, ResourceManager resourceManager) => m_Size;
+        }
+
+        [Test]
+        public void GetDownloadSizeAsync_UnknownOrInvalidKey_FailsWithInvalidKeyException_WhileValidKeysSucceed()
+        {
+            var depShared = new ResourceLocationBase("shared_bundle", "remote://shared.bundle", "TestProvider", typeof(object))
+            {
+                Data = new FixedSizeData(2048L)
+            };
+            var remoteA = new ResourceLocationBase("remote_a", "remote://a.asset", "TestProvider", typeof(object), depShared)
+            {
+                Data = new FixedSizeData(512L)
+            };
+            var remoteB = new ResourceLocationBase("remote_b", "remote://b.asset", "TestProvider", typeof(object), depShared)
+            {
+                Data = new FixedSizeData(1024L)
+            };
+            var localAsset = new ResourceLocationBase("local_asset", "local://cached.asset", "TestProvider", typeof(object));
+
+            var map = new ResourceLocationMap("download_size_test_map");
+            map.Add("remote_a", remoteA);
+            map.Add("remote_b", remoteB);
+            map.Add("local_asset", localAsset);
+            Addressables.AddResourceLocator(map);
+
+            // 1. Unknown string key -> Failed with InvalidKeyException (and faulted Task)
+            var unknownStrHandle = Addressables.GetDownloadSizeAsync("does_not_exist");
+            Assert.AreEqual(0L, unknownStrHandle.WaitForCompletion());
+            Assert.AreEqual(AsyncOperationStatus.Failed, unknownStrHandle.Status,
+                "GetDownloadSizeAsync(unknown string) must fail rather than returning Succeeded 0L.");
+            Assert.IsInstanceOf<InvalidKeyException>(unknownStrHandle.OperationException);
+            Assert.AreEqual("does_not_exist", ((InvalidKeyException)unknownStrHandle.OperationException).Key);
+            Assert.IsTrue(unknownStrHandle.Task.IsFaulted, "Awaiting GetDownloadSizeAsync(unknown).Task must fault.");
+            Assert.IsInstanceOf<InvalidKeyException>(unknownStrHandle.Task.Exception?.InnerException);
+            Addressables.Release(unknownStrHandle);
+
+            // 2. Unknown object key & null keys -> Failed with InvalidKeyException
+            var unknownObjHandle = Addressables.GetDownloadSizeAsync((object)"missing_obj_key");
+            unknownObjHandle.WaitForCompletion();
+            Assert.AreEqual(AsyncOperationStatus.Failed, unknownObjHandle.Status);
+            Assert.IsInstanceOf<InvalidKeyException>(unknownObjHandle.OperationException);
+            Addressables.Release(unknownObjHandle);
+
+            var nullStrHandle = Addressables.GetDownloadSizeAsync((string)null);
+            nullStrHandle.WaitForCompletion();
+            Assert.AreEqual(AsyncOperationStatus.Failed, nullStrHandle.Status);
+            Assert.IsInstanceOf<InvalidKeyException>(nullStrHandle.OperationException);
+            Addressables.Release(nullStrHandle);
+
+            var nullEnumHandle = Addressables.GetDownloadSizeAsync((IEnumerable)null);
+            nullEnumHandle.WaitForCompletion();
+            Assert.AreEqual(AsyncOperationStatus.Failed, nullEnumHandle.Status);
+            Assert.IsInstanceOf<InvalidKeyException>(nullEnumHandle.OperationException);
+            Addressables.Release(nullEnumHandle);
+
+            // 3. Unknown AssetReference (IKeyEvaluator) -> Failed with InvalidKeyException
+            var missingRef = new AssetReference("0000000000000000000000000000dead");
+            var missingRefHandle = Addressables.GetDownloadSizeAsync((object)missingRef);
+            missingRefHandle.WaitForCompletion();
+            Assert.AreEqual(AsyncOperationStatus.Failed, missingRefHandle.Status);
+            Assert.IsInstanceOf<InvalidKeyException>(missingRefHandle.OperationException);
+            Addressables.Release(missingRefHandle);
+
+            // 4. IEnumerable containing both a valid key and an unknown key -> Failed with InvalidKeyException for the unknown key
+            var mixedHandle = Addressables.GetDownloadSizeAsync((IEnumerable)new object[] { "local_asset", "missing_in_batch" });
+            mixedHandle.WaitForCompletion();
+            Assert.AreEqual(AsyncOperationStatus.Failed, mixedHandle.Status,
+                "GetDownloadSizeAsync(IEnumerable) must fail if any element key cannot be resolved.");
+            Assert.IsInstanceOf<InvalidKeyException>(mixedHandle.OperationException);
+            Assert.AreEqual("missing_in_batch", ((InvalidKeyException)mixedHandle.OperationException).Key);
+            Addressables.Release(mixedHandle);
+
+            // 5. IEnumerable containing a string passed via object overload -> Failed with InvalidKeyException
+            var boxedEnumUnknown = Addressables.GetDownloadSizeAsync((object)new List<string> { "missing_boxed" });
+            boxedEnumUnknown.WaitForCompletion();
+            Assert.AreEqual(AsyncOperationStatus.Failed, boxedEnumUnknown.Status);
+            Assert.IsInstanceOf<InvalidKeyException>(boxedEnumUnknown.OperationException);
+            Addressables.Release(boxedEnumUnknown);
+
+            // 6. Control: valid local/already-cached key returns Succeeded with 0L
+            var localHandle = Addressables.GetDownloadSizeAsync("local_asset");
+            long localSize = localHandle.WaitForCompletion();
+            Assert.AreEqual(AsyncOperationStatus.Succeeded, localHandle.Status);
+            Assert.IsNull(localHandle.OperationException);
+            Assert.AreEqual(0L, localSize);
+            Addressables.Release(localHandle);
+
+            // 7. Control: valid remote keys return Succeeded with deduplicated summed download size
+            var singleRemoteHandle = Addressables.GetDownloadSizeAsync("remote_a");
+            long singleRemoteSize = singleRemoteHandle.WaitForCompletion();
+            Assert.AreEqual(AsyncOperationStatus.Succeeded, singleRemoteHandle.Status);
+            Assert.AreEqual(2048L + 512L, singleRemoteSize);
+            Addressables.Release(singleRemoteHandle);
+
+            var batchRemoteHandle = Addressables.GetDownloadSizeAsync((IEnumerable)new[] { "remote_a", "remote_b" });
+            long batchRemoteSize = batchRemoteHandle.WaitForCompletion();
+            Assert.AreEqual(AsyncOperationStatus.Succeeded, batchRemoteHandle.Status);
+            Assert.AreEqual(2048L + 512L + 1024L, batchRemoteSize, "Shared dependency size must be counted once.");
+            Addressables.Release(batchRemoteHandle);
+
+            // 8. Control: direct IResourceLocation and empty IEnumerable return Succeeded
+            var directLocHandle = Addressables.GetDownloadSizeAsync((object)remoteA);
+            Assert.AreEqual(2048L + 512L, directLocHandle.WaitForCompletion());
+            Assert.AreEqual(AsyncOperationStatus.Succeeded, directLocHandle.Status);
+            Addressables.Release(directLocHandle);
+
+            var emptyListHandle = Addressables.GetDownloadSizeAsync((IEnumerable)Array.Empty<string>());
+            Assert.AreEqual(0L, emptyListHandle.WaitForCompletion());
+            Assert.AreEqual(AsyncOperationStatus.Succeeded, emptyListHandle.Status);
+            Assert.IsNull(emptyListHandle.OperationException);
+            Addressables.Release(emptyListHandle);
         }
     }
 }

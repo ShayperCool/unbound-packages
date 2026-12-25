@@ -863,17 +863,58 @@ namespace UnityEngine.AddressableAssets
             if (key is IEnumerable enumerable && !(key is string))
                 return GetDownloadSizeAsync(enumerable);
 
-            if (!GetResourceLocations(key, null, out var locs) || locs == null)
-                return m_ResourceManager.CreateCompletedOperation(0L, string.Empty);
+            if (!GetResourceLocations(key, null, out var locs) || locs == null || locs.Count == 0)
+                return m_ResourceManager.CreateCompletedOperationWithException<long>(0L, new InvalidKeyException(key, typeof(object)));
             return ComputeDownloadSize(locs);
         }
 
         public AsyncOperationHandle<long> GetDownloadSizeAsync(IEnumerable keys)
         {
             EnsureInitialized();
-            if (!GetResourceLocations(keys, null, Addressables.MergeMode.Union, out var locs) || locs == null)
+            if (keys == null)
+                return m_ResourceManager.CreateCompletedOperationWithException<long>(0L, new InvalidKeyException(null, typeof(object)));
+            if (keys is string singleKey)
+                return GetDownloadSizeAsync((object)singleKey);
+
+            List<IResourceLocation> allLocations = null;
+            foreach (var key in keys)
+            {
+                if (key is IResourceLocation directLoc)
+                {
+                    if (allLocations == null)
+                        allLocations = new List<IResourceLocation>();
+                    allLocations.Add(directLoc);
+                    continue;
+                }
+
+                if (key is IList<IResourceLocation> directList)
+                {
+                    for (int i = 0; i < directList.Count; i++)
+                    {
+                        var dl = directList[i];
+                        if (dl != null)
+                        {
+                            if (allLocations == null)
+                                allLocations = new List<IResourceLocation>();
+                            allLocations.Add(dl);
+                        }
+                    }
+                    continue;
+                }
+
+                if (!GetResourceLocations(key, null, out var locs) || locs == null || locs.Count == 0)
+                    return m_ResourceManager.CreateCompletedOperationWithException<long>(0L, new InvalidKeyException(key, typeof(object)));
+
+                if (allLocations == null)
+                    allLocations = new List<IResourceLocation>(locs.Count);
+                for (int i = 0; i < locs.Count; i++)
+                    allLocations.Add(locs[i]);
+            }
+
+            if (allLocations == null || allLocations.Count == 0)
                 return m_ResourceManager.CreateCompletedOperation(0L, string.Empty);
-            return ComputeDownloadSize(locs);
+
+            return ComputeDownloadSize(allLocations);
         }
 
         private AsyncOperationHandle<long> ComputeDownloadSize(IList<IResourceLocation> locations)
