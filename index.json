@@ -1,0 +1,26 @@
+{
+  "packages": [
+    {
+      "compatVersion": "9.1.2",
+      "dependencies": {
+        "com.unbound.burst": "1.8.30",
+        "com.unbound.mathematics": "1.3.2",
+        "com.unity.modules.animation": "1.0.0",
+        "com.unity.modules.imageconversion": "1.0.0",
+        "com.unity.modules.imgui": "1.0.0",
+        "com.unity.modules.jsonserialize": "1.0.0",
+        "com.unity.modules.uielements": "1.0.0"
+      },
+      "engine": ">=6.0.7",
+      "license": "MIT",
+      "name": "com.unbound.2d.common",
+      "replaces": "com.unity.2d.common",
+      "sha256": "0c408d7cdc75aa2ebd36499da9a1ba3fec6c9aabe6e0eae0446d2fc03a49e74c",
+      "size": 60695,
+      "supportedVersions": ">=9.0.0 <10.0.0",
+      "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.2d.common@9.1.2/com.unbound.2d.common-9.1.2.tar.gz",
+      "version": "9.1.2"
+    }
+  ],
+  "schema": 1
+}
