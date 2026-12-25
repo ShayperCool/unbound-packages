@@ -107,6 +107,48 @@ class ReleaseTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'published archive'):
                 release.promote(merged, doc, self.tag)
 
+    def test_dll_allowlist(self):
+        runtime = self.source / 'Runtime'
+        runtime.mkdir()
+        unknown = runtime / 'Unknown.dll'
+        unknown.write_bytes(b'MZ')
+        with self.assertRaisesRegex(ValueError, 'Unsafe'):
+            release.pack(self.tag, self.dist)
+        unknown.unlink()
+
+        allowed_pkg = self.source.parent / 'com.unbound.newtonsoft-json'
+        allowed_pkg.mkdir()
+        (allowed_pkg / 'LICENSE.md').write_text('MIT')
+        (allowed_pkg / 'package.json').write_text(json.dumps(dict(
+            name='com.unbound.newtonsoft-json', version='3.2.1', license='MIT')))
+        (allowed_pkg / 'unbound-compat.json').write_text(json.dumps(dict(
+            schemaVersion=1, replaces='com.unity.nuget.newtonsoft-json',
+            compatVersion='3.2.1', supportedVersions='>=3.0.0 <4.0.0')))
+        (allowed_pkg / 'Runtime').mkdir()
+        (allowed_pkg / 'Runtime' / 'Newtonsoft.Json.dll').write_bytes(b'MZ')
+        packed = release.pack('com.unbound.newtonsoft-json@3.2.1', self.dist)
+        self.assertEqual(packed['packages'][0]['name'], 'com.unbound.newtonsoft-json')
+        archive = self.dist / 'com.unbound.newtonsoft-json-3.2.1.tar.gz'
+        with tarfile.open(archive) as package:
+            self.assertIn('package/Runtime/Newtonsoft.Json.dll', package.getnames())
+
+    def test_prerelease_compat_and_supported_versions(self):
+        data = json.loads(self.compat.read_text())
+        self.compat.write_text(json.dumps(dict(
+            data, compatVersion='0.70.0-preview.7', supportedVersions='>=0.0.1 <1.0.0')))
+        entry = release.pack(self.tag, self.dist)['packages'][0]
+        self.assertEqual(entry['compatVersion'], '0.70.0-preview.7')
+
+        self.compat.write_text(json.dumps(dict(
+            data, compatVersion='2.0.0-preview.25', supportedVersions='>=2.0.0-preview.1 <3.0.0')))
+        entry = release.pack(self.tag, self.dist)['packages'][0]
+        self.assertEqual(entry['supportedVersions'], '>=2.0.0-preview.1 <3.0.0')
+
+        self.compat.write_text(json.dumps(dict(
+            data, compatVersion='1.0.0-preview.1', supportedVersions='>=0.0.1 <1.0.0')))
+        with self.assertRaisesRegex(ValueError, 'outside supportedVersions'):
+            release.pack(self.tag, self.dist)
+
 
 if __name__ == '__main__':
     unittest.main()

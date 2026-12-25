@@ -1,6 +1,6 @@
 {
   "name": "com.unbound.vectorgraphics",
-  "version": "2.0.0-preview.25",
+  "version": "2.0.0",
   "displayName": "Unbound Vector Graphics",
   "description": "Clean-room MIT-licensed Unbound replacement for Vector Graphics (2.0), providing an SVG 1.1 parser, 2D vector tessellator, gradient/texture atlas generator, GPU rasterizer, UGUI SVGImage component, and SVG ScriptedImporter.",
   "unity": "2019.4",

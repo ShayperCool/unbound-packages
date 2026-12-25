@@ -16,6 +16,35 @@ import release_index as registry
 ROOT = Path(__file__).resolve().parents[1]
 BASE = 'https://github.com/ShayperCool/unbound-packages/releases/download'
 RECEIPT = 'package-index.json'
+ALLOWED_DLLS = frozenset({
+    ('com.unbound.burst', 'Editor/CompatCecil/Unity.Burst.Cecil.dll'),
+    ('com.unbound.burst', 'Editor/CompatCecil/Unity.Burst.Cecil.Mdb.dll'),
+    ('com.unbound.burst', 'Editor/CompatCecil/Unity.Burst.Cecil.Pdb.dll'),
+    ('com.unbound.burst', 'Editor/CompatCecil/Unity.Burst.Cecil.Rocks.dll'),
+    ('com.unbound.ext.nunit', 'Runtime/nunit.framework.dll'),
+    ('com.unbound.localization', 'Editor/Unity.Localization.ThirdParty.Editor.dll'),
+    ('com.unbound.mono-cecil', 'Mono.Cecil.dll'),
+    ('com.unbound.mono-cecil', 'Mono.Cecil.Mdb.dll'),
+    ('com.unbound.mono-cecil', 'Mono.Cecil.Pdb.dll'),
+    ('com.unbound.mono-cecil', 'Mono.Cecil.Rocks.dll'),
+    ('com.unbound.newtonsoft-json', 'Runtime/Newtonsoft.Json.dll'),
+})
+
+
+def version_in_supported(compat_version, supported):
+    compat = Version(compat_version)
+    bounds = []
+    for branch in supported.split(' || '):
+        low_tok, high_tok = branch.split(' ')
+        bounds.append((Version(low_tok[2:]), Version(high_tok[1:])))
+    for low, high in bounds:
+        if not (low <= compat < high):
+            continue
+        if (not high.prerelease and compat.prerelease
+                and (compat.major, compat.minor, compat.patch) == (high.major, high.minor, high.patch)):
+            continue
+        return True
+    return False
 
 
 def identity(tag):
@@ -45,14 +74,15 @@ def metadata(folder, tag):
         raise ValueError('Include a non-empty LICENSE.md')
     engine = compat.get('engine', '>=6.0.7')
     supported = compat['supportedVersions']
-    version_format = r'(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)'
+    stable_version = r'(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)'
+    version_format = rf'{stable_version}(?:-(?:0|[1-9A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9A-Za-z-][0-9A-Za-z-]*))*)?'
     bounded = rf'>={version_format} <{version_format}'
     if not re.fullmatch(rf'(?:{bounded})(?: \|\| {bounded})*', supported):
         raise ValueError('Use canonical supportedVersions ranges, e.g. >=1.0.0 <2.0.0')
-    if not re.fullmatch(rf'>={version_format}(?: <{version_format})?', engine):
+    if not re.fullmatch(rf'>={stable_version}(?: <{stable_version})?', engine):
         raise ValueError('Use an engine version range, e.g. >=6.0.7')
     NpmSpec(engine)
-    if Version(compat['compatVersion']) not in NpmSpec(supported):
+    if not version_in_supported(compat['compatVersion'], supported):
         raise ValueError('The compatibility version falls outside supportedVersions')
     dependencies = package.get('dependencies', {})
     if not isinstance(dependencies, dict) or not all(
@@ -83,7 +113,7 @@ def locate(name, version):
     return matches[0]
 
 
-def archive_files(folder):
+def archive_files(folder, name=None):
     # Keep tests and private artifacts outside the shipped package.
     excluded = re.compile(r'^(?:tests?~?|qa|private|evidence|handoff|room[-_ ]?[ab]|logs?|'
                           r'third[-_ ]?party|vendor|artifacts)(?:\.meta)?$', re.IGNORECASE)
@@ -93,9 +123,11 @@ def archive_files(folder):
         relative = path.relative_to(folder)
         if any(excluded.fullmatch(part) for part in relative.parts):
             continue
+        is_allowed_dll = (path.suffix.lower() == '.dll' and path.is_file()
+                          and (name, relative.as_posix()) in ALLOWED_DLLS)
         if (path.is_symlink() or not (path.is_file() or path.is_dir())
                 or path.name.startswith('.') or '\\' in path.name or ':' in path.name
-                or path.suffix.lower() in blocked):
+                or (path.suffix.lower() in blocked and not is_allowed_dll)):
             raise ValueError(f'Unsafe archive path {path}')
         if path.is_file():
             yield path
@@ -104,7 +136,7 @@ def archive_files(folder):
 def pack(tag, dist):
     name, version = identity(tag)
     folder = locate(name, version)
-    files = list(archive_files(folder))
+    files = list(archive_files(folder, name))
     entry = metadata(folder, tag)
     dist.mkdir(parents=True, exist_ok=True)
     output = dist / f'{name}-{version}.tar.gz'
