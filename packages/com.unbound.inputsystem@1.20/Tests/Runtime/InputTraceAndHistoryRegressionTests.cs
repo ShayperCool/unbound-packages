@@ -635,5 +635,164 @@ namespace UnityEngine.InputSystem.Tests
                 });
             }
         }
+
+        [Test]
+        public void NativeDiscoveryOnInitialize_PopulatesKeyboardCurrentAndShortcutKeyLookupBeforeFirstUpdate()
+        {
+            // Verify that a freshly initialized InputManager pumps initial native device discovery
+            // during BeforeSceneLoad / Initialize so Keyboard.current and Keyboard.current["F1"]
+            // are available to AfterSceneLoad listeners before frame 1's player loop tick.
+            const System.Reflection.BindingFlags AnyStatic =
+                System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public;
+            const System.Reflection.BindingFlags AnyInstance =
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public;
+
+            var inputSystemType = typeof(InputSystem);
+            var managerField = inputSystemType.GetField("s_Manager", AnyStatic);
+            var inputManagerType = inputSystemType.Assembly.GetType("UnityEngine.InputSystem.InputManager");
+            var nativeSystemType = typeof(UnityEngine.Input).Assembly.GetType("UnityEngineInternal.Input.NativeInputSystem");
+            var nativeInputType = typeof(UnityEngine.Input).Assembly.GetType("Unbound.Runtime.NativeInput");
+
+            var prevManager = managerField?.GetValue(null);
+            var onShouldRunField = nativeSystemType?.GetField("onShouldRunUpdate", AnyStatic);
+            var onBeforeField = nativeSystemType?.GetField("onBeforeUpdate", AnyStatic);
+            var onUpdateField = nativeSystemType?.GetField("onUpdate", AnyStatic);
+            var onDiscoveredProp = nativeSystemType?.GetProperty("onDeviceDiscovered", AnyStatic);
+            var prevShouldRun = onShouldRunField?.GetValue(null);
+            var prevBefore = onBeforeField?.GetValue(null);
+            var prevUpdate = onUpdateField?.GetValue(null);
+            var prevDiscovered = onDiscoveredProp?.GetValue(null);
+
+            var keyboardSetter = typeof(Keyboard).GetProperty(nameof(Keyboard.current), AnyStatic)?.GetSetMethod(nonPublic: true);
+            var mouseSetter = typeof(Mouse).GetProperty(nameof(Mouse.current), AnyStatic)?.GetSetMethod(nonPublic: true);
+            var pointerSetter = typeof(Pointer).GetProperty(nameof(Pointer.current), AnyStatic)?.GetSetMethod(nonPublic: true);
+            var gamepadSetter = typeof(Gamepad).GetProperty(nameof(Gamepad.current), AnyStatic)?.GetSetMethod(nonPublic: true);
+            var prevKeyboard = Keyboard.current;
+            var prevMouse = Mouse.current;
+            var prevPointer = Pointer.current;
+            var prevGamepad = Gamepad.current;
+
+            var projectInfoType = typeof(UnityEngine.Input).Assembly.GetType("UnityEngine.ProjectInfo");
+            var isAndroidField = projectInfoType?.GetField("IsAndroidPlayer", AnyStatic);
+            bool prevAndroid = isAndroidField != null && (bool)isAndroidField.GetValue(null);
+
+            var inputStateType = inputSystemType.Assembly.GetType("UnityEngine.InputSystem.LowLevel.InputState");
+            var updateCountField = inputStateType?.GetField("s_UpdateCount", AnyStatic);
+            var dynamicUpdateCountField = inputStateType?.GetField("s_DynamicUpdateCount", AnyStatic);
+            var lastDynamicFrameField = inputStateType?.GetField("s_LastDynamicFrameCount", AnyStatic);
+            var prevUpdateCount = updateCountField?.GetValue(null);
+            var prevDynamicUpdateCount = dynamicUpdateCountField?.GetValue(null);
+            var prevLastDynamicFrame = lastDynamicFrameField?.GetValue(null);
+            var accessedFlagField = inputSystemType.GetField("s_AccessedBeforeRuntimeInit", AnyStatic);
+            var prevAccessedFlag = accessedFlagField?.GetValue(null);
+
+            var enabledField = nativeInputType?.GetField("Enabled", AnyStatic);
+            var resetMethod = nativeInputType?.GetMethod("ResetForDomainReload", AnyStatic);
+            var runtimeInitMethod = inputSystemType.GetMethod("RuntimeInitialize", AnyStatic);
+            bool hasUnboundNative = enabledField != null && managerField != null && inputManagerType != null;
+            bool prevNativeEnabled = hasUnboundNative && (bool)enabledField.GetValue(null);
+
+            try
+            {
+                if (hasUnboundNative)
+                {
+                    if (isAndroidField != null) isAndroidField.SetValue(null, true);
+                    resetMethod?.Invoke(null, null);
+                    enabledField.SetValue(null, true);
+                    keyboardSetter?.Invoke(null, new object[] { null });
+                    mouseSetter?.Invoke(null, new object[] { null });
+                    pointerSetter?.Invoke(null, new object[] { null });
+
+                    var freshManager = Activator.CreateInstance(inputManagerType, nonPublic: true);
+                    managerField.SetValue(null, freshManager);
+                    inputManagerType.GetMethod("Initialize", AnyInstance).Invoke(freshManager, null);
+                }
+
+                if (hasUnboundNative || Keyboard.current != null)
+                {
+                    Assert.IsNotNull(Keyboard.current,
+                        "Keyboard.current must be discovered during InputManager.Initialize() before first player-loop update.");
+                    foreach (var (keyName, expectedKey) in new[]
+                    {
+                        ("F1", Key.F1),
+                        ("F2", Key.F2),
+                        ("F3", Key.F3),
+                        ("F4", Key.F4),
+                    })
+                    {
+                        var ctrl = Keyboard.current[keyName] as Controls.KeyControl;
+                        Assert.IsNotNull(ctrl, $"Expected Keyboard.current[\"{keyName}\"] to return a KeyControl.");
+                        Assert.AreEqual(expectedKey, ctrl.keyCode);
+
+                        Key matched = Key.None;
+                        for (int i = 0; i < Keyboard.current.allKeys.Count; i++)
+                        {
+                            if (Keyboard.current.allKeys[i] == ctrl)
+                            {
+                                matched = (Key)(i + 1);
+                                break;
+                            }
+                        }
+                        Assert.AreEqual(expectedKey, matched);
+                    }
+                }
+
+                // Verify fresh BeforeSceneLoad with NativeInput.Enabled == false does NOT run a redundant second update,
+                // and verify the BeforeSceneLoad fallback still discovers native devices when InputSystem was touched
+                // early (even after registering a virtual device) before NativeInput.Enabled became true.
+                if (hasUnboundNative && runtimeInitMethod != null)
+                {
+                    resetMethod?.Invoke(null, null);
+                    enabledField.SetValue(null, false);
+                    keyboardSetter?.Invoke(null, new object[] { null });
+                    mouseSetter?.Invoke(null, new object[] { null });
+                    pointerSetter?.Invoke(null, new object[] { null });
+                    accessedFlagField?.SetValue(null, false);
+
+                    var freshDisabledManager = Activator.CreateInstance(inputManagerType, nonPublic: true);
+                    managerField.SetValue(null, freshDisabledManager);
+                    inputManagerType.GetMethod("Initialize", AnyInstance).Invoke(freshDisabledManager, null);
+                    uint updatesAfterInit = updateCountField != null ? (uint)updateCountField.GetValue(null) : 0u;
+
+                    runtimeInitMethod.Invoke(null, null);
+                    if (updateCountField != null)
+                        Assert.AreEqual(updatesAfterInit, (uint)updateCountField.GetValue(null),
+                            "RuntimeInitialize must not pump a redundant second native update on fresh boot.");
+
+                    // Register a virtual device early while NativeInput.Enabled is false (sets s_AccessedBeforeRuntimeInit).
+                    var virtualGamepad = InputSystem.AddDevice<Gamepad>();
+                    Assert.IsNotNull(virtualGamepad);
+                    Assert.IsNull(Keyboard.current, "No native keyboard should be discovered while NativeInput.Enabled is false.");
+
+                    enabledField.SetValue(null, true);
+                    runtimeInitMethod.Invoke(null, null);
+                    Assert.IsNotNull(Keyboard.current,
+                        "RuntimeInitialize (BeforeSceneLoad) must discover native devices once NativeInput.Enabled is true even if virtual devices exist.");
+                    Assert.IsNotNull(Keyboard.current["F1"] as Controls.KeyControl);
+                }
+            }
+            finally
+            {
+                if (hasUnboundNative)
+                {
+                    if (isAndroidField != null) isAndroidField.SetValue(null, prevAndroid);
+                    enabledField.SetValue(null, prevNativeEnabled);
+                    resetMethod?.Invoke(null, null);
+                    managerField.SetValue(null, prevManager);
+                    if (accessedFlagField != null) accessedFlagField.SetValue(null, prevAccessedFlag);
+                    if (updateCountField != null) updateCountField.SetValue(null, prevUpdateCount);
+                    if (dynamicUpdateCountField != null) dynamicUpdateCountField.SetValue(null, prevDynamicUpdateCount);
+                    if (lastDynamicFrameField != null) lastDynamicFrameField.SetValue(null, prevLastDynamicFrame);
+                    onShouldRunField?.SetValue(null, prevShouldRun);
+                    onBeforeField?.SetValue(null, prevBefore);
+                    onUpdateField?.SetValue(null, prevUpdate);
+                    onDiscoveredProp?.SetValue(null, prevDiscovered);
+                    keyboardSetter?.Invoke(null, new object[] { prevKeyboard });
+                    mouseSetter?.Invoke(null, new object[] { prevMouse });
+                    pointerSetter?.Invoke(null, new object[] { prevPointer });
+                    gamepadSetter?.Invoke(null, new object[] { prevGamepad });
+                }
+            }
+        }
     }
 }

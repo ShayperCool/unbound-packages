@@ -13,24 +13,32 @@ namespace UnityEngine.InputSystem
     public static unsafe partial class InputSystem
     {
         internal static InputManager s_Manager;
+        private static bool s_AccessedBeforeRuntimeInit;
 
         static InputSystem()
         {
-            EnsureInitialized();
+            EnsureInitialized(fromCctor: true);
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void RuntimeInitialize()
         {
-            EnsureInitialized();
+            var mgr = EnsureInitialized(fromRuntimeInit: true);
+            if (s_AccessedBeforeRuntimeInit && !mgr.HasNativeDevices())
+                mgr.DiscoverInitialNativeDevices();
+            s_AccessedBeforeRuntimeInit = false;
         }
 
-        internal static InputManager EnsureInitialized()
+        internal static InputManager EnsureInitialized(bool fromCctor = false, bool fromRuntimeInit = false)
         {
             if (s_Manager == null)
             {
                 s_Manager = new InputManager();
                 s_Manager.Initialize();
+            }
+            else if (!fromCctor && !fromRuntimeInit)
+            {
+                s_AccessedBeforeRuntimeInit = true;
             }
             return s_Manager;
         }

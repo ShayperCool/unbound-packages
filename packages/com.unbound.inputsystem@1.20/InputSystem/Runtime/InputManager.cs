@@ -131,6 +131,25 @@ namespace UnityEngine.InputSystem
 
             RegisterBuiltInTypes();
             HookNativeBackend();
+            DiscoverInitialNativeDevices();
+        }
+
+        internal void DiscoverInitialNativeDevices()
+        {
+            if (m_IsUpdating)
+                return;
+            NativeInputSystem.Update(Application.isPlaying ? NativeInputUpdateType.Dynamic : NativeInputUpdateType.Editor);
+        }
+
+        internal bool HasNativeDevices()
+        {
+            for (int i = 0; i < m_DeviceCount; i++)
+            {
+                var dev = m_Devices[i];
+                if (dev != null && (dev.m_DeviceFlags & InputDevice.DeviceFlags.Native) != 0)
+                    return true;
+            }
+            return false;
         }
 
         private void RegisterBuiltInTypes()
