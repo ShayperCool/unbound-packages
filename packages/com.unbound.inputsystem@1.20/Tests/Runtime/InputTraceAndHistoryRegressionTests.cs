@@ -683,8 +683,6 @@ namespace UnityEngine.InputSystem.Tests
             var prevUpdateCount = updateCountField?.GetValue(null);
             var prevDynamicUpdateCount = dynamicUpdateCountField?.GetValue(null);
             var prevLastDynamicFrame = lastDynamicFrameField?.GetValue(null);
-            var accessedFlagField = inputSystemType.GetField("s_AccessedBeforeRuntimeInit", AnyStatic);
-            var prevAccessedFlag = accessedFlagField?.GetValue(null);
 
             var enabledField = nativeInputType?.GetField("Enabled", AnyStatic);
             var resetMethod = nativeInputType?.GetMethod("ResetForDomainReload", AnyStatic);
@@ -737,9 +735,12 @@ namespace UnityEngine.InputSystem.Tests
                     }
                 }
 
-                // Verify fresh BeforeSceneLoad with NativeInput.Enabled == false does NOT run a redundant second update,
-                // and verify the BeforeSceneLoad fallback still discovers native devices when InputSystem was touched
-                // early (even after registering a virtual device) before NativeInput.Enabled became true.
+                // Verify:
+                // 1) Accessing non-manager static members (e.g. InputSystem.version / remoting) does NOT prematurely
+                //    initialize s_Manager, and fresh BeforeSceneLoad with NativeInput.Enabled == false runs Initialize()
+                //    once without a redundant second native update.
+                // 2) Early InputSystem initialization (even after registering a virtual device) while NativeInput.Enabled
+                //    is false still discovers native devices once RuntimeInitialize runs with NativeInput.Enabled == true.
                 if (hasUnboundNative && runtimeInitMethod != null)
                 {
                     resetMethod?.Invoke(null, null);
@@ -747,19 +748,21 @@ namespace UnityEngine.InputSystem.Tests
                     keyboardSetter?.Invoke(null, new object[] { null });
                     mouseSetter?.Invoke(null, new object[] { null });
                     pointerSetter?.Invoke(null, new object[] { null });
-                    accessedFlagField?.SetValue(null, false);
+                    managerField.SetValue(null, null);
 
-                    var freshDisabledManager = Activator.CreateInstance(inputManagerType, nonPublic: true);
-                    managerField.SetValue(null, freshDisabledManager);
-                    inputManagerType.GetMethod("Initialize", AnyInstance).Invoke(freshDisabledManager, null);
-                    uint updatesAfterInit = updateCountField != null ? (uint)updateCountField.GetValue(null) : 0u;
+                    Assert.IsNotNull(InputSystem.version);
+                    Assert.IsNull(InputSystem.remoting);
+                    Assert.IsNull(managerField.GetValue(null),
+                        "Reading InputSystem.version / remoting must not prematurely initialize s_Manager before BeforeSceneLoad.");
 
+                    uint updatesBeforeFreshBoot = updateCountField != null ? (uint)updateCountField.GetValue(null) : 0u;
                     runtimeInitMethod.Invoke(null, null);
+                    Assert.IsNotNull(managerField.GetValue(null), "RuntimeInitialize must initialize s_Manager on fresh boot.");
                     if (updateCountField != null)
-                        Assert.AreEqual(updatesAfterInit, (uint)updateCountField.GetValue(null),
-                            "RuntimeInitialize must not pump a redundant second native update on fresh boot.");
+                        Assert.AreEqual(updatesBeforeFreshBoot + 1u, (uint)updateCountField.GetValue(null),
+                            "RuntimeInitialize must run exactly one native discovery update on fresh boot (no redundant second update).");
 
-                    // Register a virtual device early while NativeInput.Enabled is false (sets s_AccessedBeforeRuntimeInit).
+                    // Register a virtual device early while NativeInput.Enabled is false (s_Manager already initialized).
                     var virtualGamepad = InputSystem.AddDevice<Gamepad>();
                     Assert.IsNotNull(virtualGamepad);
                     Assert.IsNull(Keyboard.current, "No native keyboard should be discovered while NativeInput.Enabled is false.");
@@ -779,7 +782,6 @@ namespace UnityEngine.InputSystem.Tests
                     enabledField.SetValue(null, prevNativeEnabled);
                     resetMethod?.Invoke(null, null);
                     managerField.SetValue(null, prevManager);
-                    if (accessedFlagField != null) accessedFlagField.SetValue(null, prevAccessedFlag);
                     if (updateCountField != null) updateCountField.SetValue(null, prevUpdateCount);
                     if (dynamicUpdateCountField != null) dynamicUpdateCountField.SetValue(null, prevDynamicUpdateCount);
                     if (lastDynamicFrameField != null) lastDynamicFrameField.SetValue(null, prevLastDynamicFrame);

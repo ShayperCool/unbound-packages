@@ -21,7 +21,7 @@ namespace UnityEngine.InputSystem
         {
             if (string.IsNullOrEmpty(composite) || string.IsNullOrEmpty(part))
                 return null;
-            var type = InputSystem.s_Manager?.TryFindComposite(composite);
+            var type = InputSystem.EnsureInitialized().TryFindComposite(composite);
             if (type == null)
                 return null;
             var field = type.GetField(part, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.IgnoreCase);
