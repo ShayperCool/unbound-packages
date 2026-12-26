@@ -750,8 +750,8 @@
       "license": "MIT",
       "name": "com.unbound.render-pipelines.universal",
       "replaces": "com.unity.render-pipelines.universal",
-      "sha256": "16c405d56245adb2306fd46a1000ab36373f10f3c203e64b1bf99f882274c158",
-      "size": 523094,
+      "sha256": "91678aa23778de9e9e63cb28a0e962f5e3637c84903078b6bc47fc03917ee682",
+      "size": 523596,
       "supportedVersions": ">=17.0.0 <18.0.0",
       "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.render-pipelines.universal@17.0.4/com.unbound.render-pipelines.universal-17.0.4.tar.gz",
       "version": "17.0.4"
