@@ -304,8 +304,8 @@
       "license": "MIT",
       "name": "com.unbound.cinemachine",
       "replaces": "com.unity.cinemachine",
-      "sha256": "df236eb80b4c91abd77053138e6292b6887f16d211629bd773cb0ce35817efc7",
-      "size": 155901,
+      "sha256": "6ade1d7b671facfbdd920482cf1ac217d4a571800e967e87371852b9d2a2271d",
+      "size": 159464,
       "supportedVersions": ">=3.0.0 <4.0.0",
       "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.cinemachine@3.1.8/com.unbound.cinemachine-3.1.8.tar.gz",
       "version": "3.1.8"
