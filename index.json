@@ -382,8 +382,8 @@
       "license": "MIT",
       "name": "com.unbound.inputsystem",
       "replaces": "com.unity.inputsystem",
-      "sha256": "c1b264c639d4e0093b3f1eeb241840210f7829009d0a52abf708dbe63d392f58",
-      "size": 261125,
+      "sha256": "45e8ea62b8373bb175d998809aa6071b5ef6ebe4369146a572c776fb60d6dfbe",
+      "size": 261271,
       "supportedVersions": ">=1.0.0 <2.0.0",
       "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.inputsystem@1.20.2/com.unbound.inputsystem-1.20.2.tar.gz",
       "version": "1.20.2"
