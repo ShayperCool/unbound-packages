@@ -1123,6 +1123,21 @@
       "supportedVersions": ">=3.0.0 <4.0.0",
       "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.cinemachine@3.1.9/com.unbound.cinemachine-3.1.9.tar.gz",
       "version": "3.1.9"
+    },
+    {
+      "compatVersion": "1.20.2",
+      "dependencies": {
+        "com.unity.modules.uielements": "1.0.0"
+      },
+      "engine": ">=6.0.7",
+      "license": "MIT",
+      "name": "com.unbound.inputsystem",
+      "replaces": "com.unity.inputsystem",
+      "sha256": "96fa147158a3eac3b0abdbed213750dac8336cd2432ee6e888b19b34ff17bcc8",
+      "size": 259431,
+      "supportedVersions": ">=1.0.0 <2.0.0",
+      "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.inputsystem@1.20.3/com.unbound.inputsystem-1.20.3.tar.gz",
+      "version": "1.20.3"
     }
   ],
   "schema": 1
