@@ -1,6 +1,6 @@
 {
   "name": "com.unbound.cinemachine",
-  "version": "2.10.1",
+  "version": "2.10.0",
   "displayName": "Unbound Cinemachine",
   "description": "Clean-room MIT-licensed Unbound replacement for com.unity.cinemachine (2.10, compatible with >=2.0.0 <3.0.0), providing procedural virtual cameras, blending, Body/Aim/Noise pipelines, FreeLook, paths, target groups, impulses, confiners, collider, timeline, and editor tooling.",
   "unity": "6000.0",

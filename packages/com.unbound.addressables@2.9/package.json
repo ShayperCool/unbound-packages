@@ -1,6 +1,6 @@
 {
   "name": "com.unbound.addressables",
-  "version": "2.9.2",
+  "version": "2.9.1",
   "displayName": "Unbound Addressables",
   "description": "Clean-room MIT-licensed Unbound replacement for Addressables (2.9), providing Unity.ResourceManager, Unity.Addressables, Unity.Addressables.Editor, and Unity.AutoGroupGenerator.Editor.",
   "unity": "6000.0",
