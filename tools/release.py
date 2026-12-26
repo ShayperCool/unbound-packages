@@ -156,7 +156,7 @@ def pack(tag, dist):
     return dict(schema=1, packages=[entry])
 
 
-def promote(index, release, tag):
+def promote(index, release, tag, replace=False):
     name, version = identity(tag)
     [entry] = release['packages']
     url = f'{BASE}/{tag}/{name}-{version}.tar.gz'
@@ -164,13 +164,20 @@ def promote(index, release, tag):
         raise ValueError('The receipt does not match the requested release')
     if registry.fetch(url) != dict(size=entry['size'], sha256=entry['sha256']):
         raise ValueError('The published archive does not match the receipt')
-    for existing in index['packages']:
+    replace_idx = None
+    for idx, existing in enumerate(index['packages']):
         if (existing['name'], existing['version']) == (name, version):
-            if existing != entry:
+            if existing == entry:
+                return index
+            if not replace:
                 raise ValueError('Cannot replace a published package version')
-            return index
+            replace_idx = idx
+            continue
         if existing['sha256'] == entry['sha256']:
             raise ValueError('Duplicate package archive')
+    if replace_idx is not None:
+        index['packages'][replace_idx] = entry
+        return index
     index['packages'].append(entry)
     return index
 
@@ -180,9 +187,13 @@ def main():
     parser.add_argument('command', choices=['pack', 'receipt', 'promote'])
     parser.add_argument('--tag', required=True)
     parser.add_argument('--dist', type=Path, default=Path('dist'))
+    parser.add_argument('--replace', action='store_true',
+                        help='Replace an existing published (name, version) catalog entry in place')
     args = parser.parse_args()
     identity(args.tag)
     if args.command in ['pack', 'receipt']:
+        if args.replace:
+            parser.error('--replace is only supported with promote')
         release = pack(args.tag, args.dist)
         if args.command == 'receipt':
             (args.dist / RECEIPT).write_bytes(registry.encode(release))
@@ -191,7 +202,8 @@ def main():
         with urllib.request.urlopen(f'{BASE}/{args.tag}/{RECEIPT}', timeout=30) as response:
             release = registry.decode(response.read(1 << 20))
         parent, previous = registry.previous_index()
-        index = promote(previous or dict(schema=1, packages=[]), release, args.tag)
+        index = promote(previous or dict(schema=1, packages=[]), release, args.tag,
+                        replace=args.replace)
         registry.publish(index, parent, args.tag)
 
 

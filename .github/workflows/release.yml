@@ -11,6 +11,10 @@ on:
         description: Published package tag to re-index
         type: string
         required: true
+      replace:
+        description: Replace an existing published version in the catalog
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -35,8 +39,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/* --draft --verify-tag \
-            --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes --latest=false
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $GITHUB_REF_NAME already exists; skipping draft creation."
+          else
+            gh release create "$GITHUB_REF_NAME" dist/* --draft --verify-tag \
+              --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes --latest=false
+          fi
 
   promote:
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'release' && !github.event.release.prerelease)
@@ -56,4 +64,10 @@ jobs:
       - name: Verify the receipt and published archive before updating the index
         env:
           TAG: ${{ inputs.tag || github.event.release.tag_name }}
-        run: python3 -B tools/release.py promote --tag "$TAG"
+          REPLACE: ${{ inputs.replace }}
+        run: |
+          args=(--tag "$TAG")
+          if [ "${REPLACE}" = "true" ]; then
+            args+=(--replace)
+          fi
+          python3 -B tools/release.py promote "${args[@]}"
