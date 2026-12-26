@@ -185,8 +185,8 @@
       "license": "MIT",
       "name": "com.unbound.addressables",
       "replaces": "com.unity.addressables",
-      "sha256": "3efdbb2580d6795d71461620ccb960856048bee9415c6b9fb8bf66d0aa579aa9",
-      "size": 146606,
+      "sha256": "605a5b3c4a6309db05eb2c81a0aa14166257d80d9a30254acef0d2cd5b747098",
+      "size": 147747,
       "supportedVersions": ">=1.20.0 <3.0.0",
       "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.addressables@2.9.1/com.unbound.addressables-2.9.1.tar.gz",
       "version": "2.9.1"
