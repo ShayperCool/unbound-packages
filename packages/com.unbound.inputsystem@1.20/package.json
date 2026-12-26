@@ -1,6 +1,6 @@
 {
   "name": "com.unbound.inputsystem",
-  "version": "1.20.2",
+  "version": "1.20.3",
   "displayName": "Unbound Input System",
   "description": "Clean-room MIT-licensed Unbound replacement for com.unity.inputsystem (1.20, compatible with 1.8-1.20).",
   "unity": "6000.0",

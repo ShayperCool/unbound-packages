@@ -1,6 +1,6 @@
 {
   "name": "com.unbound.render-pipelines.universal",
-  "version": "17.0.4",
+  "version": "17.0.5",
   "displayName": "Unbound Universal RP",
   "description": "Clean-room Unbound replacement for Universal Render Pipeline (17.0), providing 3D Forward/Forward+/Deferred and 2D Renderer2D pipelines, RenderGraph and Compatibility Mode ScriptableRendererFeature/Pass, Camera Stacking, 18 Post-Processing VolumeComponents, and URP Shaders/ShaderLibrary.",
   "unity": "6000.0",
