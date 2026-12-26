@@ -6,7 +6,12 @@ namespace TMPro
     {
         public int index;
         public global::TMPro.CaretPosition position;
-        public CaretInfo(int index, global::TMPro.CaretPosition position) { this = default(CaretInfo); }
+
+        public CaretInfo(int index, global::TMPro.CaretPosition position)
+        {
+            this.index = index;
+            this.position = position;
+        }
     }
 }
 #pragma warning restore 0108, 0109, 0114, 0169, 0414, 0649, 0618, 0628

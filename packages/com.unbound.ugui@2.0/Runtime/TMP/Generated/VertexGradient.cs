@@ -9,8 +9,22 @@ namespace TMPro
         public global::UnityEngine.Color bottomRight;
         public global::UnityEngine.Color topLeft;
         public global::UnityEngine.Color topRight;
-        public VertexGradient(global::UnityEngine.Color color) { this = default(VertexGradient); }
-        public VertexGradient(global::UnityEngine.Color color0, global::UnityEngine.Color color1, global::UnityEngine.Color color2, global::UnityEngine.Color color3) { this = default(VertexGradient); }
+
+        public VertexGradient(global::UnityEngine.Color color)
+        {
+            topLeft = color;
+            topRight = color;
+            bottomLeft = color;
+            bottomRight = color;
+        }
+
+        public VertexGradient(global::UnityEngine.Color color0, global::UnityEngine.Color color1, global::UnityEngine.Color color2, global::UnityEngine.Color color3)
+        {
+            topLeft = color0;
+            topRight = color1;
+            bottomLeft = color2;
+            bottomRight = color3;
+        }
     }
 }
 #pragma warning restore 0108, 0109, 0114, 0169, 0414, 0649, 0618, 0628
