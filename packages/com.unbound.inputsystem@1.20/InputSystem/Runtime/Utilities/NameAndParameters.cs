@@ -44,7 +44,7 @@ namespace UnityEngine.InputSystem.Utilities
                 char c = i < text.Length ? text[i] : ';';
                 if (c == '(') parenDepth++;
                 else if (c == ')' && parenDepth > 0) parenDepth--;
-                else if (c == ';' && parenDepth == 0)
+                else if (i == text.Length || ((c == ',' || c == ';') && parenDepth == 0))
                 {
                     var slice = text.Substring(start, i - start).Trim();
                     if (slice.Length > 0)

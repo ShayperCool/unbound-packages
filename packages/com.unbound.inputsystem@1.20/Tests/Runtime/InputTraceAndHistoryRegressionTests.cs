@@ -794,5 +794,48 @@ namespace UnityEngine.InputSystem.Tests
                 }
             }
         }
+
+        [Test]
+        public void NameAndParametersParseMultipleHandlesCommaAndSemicolonChainedProcessors()
+        {
+            var commaList = new List<UnityEngine.InputSystem.Utilities.NameAndParameters>(
+                UnityEngine.InputSystem.Utilities.NameAndParameters.ParseMultiple(
+                    "DeltaTimeScale,ScaleVector2(x=0.1,y=0.2),InvertVector2(invertX=false,invertY=true)"));
+            Assert.AreEqual(3, commaList.Count);
+            Assert.AreEqual("DeltaTimeScale", commaList[0].name);
+            Assert.AreEqual(0, commaList[0].parameters.Count);
+            Assert.AreEqual("ScaleVector2", commaList[1].name);
+            Assert.AreEqual(2, commaList[1].parameters.Count);
+            Assert.AreEqual("x", commaList[1].parameters[0].name);
+            Assert.AreEqual("y", commaList[1].parameters[1].name);
+            Assert.AreEqual("InvertVector2", commaList[2].name);
+            Assert.AreEqual(2, commaList[2].parameters.Count);
+
+            var semiList = new List<UnityEngine.InputSystem.Utilities.NameAndParameters>(
+                UnityEngine.InputSystem.Utilities.NameAndParameters.ParseMultiple(
+                    "InvertVector2;ScaleVector2(x=2,y=3)"));
+            Assert.AreEqual(2, semiList.Count);
+            Assert.AreEqual("InvertVector2", semiList[0].name);
+            Assert.AreEqual("ScaleVector2", semiList[1].name);
+
+            // End-to-end: InputAction applies chained comma-separated processors on live input.
+            var mouse = InputSystem.AddDevice<Mouse>();
+            var action = new InputAction("Look", InputActionType.Value, "<Mouse>/delta",
+                processors: "InvertVector2(invertX=true,invertY=false),ScaleVector2(x=0.5,y=2)");
+            try
+            {
+                action.Enable();
+                InputState.Change(mouse.delta, new Vector2(10f, 4f));
+                Vector2 processed = action.ReadValue<Vector2>();
+                Assert.AreEqual(-5f, processed.x, 1e-4f);
+                Assert.AreEqual(8f, processed.y, 1e-4f);
+            }
+            finally
+            {
+                action.Disable();
+                action.Dispose();
+                InputSystem.RemoveDevice(mouse);
+            }
+        }
     }
 }
