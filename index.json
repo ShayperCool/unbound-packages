@@ -288,8 +288,8 @@
       "license": "MIT",
       "name": "com.unbound.cinemachine",
       "replaces": "com.unity.cinemachine",
-      "sha256": "a99d3c7017ae51cd0c812ce5dc0e01b23e91d48f601fc7b5c738b7abded25540",
-      "size": 146865,
+      "sha256": "a6f16bac37963e52b1cba9dd9acabdf64be62af3c313b78880ebb5cc32b57683",
+      "size": 148137,
       "supportedVersions": ">=2.0.0 <3.0.0",
       "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.cinemachine@2.10.0/com.unbound.cinemachine-2.10.0.tar.gz",
       "version": "2.10.0"
