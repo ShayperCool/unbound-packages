@@ -153,9 +153,14 @@ namespace Unity.Cinemachine
             extra.TargetObscured = obscured;
             float damp = obscured ? AvoidObstacles.DampingWhenOccluded : AvoidObstacles.Damping;
             if (damp > Epsilon && deltaTime >= 0f && vcam.PreviousStateIsValid)
-                extra.PreviousDisplacement += Damper.Damp(displacement - extra.PreviousDisplacement, damp, deltaTime);
+            {
+                Vector3 prevDisplacement = state.RotationDampingBypass * extra.PreviousDisplacement;
+                extra.PreviousDisplacement = prevDisplacement + Damper.Damp(displacement - prevDisplacement, damp, deltaTime);
+            }
             else
+            {
                 extra.PreviousDisplacement = displacement;
+            }
 
             state.PositionCorrection += extra.PreviousDisplacement;
 

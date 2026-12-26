@@ -36,16 +36,44 @@ namespace Unity.Cinemachine
 
         public void ProcessInput(ref InputAxis axis, float inputValue, float deltaTime)
         {
+            if (deltaTime < 0f)
+            {
+                m_CurrentVelocity = 0f;
+                return;
+            }
             if (deltaTime <= 0f)
                 return;
 
-            float dampTime = Mathf.Abs(inputValue) < Mathf.Abs(m_CurrentVelocity) ? DecelTime : AccelTime;
-            if (dampTime < 0.0001f)
+            if ((axis.Restrictions & InputAxis.RestrictionFlags.Momentary) != 0)
+            {
+                float target = axis.ClampValue(axis.Center + inputValue);
+                float dampTime = Mathf.Abs(target - axis.Center) < Mathf.Abs(axis.Value - axis.Center)
+                    ? DecelTime
+                    : AccelTime;
+                axis.Value = dampTime < 0.0001f
+                    ? target
+                    : axis.ClampValue(axis.Value + Damper.Damp(target - axis.Value, dampTime, deltaTime));
+                m_CurrentVelocity = 0f;
+                return;
+            }
+
+            float velDampTime = Mathf.Abs(inputValue) < Mathf.Abs(m_CurrentVelocity) ? DecelTime : AccelTime;
+            if (velDampTime < 0.0001f)
                 m_CurrentVelocity = inputValue;
             else
-                m_CurrentVelocity += Damper.Damp(inputValue - m_CurrentVelocity, dampTime, deltaTime);
+                m_CurrentVelocity += Damper.Damp(inputValue - m_CurrentVelocity, velDampTime, deltaTime);
 
-            axis.Value = axis.ClampValue(axis.Value + m_CurrentVelocity * deltaTime);
+            float rawNext = axis.Value + m_CurrentVelocity * deltaTime;
+            float clampedNext = axis.ClampValue(rawNext);
+            if (!axis.Wrap)
+            {
+                if ((rawNext >= axis.Range.y && m_CurrentVelocity > 0f) ||
+                    (rawNext <= axis.Range.x && m_CurrentVelocity < 0f))
+                {
+                    m_CurrentVelocity = 0f;
+                }
+            }
+            axis.Value = clampedNext;
         }
     }
 }
