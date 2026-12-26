@@ -1138,6 +1138,36 @@
       "supportedVersions": ">=1.0.0 <2.0.0",
       "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.inputsystem@1.20.3/com.unbound.inputsystem-1.20.3.tar.gz",
       "version": "1.20.3"
+    },
+    {
+      "compatVersion": "17.0.4",
+      "dependencies": {
+        "com.unbound.burst": "1.8.30",
+        "com.unbound.collections": "2.6.7",
+        "com.unbound.mathematics": "1.3.2",
+        "com.unbound.render-pipelines.core": "17.0.4",
+        "com.unbound.render-pipelines.universal-config": "17.0.3",
+        "com.unbound.rendering.light-transport": "1.0.1",
+        "com.unbound.shadergraph": "17.0.4",
+        "com.unity.modules.animation": "1.0.0",
+        "com.unity.modules.imageconversion": "1.0.0",
+        "com.unity.modules.imgui": "1.0.0",
+        "com.unity.modules.jsonserialize": "1.0.0",
+        "com.unity.modules.particlesystem": "1.0.0",
+        "com.unity.modules.physics": "1.0.0",
+        "com.unity.modules.physics2d": "1.0.0",
+        "com.unity.modules.terrain": "1.0.0",
+        "com.unity.modules.uielements": "1.0.0"
+      },
+      "engine": ">=6.0.7",
+      "license": "MIT",
+      "name": "com.unbound.render-pipelines.universal",
+      "replaces": "com.unity.render-pipelines.universal",
+      "sha256": "40429c80b081aa9558979f4e13c4afd06bff906839929eeae49cc874483a7fa0",
+      "size": 520011,
+      "supportedVersions": ">=17.0.0 <18.0.0",
+      "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.render-pipelines.universal@17.0.5/com.unbound.render-pipelines.universal-17.0.5.tar.gz",
+      "version": "17.0.5"
     }
   ],
   "schema": 1
