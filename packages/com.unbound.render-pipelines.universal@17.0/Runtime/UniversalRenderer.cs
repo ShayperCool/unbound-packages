@@ -1541,7 +1541,7 @@ namespace UnityEngine.Rendering.Universal
             uCam.isDefaultViewport = sizeCam.rect == new Rect(0f, 0f, 1f, 1f);
             uCam.maxShadowDistance = asset != null ? Mathf.Min(asset.shadowDistance, camera.farClipPlane) : 0f;
             uCam.requiresDepthTexture = (camData != null && camData.requiresDepthTexture) || (asset != null && asset.supportsCameraDepthTexture);
-            uCam.requiresOpaqueTexture = (camData != null && camData.requiresColorTexture) || (asset != null && asset.supportsCameraOpaqueTexture);
+            uCam.requiresOpaqueTexture = UniversalRenderPipeline.ResolveRequiresOpaqueTexture(camData, asset);
             uCam.volumeLayerMask = camData != null ? camData.volumeLayerMask : (LayerMask)1;
             uCam.volumeTrigger = (camData != null && camData.volumeTrigger != null) ? camData.volumeTrigger : camera.transform;
             uCam.resolveFinalTarget = !isOverlay;
@@ -1988,9 +1988,7 @@ namespace UnityEngine.Rendering.Universal
 
             // Copy opaque color buffer to _CameraOpaqueTexture when requested (for water/glass refraction)
             bool wantsOpaqueTex = !isOverlay && (
-                (camData != null
-                    ? camData.requiresColorTexture
-                    : (asset != null && asset.supportsCameraOpaqueTexture))
+                UniversalRenderPipeline.ResolveRequiresOpaqueTexture(camData, asset)
                 || AnyQueuedPassRequires(ScriptableRenderPassInput.Color));
             if (wantsOpaqueTex)
             {

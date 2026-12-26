@@ -243,6 +243,19 @@ namespace UnityEngine.Rendering.Universal
             parameters.numIterationsEnclosingSphere = asset.numIterationsEnclosingSphere;
         }
 
+        internal static bool ResolveRequiresOpaqueTexture(UniversalAdditionalCameraData camData, UniversalRenderPipelineAsset asset)
+        {
+            if (camData != null)
+            {
+                switch (camData.requiresColorOption)
+                {
+                    case CameraOverrideOption.On: return true;
+                    case CameraOverrideOption.Off: return false;
+                }
+            }
+            return asset != null && asset.supportsCameraOpaqueTexture;
+        }
+
         private static readonly int s_ScreenSizeId = Shader.PropertyToID("_ScreenSize");
         private static readonly int s_ScaledScreenParamsId = Shader.PropertyToID("_ScaledScreenParams");
         private static readonly int s_ScaleBiasRtId = Shader.PropertyToID("_ScaleBiasRt");
@@ -360,9 +373,7 @@ namespace UnityEngine.Rendering.Universal
                 ? AntialiasingMode.TemporalAntiAliasing
                 : (baseCamData != null ? baseCamData.antialiasing : AntialiasingMode.None);
             bool needsFxaa = aaMode == AntialiasingMode.FastApproximateAntialiasing;
-            bool requiresOpaqueTexture = baseCamData != null
-                ? baseCamData.requiresColorTexture
-                : (currentAsset != null && currentAsset.supportsCameraOpaqueTexture);
+            bool requiresOpaqueTexture = ResolveRequiresOpaqueTexture(baseCamData, currentAsset);
             bool useIntermediate = postProcessActive || needsUpscale || needsFxaa || useStp
                 || (renderer.requiresHdrIntermediate && baseCamera.targetTexture == null && currentAsset != null && currentAsset.supportsHDR && baseCamera.allowHDR)
                 || sampledColor

@@ -2881,6 +2881,7 @@ namespace UnityEngine.Rendering.Universal.Tests
         private sealed class InjectScreenSpaceOcclusionPass : ScriptableRenderPass
         {
             public Texture OcclusionTexture;
+            public bool LastRequiresOpaqueTexture;
 
             public InjectScreenSpaceOcclusionPass()
             {
@@ -2889,6 +2890,7 @@ namespace UnityEngine.Rendering.Universal.Tests
 
             public override void Execute(ScriptableRenderContext context, ref RenderingData renderingData)
             {
+                LastRequiresOpaqueTexture = renderingData.cameraData.requiresOpaqueTexture;
                 var cmd = CommandBufferPool.Get("InjectScreenSpaceOcclusion");
                 cmd.SetGlobalTexture("_ScreenSpaceOcclusionTexture", OcclusionTexture);
                 cmd.SetGlobalVector("_AmbientOcclusionParam", new Vector4(1f, 0f, 0f, 1f));
@@ -2899,6 +2901,8 @@ namespace UnityEngine.Rendering.Universal.Tests
 
             public override void RecordRenderGraph(RenderGraphModule.RenderGraph renderGraph, ContextContainer frameData)
             {
+                var camData = frameData.Get<UniversalCameraData>();
+                LastRequiresOpaqueTexture = camData != null && camData.requiresOpaqueTexture;
                 Shader.SetGlobalTexture("_ScreenSpaceOcclusionTexture", OcclusionTexture);
                 Shader.SetGlobalVector("_AmbientOcclusionParam", new Vector4(1f, 0f, 0f, 1f));
                 Shader.EnableKeyword("_SCREEN_SPACE_OCCLUSION");
@@ -3013,6 +3017,18 @@ namespace UnityEngine.Rendering.Universal.Tests
                     Color opBottom = SampleCenter(opaqueSnap, 0.5f, 0.15f);
                     Assert.Greater(opTop.r, opBottom.r + 0.15f,
                         $"_CameraOpaqueTexture copied from direct backbuffer must keep top bright and bottom dark (not Y-inverted), got top={opTop} bottom={opBottom}");
+                    Assert.IsTrue(pass.LastRequiresOpaqueTexture,
+                        "CameraData.requiresOpaqueTexture must be true when pipeline supportsCameraOpaqueTexture is enabled and camera option uses pipeline settings.");
+
+                    // 5. Control: CameraOverrideOption.Off must override asset.supportsCameraOpaqueTexture = true,
+                    //    reporting requiresOpaqueTexture == false to render passes and skipping _CameraOpaqueTexture copy.
+                    uacd.requiresColorOption = CameraOverrideOption.Off;
+                    Shader.SetGlobalTexture("_CameraOpaqueTexture", Texture2D.blackTexture);
+                    yield return new WaitForEndOfFrame();
+                    Assert.IsFalse(pass.LastRequiresOpaqueTexture,
+                        "CameraData.requiresOpaqueTexture must be false when camera requiresColorOption is Off, even if asset.supportsCameraOpaqueTexture is true.");
+                    Assert.AreSame(Texture2D.blackTexture, Shader.GetGlobalTexture("_CameraOpaqueTexture"),
+                        "CameraOverrideOption.Off must skip copying _CameraOpaqueTexture.");
                 }
                 finally
                 {

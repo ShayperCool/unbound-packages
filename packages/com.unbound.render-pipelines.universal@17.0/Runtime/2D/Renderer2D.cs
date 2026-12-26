@@ -1583,7 +1583,7 @@ namespace UnityEngine.Rendering.Universal
             uCam.isStopNaNEnabled = camData != null && camData.stopNaN;
             uCam.isDefaultViewport = sizeCam.rect == new Rect(0f, 0f, 1f, 1f);
             uCam.requiresDepthTexture = (camData != null && camData.requiresDepthTexture) || (asset != null && asset.supportsCameraDepthTexture);
-            uCam.requiresOpaqueTexture = (camData != null && camData.requiresColorTexture) || (asset != null && asset.supportsCameraOpaqueTexture);
+            uCam.requiresOpaqueTexture = UniversalRenderPipeline.ResolveRequiresOpaqueTexture(camData, asset);
             uCam.volumeLayerMask = camData != null ? camData.volumeLayerMask : (LayerMask)1;
             uCam.volumeTrigger = (camData != null && camData.volumeTrigger != null) ? camData.volumeTrigger : camera.transform;
             uCam.resolveFinalTarget = !isOverlay;
