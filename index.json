@@ -574,8 +574,8 @@
       "license": "MIT",
       "name": "com.unbound.postprocessing",
       "replaces": "com.unity.postprocessing",
-      "sha256": "e881a535228205105cd92381a94b4a7dd10047f78aa2a97af465f73bab110ad2",
-      "size": 1490115,
+      "sha256": "fbf84731b10ad84886762150286132d0a43f7233b9805bd5b4707a1c6c59fc00",
+      "size": 1490730,
       "supportedVersions": ">=3.0.0 <4.0.0",
       "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.postprocessing@3.5.1/com.unbound.postprocessing-3.5.1.tar.gz",
       "version": "3.5.1"
