@@ -996,8 +996,8 @@
       "license": "MIT",
       "name": "com.unbound.ugui",
       "replaces": "com.unity.ugui",
-      "sha256": "6fdaad5087a4544f5e1fb77a433c7c370e208d6eee14bb555b5bea024bacd728",
-      "size": 198283,
+      "sha256": "6657e3743880e13f7ca38da249bed2fe2eb61caf063e6f9da57a8c89a81cd817",
+      "size": 200021,
       "supportedVersions": ">=2.0.0 <3.0.0",
       "url": "https://github.com/ShayperCool/unbound-packages/releases/download/com.unbound.ugui@2.0.0/com.unbound.ugui-2.0.0.tar.gz",
       "version": "2.0.0"
