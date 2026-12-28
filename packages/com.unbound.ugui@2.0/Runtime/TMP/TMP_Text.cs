@@ -915,34 +915,56 @@ namespace TMPro
 
         private readonly TMP_TextEngine m_MeasureEngine = new TMP_TextEngine();
 
-        public Vector2 GetPreferredValues() => GetPreferredValues(float.PositiveInfinity, float.PositiveInfinity);
+        private const double k_PreferredValueRoundingScale = 100.0;
+        private const double k_PreferredValueRoundingInvScale = 0.01;
 
-        public Vector2 GetPreferredValues(float width, float height)
+        private static float RoundUpPreferredValue(float value)
         {
-            EnsureBufferLoaded();
+            if (float.IsNaN(value) || value <= 0f)
+                return 0f;
+            if (float.IsInfinity(value) || value >= 1e7f)
+                return value;
+            // Unity 6000.0.71f1 rounds non-empty preferred dimensions up to the next 0.01 step
+            // (floor(value * 100 + 1) / 100), ensuring layout groups provide headroom against
+            // float32 rect-minus-margin subtraction loss.
+            return (float)(Math.Floor((double)value * k_PreferredValueRoundingScale + 1.0) * k_PreferredValueRoundingInvScale);
+        }
+
+        private Vector2 CalculatePreferredValues(char[] buffer, int length, float width, float height)
+        {
+            if (buffer == null || length <= 0)
+                return Vector2.zero;
+
             TMP_FontAsset activeFont = m_fontAsset ?? TMP_Settings.defaultFontAsset;
             float fs = m_enableAutoSizing
                 ? (m_fontSizeMax > 0f ? m_fontSizeMax : (m_fontSize > 0f ? m_fontSize : 36f))
                 : (m_fontSize > 0f ? m_fontSize : 36f);
             bool kerningEnabled = IsKerningEnabled();
-            m_MeasureEngine.ParseBuffer(m_Engine.CharBuffer, m_Engine.CharBufferLength, activeFont, m_fontColor32, m_fontStyle, fs, m_isRichText, m_parseCtrlCharacters, m_overrideHtmlColors, m_StyleSheet ?? TMP_Settings.defaultStyleSheet, m_fontWeight);
+            m_MeasureEngine.ParseBuffer(buffer, length, activeFont, m_fontColor32, m_fontStyle, fs, m_isRichText, m_parseCtrlCharacters, m_overrideHtmlColors, m_StyleSheet ?? TMP_Settings.defaultStyleSheet, m_fontWeight);
+            if (m_MeasureEngine.ParsedCount <= 0)
+                return Vector2.zero;
             Vector2 sz = m_MeasureEngine.LayoutLines(activeFont, fs, width, height, m_TextWrappingMode, TextOverflowModes.Overflow, m_characterSpacing, m_wordSpacing, m_lineSpacing, kerningEnabled, out _, out _, out _, TextUnitScale);
-            return new Vector2(sz.x + m_margin.x + m_margin.z, sz.y + m_margin.y + m_margin.w);
+            return new Vector2(
+                RoundUpPreferredValue(sz.x + m_margin.x + m_margin.z),
+                RoundUpPreferredValue(sz.y + m_margin.y + m_margin.w));
+        }
+
+        public Vector2 GetPreferredValues() => GetPreferredValues(float.PositiveInfinity, float.PositiveInfinity);
+
+        public Vector2 GetPreferredValues(float width, float height)
+        {
+            EnsureBufferLoaded();
+            return CalculatePreferredValues(m_Engine.CharBuffer, m_Engine.CharBufferLength, width, height);
         }
 
         public Vector2 GetPreferredValues(string text) => GetPreferredValues(text, float.PositiveInfinity, float.PositiveInfinity);
 
         public Vector2 GetPreferredValues(string text, float width, float height)
         {
-            TMP_FontAsset activeFont = m_fontAsset ?? TMP_Settings.defaultFontAsset;
-            float fs = m_enableAutoSizing
-                ? (m_fontSizeMax > 0f ? m_fontSizeMax : (m_fontSize > 0f ? m_fontSize : 36f))
-                : (m_fontSize > 0f ? m_fontSize : 36f);
-            bool kerningEnabled = IsKerningEnabled();
+            if (string.IsNullOrEmpty(text))
+                return Vector2.zero;
             m_MeasureEngine.SetFromString(text);
-            m_MeasureEngine.ParseBuffer(m_MeasureEngine.CharBuffer, m_MeasureEngine.CharBufferLength, activeFont, m_fontColor32, m_fontStyle, fs, m_isRichText, m_parseCtrlCharacters, m_overrideHtmlColors, m_StyleSheet ?? TMP_Settings.defaultStyleSheet, m_fontWeight);
-            Vector2 sz = m_MeasureEngine.LayoutLines(activeFont, fs, width, height, m_TextWrappingMode, TextOverflowModes.Overflow, m_characterSpacing, m_wordSpacing, m_lineSpacing, kerningEnabled, out _, out _, out _, TextUnitScale);
-            return new Vector2(sz.x + m_margin.x + m_margin.z, sz.y + m_margin.y + m_margin.w);
+            return CalculatePreferredValues(m_MeasureEngine.CharBuffer, m_MeasureEngine.CharBufferLength, width, height);
         }
 
         public virtual void UpdateVertexData() => UpdateVertexData(TMP_VertexDataUpdateFlags.All);

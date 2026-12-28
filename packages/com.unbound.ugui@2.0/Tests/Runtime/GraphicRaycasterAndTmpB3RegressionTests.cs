@@ -477,8 +477,10 @@ namespace TMPro.Tests
                 "3D TextMeshPro characterInfo.scale must be 0.1x of TextMeshProUGUI.");
             Assert.AreEqual(36f, tmp3d.textInfo.characterInfo[0].pointSize, 1e-4f,
                 "3D TextMeshPro characterInfo.pointSize must remain in points (36).");
-            Assert.AreEqual(ugui.GetPreferredValues().x * 0.1f, tmp3d.GetPreferredValues().x, 1e-3f,
-                "3D TextMeshPro preferred width must be 0.1x of TextMeshProUGUI.");
+            // Both UGUI and 3D TMP round GetPreferredValues() up to the next 0.01 step in Unity 6000.0.71f1,
+            // so tmp3d.GetPreferredValues().x can exceed ugui.GetPreferredValues().x * 0.1f by up to 0.01.
+            Assert.AreEqual(ugui.GetPreferredValues().x * 0.1f, tmp3d.GetPreferredValues().x, 0.011f,
+                "3D TextMeshPro preferred width must be 0.1x of TextMeshProUGUI (within 0.01 preferred-value rounding).");
 
             // 2. AutoSize "Tap" regression (240x101 box, fontSizeMin=72, fontSizeMax=500):
             // With 0.1x world-unit scaling, 500 pt (~58 units tall) fits inside 240x101 (NOT oversized ~86 units!).

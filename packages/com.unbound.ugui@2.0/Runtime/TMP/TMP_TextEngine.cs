@@ -44,6 +44,12 @@ namespace TMPro
 
         private ParsedGlyph[] m_Parsed = new ParsedGlyph[64];
         private int m_ParsedCount;
+        internal int ParsedCount => m_ParsedCount;
+
+        // Unity 6000.0.71f1 TMP applies a 0.0001f horizontal width epsilon on wrap, truncate,
+        // and ellipsis checks (measured via Editor probe: marginWidth + 0.0001f) so float32
+        // advance accumulation and rect-minus-margin subtraction drift cannot falsely clip glyphs.
+        private const float k_HorizontalFitEpsilon = 0.0001f;
 
         private MeasuredLine[] m_Lines = new MeasuredLine[16];
         private int m_LineCount;
@@ -1005,7 +1011,9 @@ namespace TMPro
             if (lineH < effectiveFontSize * 0.5f) lineH = effectiveFontSize * 1.15f;
             float fallbackAdv = pointSize * 0.55f;
 
-            bool doWrap = (wrapMode == TextWrappingModes.Normal || wrapMode == TextWrappingModes.PreserveWhitespace) && maxWidth > 0f && !float.IsInfinity(maxWidth);
+            bool hasFiniteMaxWidth = maxWidth > 0f && !float.IsInfinity(maxWidth);
+            float effectiveMaxWidth = hasFiniteMaxWidth ? maxWidth + k_HorizontalFitEpsilon : maxWidth;
+            bool doWrap = (wrapMode == TextWrappingModes.Normal || wrapMode == TextWrappingModes.PreserveWhitespace) && hasFiniteMaxWidth;
 
             int lineStart = 0;
             float curX = 0f;
@@ -1063,7 +1071,7 @@ namespace TMPro
                     widthAtLastBreak = lastVisWidth;
                 }
 
-                if (doWrap && charEndWidth > maxWidth && i > lineStart)
+                if (doWrap && charEndWidth > effectiveMaxWidth && i > lineStart)
                 {
                     if (lastBreakIdx >= lineStart)
                     {
@@ -1109,7 +1117,7 @@ namespace TMPro
                 }
 
                 if (!doWrap && (overflowMode == TextOverflowModes.Truncate || overflowMode == TextOverflowModes.Ellipsis) &&
-                    maxWidth > 0f && !float.IsInfinity(maxWidth) && charEndWidth > maxWidth)
+                    hasFiniteMaxWidth && charEndWidth > effectiveMaxWidth)
                 {
                     truncated = true;
                     float lineW = lastVisWidth;
