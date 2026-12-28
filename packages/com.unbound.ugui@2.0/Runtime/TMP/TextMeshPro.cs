@@ -85,10 +85,7 @@ namespace TMPro
                 gameObject.AddComponent<RectTransform>();
             _ = meshFilter;
             _ = renderer;
-            if (m_fontAsset == null)
-                m_fontAsset = TMP_Settings.defaultFontAsset;
-            if (m_sharedMaterial == null && m_fontAsset != null)
-                m_sharedMaterial = m_fontAsset.material;
+            LoadFontAsset();
         }
 
         internal override float TextUnitScale => 0.1f;
@@ -99,6 +96,7 @@ namespace TMPro
         protected override void OnEnable()
         {
             base.OnEnable();
+            LoadFontAsset();
             TMP_UpdateManager.RegisterActiveTextElement(this);
             SetActiveSubTextObjectRenderers(true);
             SetAllDirty();
@@ -135,25 +133,35 @@ namespace TMPro
             OnPreRenderText?.Invoke(info);
         }
 
+        internal override Material GetCandidateSharedMaterial()
+        {
+            if (m_sharedMaterial != null)
+                return m_sharedMaterial;
+            return renderer != null ? renderer.sharedMaterial : null;
+        }
+
+        private static Material ResolveRendererMaterial(TMP_FontAsset activeFont, Material candidate)
+        {
+            Material renderMat = ResolvePrimaryMaterial(activeFont, candidate);
+            if (renderMat != null && activeFont != null && !DoesMaterialMatchFontAtlas(renderMat, activeFont))
+            {
+                Texture2D atlas0 = activeFont.GetAtlasTexture(0);
+                if (atlas0 != null && renderMat.HasProperty(ShaderUtilities.ID_MainTex))
+                    renderMat = TMP_MaterialManager.GetFallbackMaterial(activeFont, renderMat, 0);
+            }
+            return renderMat;
+        }
+
         protected override void UploadMeshToRenderer(Mesh mesh, Material mat)
         {
             if (meshFilter != null)
                 meshFilter.sharedMesh = mesh;
-            if (renderer != null && mat != null)
+            if (renderer != null)
             {
-                var activeFont = m_fontAsset ?? TMP_Settings.defaultFontAsset;
-                Material renderMat = mat;
-                if (activeFont != null)
-                {
-                    Texture2D atlas0 = activeFont.GetAtlasTexture(0);
-                    if (atlas0 != null && mat.HasProperty(ShaderUtilities.ID_MainTex))
-                    {
-                        Texture curTex = mat.GetTexture(ShaderUtilities.ID_MainTex);
-                        if (curTex == null || !ReferenceEquals(curTex, atlas0))
-                            renderMat = TMP_MaterialManager.GetFallbackMaterial(activeFont, mat, 0);
-                    }
-                }
-                renderer.sharedMaterial = renderMat;
+                var activeFont = m_fontAsset != null ? m_fontAsset : TMP_Settings.defaultFontAsset;
+                Material renderMat = ResolveRendererMaterial(activeFont, mat);
+                if (renderMat != null && !ReferenceEquals(renderer.sharedMaterial, renderMat))
+                    renderer.sharedMaterial = renderMat;
             }
         }
 
@@ -319,7 +327,17 @@ namespace TMPro
         protected override Material[] GetSharedMaterials() => base.GetSharedMaterials();
         protected override Vector3[] GetTextContainerLocalCorners() => base.GetTextContainerLocalCorners();
         public override TMP_TextInfo GetTextInfo(string text) => base.GetTextInfo(text);
-        protected override void LoadFontAsset() => base.LoadFontAsset();
+        protected override void LoadFontAsset()
+        {
+            base.LoadFontAsset();
+            if (renderer != null && m_sharedMaterial != null)
+            {
+                var activeFont = m_fontAsset != null ? m_fontAsset : TMP_Settings.defaultFontAsset;
+                Material renderMat = ResolveRendererMaterial(activeFont, m_sharedMaterial);
+                if (renderMat != null && !ReferenceEquals(renderer.sharedMaterial, renderMat))
+                    renderer.sharedMaterial = renderMat;
+            }
+        }
         protected override void SetActiveSubMeshes(bool state)
         {
             if (m_subTextObjects == null) return;
@@ -376,8 +394,10 @@ namespace TMPro
         }
         protected override void UpdateMaterial()
         {
-            var mat = fontSharedMaterial;
-            var activeFont = m_fontAsset ?? TMP_Settings.defaultFontAsset;
+            var activeFont = m_fontAsset != null ? m_fontAsset : TMP_Settings.defaultFontAsset;
+            var mat = ResolvePrimaryMaterial(activeFont, GetCandidateSharedMaterial());
+            if (activeFont != null)
+                SyncResolvedSharedMaterial(mat);
             UploadMeshToRenderer(EnsureMesh(), mat);
             if (m_subTextObjects != null)
             {

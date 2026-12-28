@@ -376,7 +376,7 @@ namespace TMPro
                 if (m_fontAsset == value) return;
                 m_fontAsset = value;
                 if (m_fontAsset != null && m_fontAsset.material != null)
-                    m_sharedMaterial = m_fontAsset.material;
+                    SyncResolvedSharedMaterial(m_fontAsset.material);
                 LoadFontAsset();
                 MarkTextDirty();
             }
@@ -662,11 +662,56 @@ namespace TMPro
             }
         }
 
+        internal static bool DoesMaterialMatchFontAtlas(Material mat, TMP_FontAsset fontAsset)
+        {
+            if (mat == null)
+                return false;
+            if (fontAsset == null)
+                return true;
+            Texture2D fontAtlas = fontAsset.GetAtlasTexture(0);
+            if (fontAtlas == null)
+                return true;
+            if (!mat.HasProperty(ShaderUtilities.ID_MainTex))
+                return false;
+            Texture matTex = mat.GetTexture(ShaderUtilities.ID_MainTex);
+            return matTex != null && (ReferenceEquals(matTex, fontAtlas) || matTex.GetInstanceID() == fontAtlas.GetInstanceID());
+        }
+
+        internal static Material ResolvePrimaryMaterial(TMP_FontAsset activeFont, Material candidate)
+        {
+            if (activeFont == null)
+                return candidate;
+            if (candidate != null && DoesMaterialMatchFontAtlas(candidate, activeFont))
+                return candidate;
+            if (activeFont.material != null)
+                return activeFont.material;
+            return candidate;
+        }
+
+        internal virtual Material GetCandidateSharedMaterial() => m_sharedMaterial;
+
+        internal virtual void SyncResolvedSharedMaterial(Material resolved)
+        {
+            if (!ReferenceEquals(m_sharedMaterial, resolved))
+            {
+                m_sharedMaterial = resolved;
+                m_Engine.InvalidateRatiosOffCache();
+            }
+            if (m_fontSharedMaterials != null && m_fontSharedMaterials.Length > 0 &&
+                !ReferenceEquals(m_fontSharedMaterials[0], resolved))
+            {
+                m_fontSharedMaterials[0] = resolved;
+            }
+        }
+
         internal void GenerateTextMeshCore()
         {
             EnsureBufferLoaded();
-            TMP_FontAsset activeFont = m_fontAsset ?? TMP_Settings.defaultFontAsset;
-            Material activeMat = fontSharedMaterial ?? (activeFont != null ? activeFont.material : null);
+            TMP_FontAsset activeFont = m_fontAsset != null ? m_fontAsset : TMP_Settings.defaultFontAsset;
+            Material candidateMat = GetCandidateSharedMaterial();
+            Material activeMat = ResolvePrimaryMaterial(activeFont, candidateMat);
+            if (activeFont != null)
+                SyncResolvedSharedMaterial(activeMat);
             Mesh targetMesh = EnsureMesh();
 
             Rect r = rectTransform != null ? rectTransform.rect : new Rect(-100f, -25f, 200f, 50f);
@@ -1021,14 +1066,22 @@ namespace TMPro
         protected virtual void InternalCrossFadeColor(Color targetColor, float duration, bool ignoreTimeScale, bool useAlpha) => base.CrossFadeColor(targetColor, duration, ignoreTimeScale, useAlpha);
 
         protected virtual Material CreateMaterialInstance(Material source) => source != null ? new Material(source) : null;
-        protected virtual Material GetMaterial(Material mat) => mat;
+        protected virtual Material GetMaterial(Material mat) => ResolvePrimaryMaterial(m_fontAsset != null ? m_fontAsset : TMP_Settings.defaultFontAsset, mat);
         protected virtual Material[] GetMaterials(Material[] mats) => mats ?? Array.Empty<Material>();
         protected virtual Material[] GetSharedMaterials() => m_fontSharedMaterials ?? (m_sharedMaterial != null ? new[] { m_sharedMaterial } : Array.Empty<Material>());
         protected virtual void SetSharedMaterial(Material mat) { m_sharedMaterial = mat; m_Engine.InvalidateRatiosOffCache(); SetMaterialDirty(); }
         protected virtual void SetSharedMaterials(Material[] materials) { m_fontSharedMaterials = materials; if (materials != null && materials.Length > 0) m_sharedMaterial = materials[0]; m_Engine.InvalidateRatiosOffCache(); SetMaterialDirty(); }
         protected virtual float GetPaddingForMaterial() => ShaderUtilities.GetPadding(fontSharedMaterial, m_enableExtraPadding, m_isUsingBold);
         protected virtual float GetPaddingForMaterial(Material mat) => ShaderUtilities.GetPadding(mat, m_enableExtraPadding, m_isUsingBold);
-        protected virtual void LoadFontAsset() { }
+        protected virtual void LoadFontAsset()
+        {
+            if (m_fontAsset == null)
+                m_fontAsset = TMP_Settings.defaultFontAsset;
+            if (m_fontAsset == null)
+                return;
+            Material resolved = ResolvePrimaryMaterial(m_fontAsset, GetCandidateSharedMaterial());
+            SyncResolvedSharedMaterial(resolved);
+        }
         protected void LoadDefaultSettings() { }
         protected void ParseInputText() => EnsureBufferLoaded();
         protected void AdjustLineOffset(int startIndex, int endIndex, float offset) { }

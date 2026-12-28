@@ -32,7 +32,14 @@ namespace TMPro
             }
         }
         public Vector4 maskOffset { get => m_maskOffset; set { m_maskOffset = value; SetMaterialDirty(); } }
-        public override Material materialForRendering => GetModifiedMaterial(fontSharedMaterial ?? m_baseMaterial);
+        public override Material materialForRendering
+        {
+            get
+            {
+                var activeFont = m_fontAsset != null ? m_fontAsset : TMP_Settings.defaultFontAsset;
+                return GetModifiedMaterial(ResolvePrimaryMaterial(activeFont, GetCandidateSharedMaterial()));
+            }
+        }
         public override Mesh mesh => EnsureMesh();
 
         public TextMeshProUGUI() { }
@@ -43,17 +50,14 @@ namespace TMPro
             ConvertLegacyAlignmentIfNeeded();
             m_isAwake = true;
             TryGetComponent(out m_LocalCanvasRenderer);
-            if (m_fontAsset == null)
-                m_fontAsset = TMP_Settings.defaultFontAsset;
-            if (m_sharedMaterial == null && m_fontAsset != null)
-                m_sharedMaterial = m_fontAsset.material;
-            m_baseMaterial = m_sharedMaterial;
+            LoadFontAsset();
         }
 
         protected override void OnEnable()
         {
             base.OnEnable();
             TryGetComponent(out m_LocalCanvasRenderer);
+            LoadFontAsset();
             TMP_UpdateManager.RegisterActiveTextElement(this);
             if (m_subTextObjects != null)
             {
@@ -153,18 +157,27 @@ namespace TMPro
             OnPreRenderText?.Invoke(info);
         }
 
+        internal override Material GetCandidateSharedMaterial() => m_sharedMaterial != null ? m_sharedMaterial : m_baseMaterial;
+
+        internal override void SyncResolvedSharedMaterial(Material resolved)
+        {
+            base.SyncResolvedSharedMaterial(resolved);
+            m_baseMaterial = resolved;
+        }
+
         protected override void UploadMeshToRenderer(Mesh mesh, Material mat)
         {
             var cr = canvasRenderer;
             if (cr == null) return;
             cr.SetMesh(mesh);
-            if (mat != null)
+            var activeFont = m_fontAsset != null ? m_fontAsset : TMP_Settings.defaultFontAsset;
+            Material renderMat = ResolvePrimaryMaterial(activeFont, mat);
+            if (renderMat != null)
             {
                 cr.materialCount = 1;
-                cr.SetMaterial(GetModifiedMaterial(mat), 0);
-                var activeFont = m_fontAsset ?? TMP_Settings.defaultFontAsset;
+                cr.SetMaterial(GetModifiedMaterial(renderMat), 0);
                 Texture atlasTex = (activeFont != null ? (Texture)activeFont.GetAtlasTexture(0) : null)
-                    ?? (mat.HasProperty(ShaderUtilities.ID_MainTex) ? mat.GetTexture(ShaderUtilities.ID_MainTex) : null);
+                    ?? (renderMat.HasProperty(ShaderUtilities.ID_MainTex) ? renderMat.GetTexture(ShaderUtilities.ID_MainTex) : null);
                 if (atlasTex != null)
                     cr.SetTexture(atlasTex);
             }
@@ -280,8 +293,10 @@ namespace TMPro
         {
             var cr = canvasRenderer;
             if (cr == null) return;
-            var mat = fontSharedMaterial ?? m_baseMaterial;
-            var activeFont = m_fontAsset ?? TMP_Settings.defaultFontAsset;
+            var activeFont = m_fontAsset != null ? m_fontAsset : TMP_Settings.defaultFontAsset;
+            var mat = ResolvePrimaryMaterial(activeFont, GetCandidateSharedMaterial());
+            if (activeFont != null)
+                SyncResolvedSharedMaterial(mat);
             if (mat != null)
             {
                 cr.materialCount = 1;
