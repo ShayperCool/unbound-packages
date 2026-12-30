@@ -21,6 +21,8 @@ namespace UnityEngine.Rendering
 
         internal static void Initialize()
         {
+            if (!SystemInfo.supportsComputeShaders)
+                return;
             s_RefCount++;
             if (s_AntiLeakDataBuffer == null || !s_AntiLeakDataBuffer.IsValid())
             {

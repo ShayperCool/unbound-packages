@@ -1260,5 +1260,62 @@ namespace UnityEngine.Rendering.Tests
             StringAssert.Contains("#define VERSION_LOWER_EQUAL(major, minor)", text);
             StringAssert.Contains("#define VERSION_EQUAL(major, minor)", text);
         }
+
+        private static bool TrySetUnboundGpuShaderCapsOverride(uint? value, out uint? prev)
+        {
+            var nativeType = Type.GetType("Unbound.Runtime.Native, UnityEngine.CoreModule", throwOnError: false);
+            var field = nativeType?.GetField("GpuShaderCapsOverride", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+            if (field == null)
+            {
+                prev = null;
+                return false;
+            }
+            prev = (uint?)field.GetValue(null);
+            field.SetValue(null, value);
+            return true;
+        }
+
+        [Test]
+        public void Gles30_NoCompute_CoreUtilsEmptyResourcesAndProbeVolume_DoNotThrow()
+        {
+            // Simulate OpenGL ES 3.0 (supportsComputeShaders == false, graphicsShaderLevel == 45).
+            const uint kGles30NoComputeCaps = 0x80000000u | (4u << 16) | (1u << 20);
+            const uint kComputeCapableCaps = 0x80000000u | (1u << 3) | (4u << 16) | (1u << 20);
+            if (!TrySetUnboundGpuShaderCapsOverride(kGles30NoComputeCaps, out uint? prevCaps))
+                Assert.Ignore("Requires Unbound GpuShaderCapsOverride to emulate GLES 3.0 without compute shaders.");
+
+            var pv = ProbeReferenceVolume.instance;
+            var cmd = new CommandBuffer { name = "Gles30ApvBindTest" };
+            try
+            {
+                Assert.IsFalse(SystemInfo.supportsComputeShaders, "Test override must disable compute shaders");
+                Assert.IsNull(CoreUtils.emptyBuffer, "CoreUtils.emptyBuffer must return null instead of throwing on GLES 3.0");
+                Assert.IsNull(CoreUtils.emptyUAV, "CoreUtils.emptyUAV must return null instead of throwing on GLES 3.0");
+
+                var pvParams = new ProbeVolumeSystemParameters
+                {
+                    memoryBudget = ProbeVolumeTextureMemoryBudget.MemoryBudgetLow,
+                    blendingMemoryBudget = ProbeVolumeBlendingTextureMemoryBudget.MemoryBudgetLow,
+                    shBands = ProbeVolumeSHBands.SphericalHarmonicsL1,
+                };
+                Assert.DoesNotThrow(() => pv.Initialize(in pvParams));
+                Assert.IsFalse(pv.isInitialized, "ProbeReferenceVolume must stay uninitialized when compute shaders are unsupported");
+                Assert.DoesNotThrow(() => pv.BindAPVRuntimeResources(cmd, false));
+                Assert.DoesNotThrow(() => pv.BindAPVRuntimeResources(cmd, true));
+
+                // Control: compute-capable device allocates valid emptyBuffer and emptyUAV.
+                TrySetUnboundGpuShaderCapsOverride(kComputeCapableCaps, out _);
+                Assert.IsTrue(SystemInfo.supportsComputeShaders, "Control override must enable compute shaders");
+                Assert.IsNotNull(CoreUtils.emptyBuffer, "CoreUtils.emptyBuffer must allocate when compute shaders are supported");
+                Assert.IsTrue(CoreUtils.emptyBuffer.IsValid());
+                Assert.IsNotNull(CoreUtils.emptyUAV, "CoreUtils.emptyUAV must allocate when compute shaders are supported");
+            }
+            finally
+            {
+                cmd.Release();
+                pv.Cleanup();
+                TrySetUnboundGpuShaderCapsOverride(prevCaps, out _);
+            }
+        }
     }
 }

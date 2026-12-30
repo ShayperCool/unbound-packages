@@ -158,6 +158,14 @@ namespace UnityEngine.Rendering
             if (m_IsInitialized)
                 CleanupInternal(clearPerSceneData: false);
 
+            if (!SystemInfo.supportsComputeShaders)
+            {
+                m_IsInitialized = false;
+                m_SrpEnablesPV = false;
+                m_DataLoaded = false;
+                return;
+            }
+
             m_MemoryBudget = parameters.memoryBudget == 0
                 ? ProbeVolumeTextureMemoryBudget.MemoryBudgetMedium
                 : parameters.memoryBudget;
@@ -707,9 +715,10 @@ namespace UnityEngine.Rendering
 
             Texture blackVol = CoreUtils.blackVolumeTexture;
             Texture whiteVol = CoreUtils.whiteVolumeTexture;
-            ComputeBuffer fallbackBuf = ProbeVolumeConstantRuntimeResources.emptyUint3Buffer;
+            bool supportsCompute = SystemInfo.supportsComputeShaders;
+            ComputeBuffer fallbackBuf = supportsCompute ? ProbeVolumeConstantRuntimeResources.emptyUint3Buffer : null;
 
-            bool active = isProbeVolumeEnabled && m_IsInitialized && m_DataLoaded && m_Pool != null && m_Index != null && m_CellIndices != null;
+            bool active = supportsCompute && isProbeVolumeEnabled && m_IsInitialized && m_DataLoaded && m_Pool != null && m_Index != null && m_CellIndices != null;
 
             if (active)
             {
@@ -737,22 +746,25 @@ namespace UnityEngine.Rendering
             }
             else
             {
-                if (fallbackBuf != null)
+                if (supportsCompute)
                 {
-                    cmdBuffer.SetGlobalBuffer(s_APVResIndexId, fallbackBuf);
-                    cmdBuffer.SetGlobalBuffer(s_APVResCellIndicesId, fallbackBuf);
-                    cmdBuffer.SetGlobalBuffer(s_SkyPrecomputedDirectionsId, fallbackBuf);
-                    cmdBuffer.SetGlobalBuffer(s_AntiLeakDataId, fallbackBuf);
-                }
-                else
-                {
-                    var emptyGb = CoreUtils.emptyBuffer;
-                    if (emptyGb != null)
+                    if (fallbackBuf != null)
                     {
-                        cmdBuffer.SetGlobalBuffer(s_APVResIndexId, emptyGb);
-                        cmdBuffer.SetGlobalBuffer(s_APVResCellIndicesId, emptyGb);
-                        cmdBuffer.SetGlobalBuffer(s_SkyPrecomputedDirectionsId, emptyGb);
-                        cmdBuffer.SetGlobalBuffer(s_AntiLeakDataId, emptyGb);
+                        cmdBuffer.SetGlobalBuffer(s_APVResIndexId, fallbackBuf);
+                        cmdBuffer.SetGlobalBuffer(s_APVResCellIndicesId, fallbackBuf);
+                        cmdBuffer.SetGlobalBuffer(s_SkyPrecomputedDirectionsId, fallbackBuf);
+                        cmdBuffer.SetGlobalBuffer(s_AntiLeakDataId, fallbackBuf);
+                    }
+                    else
+                    {
+                        var emptyGb = CoreUtils.emptyBuffer;
+                        if (emptyGb != null)
+                        {
+                            cmdBuffer.SetGlobalBuffer(s_APVResIndexId, emptyGb);
+                            cmdBuffer.SetGlobalBuffer(s_APVResCellIndicesId, emptyGb);
+                            cmdBuffer.SetGlobalBuffer(s_SkyPrecomputedDirectionsId, emptyGb);
+                            cmdBuffer.SetGlobalBuffer(s_AntiLeakDataId, emptyGb);
+                        }
                     }
                 }
                 cmdBuffer.SetGlobalTexture(s_APVResL0_L1RxId, blackVol);

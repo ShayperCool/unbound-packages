@@ -299,6 +299,8 @@ namespace UnityEngine.Rendering
         {
             get
             {
+                if (!SystemInfo.supportsComputeShaders)
+                    return null;
                 if (m_EmptyBuffer == null || !m_EmptyBuffer.IsValid())
                     m_EmptyBuffer = new GraphicsBuffer(GraphicsBuffer.Target.Structured, 1, 4) { name = "EmptyBuffer" };
                 return m_EmptyBuffer;
@@ -309,6 +311,8 @@ namespace UnityEngine.Rendering
         {
             get
             {
+                if (!SystemInfo.supportsComputeShaders)
+                    return null;
                 if (m_EmptyUAV == null)
                 {
                     m_EmptyUAV = new RenderTexture(1, 1, 0, GraphicsFormat.R8G8B8A8_UNorm)

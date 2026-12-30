@@ -1808,5 +1808,67 @@ namespace UnityEngine.Rendering.Universal.Tests
             Assert.AreEqual(expectedNoJitGpu.m12, probePass.CapturedGpuProjNoJitter.m12, 1e-4f,
                 "UniversalCameraData.GetGPUProjectionMatrixNoJitter must match unjittered GPU projection");
         }
+
+        [UnityTest]
+        public IEnumerator Gpu3D_Gles30_NoCompute_Renders3DSceneWithoutArgumentException()
+        {
+            const uint kGles30NoComputeCaps = 0x80000000u | (4u << 16) | (1u << 20);
+            var nativeType = Type.GetType("Unbound.Runtime.Native, UnityEngine.CoreModule", throwOnError: false);
+            var capsField = nativeType?.GetField("GpuShaderCapsOverride", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+            if (capsField == null)
+                Assert.Ignore("Requires Unbound GpuShaderCapsOverride to emulate GLES 3.0 without compute shaders.");
+
+            uint? prevCaps = (uint?)capsField.GetValue(null);
+            capsField.SetValue(null, (uint?)kGles30NoComputeCaps);
+            try
+            {
+                Assert.IsFalse(SystemInfo.supportsComputeShaders, "GLES 3.0 override must disable compute shaders");
+                ProbeReferenceVolume.instance.Cleanup();
+
+                var rd = Track(ScriptableObject.CreateInstance<UniversalRendererData>());
+                rd.renderingMode = RenderingMode.Forward;
+                var asset = CreatePipeline(rd, hdr: false, mainShadows: false, addShadows: false);
+                typeof(UniversalRenderPipelineAsset)
+                    .GetField("m_LightProbeSystem", BindingFlags.Instance | BindingFlags.NonPublic)
+                    ?.SetValue(asset, LightProbeSystem.ProbeVolumes);
+                typeof(UniversalRenderPipelineAsset)
+                    .GetField("m_ProbeVolumeSHBands", BindingFlags.Instance | BindingFlags.NonPublic)
+                    ?.SetValue(asset, ProbeVolumeSHBands.SphericalHarmonicsL1);
+                // Re-create the active pipeline instance after enabling ProbeVolumes so UniversalRenderPipeline..ctor runs with ProbeVolumes + no compute.
+                GraphicsSettings.defaultRenderPipeline = null;
+                QualitySettings.renderPipeline = null;
+                GraphicsSettings.defaultRenderPipeline = asset;
+                QualitySettings.renderPipeline = asset;
+
+                var rt = Track(new RenderTexture(64, 64, 24, RenderTextureFormat.ARGB32));
+                rt.Create();
+                var cam = CreateCamera(m_CreatedObjects, new Vector3(0f, 0f, -5f), Vector3.zero, rt, postProcess: false);
+                cam.clearFlags = CameraClearFlags.SolidColor;
+                cam.backgroundColor = new Color(0.05f, 0.05f, 0.15f, 1f);
+
+                var quad = Track(GameObject.CreatePrimitive(PrimitiveType.Quad));
+                quad.transform.position = Vector3.zero;
+                quad.transform.localScale = new Vector3(2f, 2f, 1f);
+                var mat = Track(new Material(Shader.Find("Universal Render Pipeline/Unlit")));
+                mat.SetColor("_BaseColor", new Color(0.1f, 0.85f, 0.2f, 1f));
+                quad.GetComponent<Renderer>().sharedMaterial = mat;
+
+                Assert.DoesNotThrow(() => cam.Render());
+                yield return null;
+
+                var tex = Track(ReadBack(rt));
+                Color center = SampleUV(tex, 0.5f, 0.5f);
+                Color corner = SampleUV(tex, 0.05f, 0.05f);
+                Assert.Greater(center.g, 0.55f, $"URP 3D quad must render on GLES 3.0 without compute shaders (got center={center})");
+                Assert.Less(center.r, 0.25f, $"URP 3D quad red channel must match green quad (got center={center})");
+                Assert.Less(corner.g, 0.2f, $"Background corner must remain clear color, not smeared quad (got corner={corner})");
+                Assert.Greater(corner.b, corner.r + 0.03f, $"Background corner must preserve blue clear color (got corner={corner})");
+            }
+            finally
+            {
+                ProbeReferenceVolume.instance.Cleanup();
+                capsField.SetValue(null, prevCaps);
+            }
+        }
     }
 }

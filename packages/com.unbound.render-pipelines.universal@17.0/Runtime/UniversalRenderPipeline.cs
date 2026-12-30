@@ -50,7 +50,7 @@ namespace UnityEngine.Rendering.Universal
                     VolumeManager.instance.SetGlobalDefaultProfile(globalProfile);
                 VolumeManager.instance.SetQualityDefaultProfile(qualityProfile);
             }
-            if (asset != null && asset.lightProbeSystem == LightProbeSystem.ProbeVolumes && !ProbeReferenceVolume.instance.isInitialized)
+            if (asset != null && asset.lightProbeSystem == LightProbeSystem.ProbeVolumes && SystemInfo.supportsComputeShaders && !ProbeReferenceVolume.instance.isInitialized)
             {
                 var memBudget = asset.probeVolumeMemoryBudget != 0
                     ? asset.probeVolumeMemoryBudget

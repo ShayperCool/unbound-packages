@@ -1486,7 +1486,7 @@ namespace UnityEngine.Rendering.Universal
             VolumeStack volStack = (camData != null && camData.volumeStack != null) ? camData.volumeStack : VolumeManager.instance.stack;
             ProbeVolumesOptions apvOptions = volStack != null ? volStack.GetComponent<ProbeVolumesOptions>() : null;
 
-            bool supportProbeVolume = asset != null && asset.lightProbeSystem == LightProbeSystem.ProbeVolumes;
+            bool supportProbeVolume = asset != null && asset.lightProbeSystem == LightProbeSystem.ProbeVolumes && SystemInfo.supportsComputeShaders;
             var probeRefVolume = ProbeReferenceVolume.instance;
             probeRefVolume.SetEnableStateFromSRP(supportProbeVolume);
             probeRefVolume.SetVertexSamplingEnabled(asset != null && (asset.shEvalMode == ShEvalMode.PerVertex || asset.shEvalMode == ShEvalMode.Mixed));
