@@ -1054,12 +1054,12 @@ namespace UnityEngine.UI
                 var sp = image.activeSprite;
                 if (sp != null && spriteAtlas != null && spriteAtlas.CanBindTo(sp))
                 {
-                    image.SetAllDirty();
                     if (sp.texture != null)
                     {
                         s_TrackedTexturelessImages.RemoveAt(i);
                         image.m_Tracked = false;
                     }
+                    image.SetAllDirty();
                 }
             }
         }
