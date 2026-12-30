@@ -636,5 +636,166 @@ namespace TMPro.Tests
             float botY = RenderAndMeasureInkCentroidY(cam, rt, tex);
             Assert.Less(botY, 65f, $"PlayMode Bottom ink centroid Y={botY:F1} should sit near bottom");
         }
+
+        [Test]
+        public void RichText_MultiLineSizeTags_AdvanceBaselinesByPerLineMetrics_AndUpdatePreferredHeightAndOverflow()
+        {
+            var canvas = CreateCanvas(RenderMode.ScreenSpaceOverlay);
+            var tmp = CreateTmpUgui(canvas.transform, "RichMultiLineSize", 800f, 400f, new Vector2(0.5f, 0.5f));
+            tmp.richText = true;
+            tmp.fontSize = 1f;
+            tmp.lineSpacing = 0f;
+            tmp.horizontalAlignment = HorizontalAlignmentOptions.Center;
+            tmp.verticalAlignment = VerticalAlignmentOptions.Middle;
+            tmp.text = "<size=80>FIRST\n<size=110>SECOND";
+            tmp.ForceMeshUpdate(true, true);
+
+            Assert.AreEqual(2, tmp.textInfo.lineCount);
+            ComputeExpectedFontMetrics(1f, out float asc1, out float desc1, out _, out float lineH1);
+            ComputeExpectedFontMetrics(80f, out float asc80, out float desc80, out _, out _);
+            ComputeExpectedFontMetrics(110f, out float asc110, out float desc110, out _, out _);
+            float lineGap1 = lineH1 - (asc1 - desc1);
+            float expectedStep = -desc80 + asc110 + lineGap1;
+
+            float actualStep = tmp.textInfo.lineInfo[0].baseline - tmp.textInfo.lineInfo[1].baseline;
+            Assert.AreEqual(expectedStep, actualStep, 0.5f,
+                $"Per-line <size> baseline advance must use -prev.Descender + cur.Ascender + lineGap (expected {expectedStep:F2}, got {actualStep:F2})");
+            Assert.GreaterOrEqual(tmp.textInfo.lineInfo[0].descender, tmp.textInfo.lineInfo[1].ascender - Mathf.Abs(lineGap1) - 0.5f,
+                "Line 0 and Line 1 must not collapse onto the same baseline");
+
+            float expectedTotalHeight = (asc80 - desc80) + (asc110 - desc110) + lineGap1;
+            Assert.AreEqual(expectedTotalHeight, tmp.preferredHeight, 1.0f,
+                "preferredHeight must reflect per-line scaled baseline advance");
+
+            // Truncate overflow must clip lines using per-line height (2 lines need ~expectedTotalHeight > 120).
+            tmp.rectTransform.sizeDelta = new Vector2(800f, 120f);
+            tmp.overflowMode = TextOverflowModes.Truncate;
+            tmp.ForceMeshUpdate(true, true);
+            Assert.AreEqual(1, tmp.textInfo.lineCount,
+                "Truncate overflow must count per-line scaled height instead of base fontSize lineH");
+            Assert.IsTrue(tmp.isTextTruncated);
+
+            // Page overflow must paginate using per-line height as well.
+            tmp.overflowMode = TextOverflowModes.Page;
+            tmp.ForceMeshUpdate(true, true);
+            Assert.AreEqual(2, tmp.textInfo.pageCount,
+                "Page overflow must split large <size> lines across pages when combined height exceeds maxHeight");
+
+            // EnableAutoSizing with relative <size=200%> multiline text must shrink fontSize so the
+            // per-line scaled total height fits inside the box height.
+            tmp.overflowMode = TextOverflowModes.Overflow;
+            tmp.rectTransform.sizeDelta = new Vector2(800f, 140f);
+            tmp.enableAutoSizing = true;
+            tmp.fontSizeMin = 8f;
+            tmp.fontSizeMax = 80f;
+            tmp.text = "<size=200%>TOP\n<size=200%>BOT";
+            tmp.ForceMeshUpdate(true, true);
+            Assert.AreEqual(2, tmp.textInfo.lineCount);
+            float autoBlockHeight = tmp.textInfo.lineInfo[0].ascender - tmp.textInfo.lineInfo[1].descender;
+            Assert.LessOrEqual(autoBlockHeight, 140.5f,
+                $"AutoSize multiline <size=200%> block height ({autoBlockHeight:F2}) must fit within boxHeight 140");
+        }
+
+        [Test]
+        public void GpuReadback_RichTextMultiLineSizeTags_StackWithoutOverlap()
+        {
+            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
+                return;
+
+            var camGo = new GameObject("TmpRichSizeGpuCam", typeof(Camera));
+            m_Created.Add(camGo);
+            var cam = camGo.GetComponent<Camera>();
+            cam.orthographic = true;
+            cam.orthographicSize = 120f;
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = Color.white;
+            cam.transform.position = new Vector3(0f, 0f, -10f);
+
+            var canvasGo = CreateCanvas(RenderMode.WorldSpace, 400f, 240f);
+            canvasGo.transform.position = Vector3.zero;
+            canvasGo.transform.localScale = Vector3.one;
+            canvasGo.GetComponent<Canvas>().worldCamera = cam;
+
+            var tmp = CreateTmpUgui(canvasGo.transform, "GpuRichSizeTmp", 380f, 220f, new Vector2(0.5f, 0.5f));
+            tmp.richText = true;
+            tmp.fontSize = 1f;
+            tmp.lineSpacing = 0f;
+            tmp.color = Color.black;
+            tmp.horizontalAlignment = HorizontalAlignmentOptions.Center;
+            tmp.verticalAlignment = VerticalAlignmentOptions.Middle;
+            tmp.text = "<size=50>FIRST\n<size=70>SECOND";
+            tmp.ForceMeshUpdate(true, true);
+
+            var rt = new RenderTexture(400, 240, 16, RenderTextureFormat.ARGB32);
+            var tex = new Texture2D(400, 240, TextureFormat.RGBA32, false);
+            m_Created.Add(rt);
+            m_Created.Add(tex);
+
+            Canvas.ForceUpdateCanvases();
+            cam.targetTexture = rt;
+            cam.Render();
+            RenderTexture prev = RenderTexture.active;
+            RenderTexture.active = rt;
+            tex.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0);
+            tex.Apply(false, false);
+            RenderTexture.active = prev;
+            cam.targetTexture = null;
+
+            Color32[] pixels = tex.GetPixels32();
+            bool[] rowHasInk = new bool[rt.height];
+            double upperSumY = 0, upperW = 0;
+            double lowerSumY = 0, lowerW = 0;
+            int midRow = rt.height / 2;
+            for (int y = 0; y < rt.height; y++)
+            {
+                int rowInk = 0;
+                for (int x = 0; x < rt.width; x++)
+                {
+                    Color32 c = pixels[y * rt.width + x];
+                    int darkness = 255 - ((c.r + c.g + c.b) / 3);
+                    if (darkness > 30)
+                    {
+                        rowInk++;
+                        if (y >= midRow)
+                        {
+                            upperSumY += y * darkness;
+                            upperW += darkness;
+                        }
+                        else
+                        {
+                            lowerSumY += y * darkness;
+                            lowerW += darkness;
+                        }
+                    }
+                }
+                rowHasInk[y] = rowInk >= 5;
+            }
+
+            Assert.Greater(upperW, 500.0, "Expected dark ink pixels for upper <size=50> line");
+            Assert.Greater(lowerW, 500.0, "Expected dark ink pixels for lower <size=70> line");
+
+            // Find vertical ink bands: there must be a clear white gap separating the two lines.
+            int firstInkRow = -1, lastInkRow = -1;
+            for (int y = 0; y < rt.height; y++)
+            {
+                if (rowHasInk[y])
+                {
+                    if (firstInkRow < 0) firstInkRow = y;
+                    lastInkRow = y;
+                }
+            }
+            int gapRows = 0;
+            for (int y = firstInkRow; y <= lastInkRow; y++)
+            {
+                if (!rowHasInk[y]) gapRows++;
+            }
+            Assert.GreaterOrEqual(gapRows, 5,
+                $"Expected at least 5 blank rows separating the two <size> lines (ink span [{firstInkRow}..{lastInkRow}], gapRows={gapRows})");
+
+            float upperCentroid = (float)(upperSumY / upperW);
+            float lowerCentroid = (float)(lowerSumY / lowerW);
+            Assert.Greater(upperCentroid - lowerCentroid, 45f,
+                $"Expected upper ({upperCentroid:F1}) and lower ({lowerCentroid:F1}) line centroids separated by >45px");
+        }
     }
 }

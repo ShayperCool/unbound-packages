@@ -1004,11 +1004,14 @@ namespace TMPro
             float pointSize = (font != null && font.faceInfo.pointSize > 0) ? font.faceInfo.pointSize : 36f;
             float faceScale = (font != null && font.faceInfo.scale > 0f) ? font.faceInfo.scale : 1f;
             float baseScale = (effectiveFontSize / pointSize) * faceScale;
-            float asc = (font != null && font.faceInfo.ascentLine > 0f ? font.faceInfo.ascentLine : pointSize * 0.85f) * baseScale;
-            float desc = (font != null && font.faceInfo.descentLine < 0f ? font.faceInfo.descentLine : -pointSize * 0.25f) * baseScale;
+            float rawAsc = font != null && font.faceInfo.ascentLine > 0f ? font.faceInfo.ascentLine : pointSize * 0.85f;
+            float rawDesc = font != null && font.faceInfo.descentLine < 0f ? font.faceInfo.descentLine : -pointSize * 0.25f;
+            float rawLineH = font != null && font.faceInfo.lineHeight > 0f ? font.faceInfo.lineHeight : pointSize * 1.2f;
+            float asc = rawAsc * baseScale;
+            float desc = rawDesc * baseScale;
             float cap = (font != null ? font.faceInfo.capLine : 0f) * baseScale;
-            float lineH = (font != null && font.faceInfo.lineHeight > 0f ? font.faceInfo.lineHeight : pointSize * 1.2f) * baseScale + lineSpacing * 0.01f * effectiveFontSize;
-            if (lineH < effectiveFontSize * 0.5f) lineH = effectiveFontSize * 1.15f;
+            float lineGap = (rawLineH - (rawAsc - rawDesc)) * baseScale;
+            float lineSpacingDelta = lineSpacing * 0.01f * effectiveFontSize;
             float fallbackAdv = pointSize * 0.55f;
 
             bool hasFiniteMaxWidth = maxWidth > 0f && !float.IsInfinity(maxWidth);
@@ -1177,20 +1180,25 @@ namespace TMPro
                         hasLineChar = true;
                     }
                 }
+                if (!hasLineChar && ls >= 0 && ls <= le)
+                    lineMaxScale = m_Parsed[ls].SizeScale;
                 m_Lines[l].Ascender = asc * lineMaxScale;
                 m_Lines[l].Descender = desc * lineMaxScale;
                 m_Lines[l].CapHeight = cap * lineMaxScale;
             }
 
-            // Compute vertical layout, truncation, and pagination
-            float totalHeight = m_LineCount > 0
-                ? (m_LineCount - 1) * lineH + (m_Lines[0].Ascender - m_Lines[m_LineCount - 1].Descender)
-                : 0f;
+            // Compute vertical layout, truncation, and pagination.
+            // Inter-line baseline advance follows Unity TextCore/TMP:
+            //   lineDelta = -prevLine.Descender + curLine.Ascender + lineGap + lineSpacingDelta
+            // so lines scaled by <size=...> rich-text tags advance by their actual ascender/descender
+            // instead of collapsing onto the base fontSize's constant lineHeight.
+            float totalHeight = 0f;
             if (overflowMode == TextOverflowModes.Page && maxHeight > 0f && !float.IsInfinity(maxHeight))
             {
                 int currentPage = 0;
                 int prevExplicitPage = 0;
-                float pageY = 0f;
+                bool firstOnPage = true;
+                float pageFirstTop = 0f;
                 float prevBaselineY = 0f;
                 for (int l = 0; l < m_LineCount; l++)
                 {
@@ -1198,24 +1206,52 @@ namespace TMPro
                     {
                         currentPage += (m_Lines[l].PageIndex - prevExplicitPage);
                         prevExplicitPage = m_Lines[l].PageIndex;
-                        pageY = 0f;
+                        firstOnPage = true;
                     }
-                    else if (pageY + lineH > maxHeight && pageY > 0f)
+                    else if (!firstOnPage)
                     {
-                        currentPage++;
-                        pageY = 0f;
+                        float step = -m_Lines[l - 1].Descender + m_Lines[l].Ascender + lineGap + lineSpacingDelta;
+                        float candBaselineY = prevBaselineY - step;
+                        float candPageH = pageFirstTop - (candBaselineY + m_Lines[l].Descender);
+                        if (candPageH > maxHeight + 0.01f)
+                        {
+                            currentPage++;
+                            firstOnPage = true;
+                        }
                     }
+
                     m_Lines[l].PageIndex = currentPage;
-                    m_Lines[l].BaselineY = pageY == 0f ? -m_Lines[l].Ascender : (prevBaselineY - lineH);
+                    if (firstOnPage)
+                    {
+                        m_Lines[l].BaselineY = -m_Lines[l].Ascender;
+                        pageFirstTop = m_Lines[l].BaselineY + m_Lines[l].Ascender;
+                        firstOnPage = false;
+                    }
+                    else
+                    {
+                        float step = -m_Lines[l - 1].Descender + m_Lines[l].Ascender + lineGap + lineSpacingDelta;
+                        m_Lines[l].BaselineY = prevBaselineY - step;
+                    }
                     prevBaselineY = m_Lines[l].BaselineY;
-                    pageY += lineH;
+                    float curPageH = pageFirstTop - (prevBaselineY + m_Lines[l].Descender);
+                    if (curPageH > totalHeight) totalHeight = curPageH;
                 }
                 pageCount = currentPage + 1;
             }
             else
             {
                 for (int l = 0; l < m_LineCount; l++)
-                    m_Lines[l].BaselineY = l == 0 ? -m_Lines[0].Ascender : (m_Lines[l - 1].BaselineY - lineH);
+                {
+                    if (l == 0)
+                    {
+                        m_Lines[l].BaselineY = -m_Lines[0].Ascender;
+                    }
+                    else
+                    {
+                        float step = -m_Lines[l - 1].Descender + m_Lines[l].Ascender + lineGap + lineSpacingDelta;
+                        m_Lines[l].BaselineY = m_Lines[l - 1].BaselineY - step;
+                    }
+                }
 
                 if (m_LineCount > 0)
                     totalHeight = (m_Lines[0].BaselineY + m_Lines[0].Ascender) - (m_Lines[m_LineCount - 1].BaselineY + m_Lines[m_LineCount - 1].Descender);
