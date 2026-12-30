@@ -70,6 +70,7 @@ namespace UnityEngine.UI
             Selectable.ResetStaticsForDomainReload();
             StencilMaterial.ResetStaticsForDomainReload();
             FontUpdateTracker.ResetStaticsForDomainReload();
+            Image.ResetStaticsForDomainReload();
         }
     }
 }

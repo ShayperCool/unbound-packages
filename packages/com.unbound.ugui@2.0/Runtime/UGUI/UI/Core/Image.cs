@@ -1,8 +1,10 @@
 // Clean-room Unbound UGUI Image (MIT License)
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Serialization;
 using UnityEngine.Sprites;
+using UnityEngine.U2D;
 
 namespace UnityEngine.UI
 {
@@ -79,6 +81,10 @@ namespace UnityEngine.UI
 
         private float m_AlphaHitTestMinimumThreshold = 0f;
         private float m_CachedReferencePixelsPerUnit = 100f;
+        private bool m_Tracked = false;
+
+        private static readonly List<Image> s_TrackedTexturelessImages = new List<Image>();
+        private static bool s_InitializedAtlasTracking;
 
         private static readonly Vector2[] s_VertScratch = new Vector2[4];
         private static readonly Vector2[] s_UVScratch = new Vector2[4];
@@ -98,6 +104,7 @@ namespace UnityEngine.UI
                 if (m_Sprite == value) return;
                 m_Sprite = value;
                 SetAllDirty();
+                TrackSprite();
             }
         }
 
@@ -109,7 +116,10 @@ namespace UnityEngine.UI
             set
             {
                 if (SetPropertyUtility.SetClass(ref m_OverrideSprite, value))
+                {
                     SetAllDirty();
+                    TrackSprite();
+                }
             }
         }
 
@@ -1009,16 +1019,85 @@ namespace UnityEngine.UI
         protected override void OnEnable()
         {
             base.OnEnable();
+            TrackSprite();
         }
 
         protected override void OnDisable()
         {
             base.OnDisable();
+            if (m_Tracked)
+                UnTrackImage(this);
+        }
+
+        private void TrackSprite()
+        {
+            if (isActiveAndEnabled && activeSprite != null && activeSprite.texture == null)
+            {
+                TrackImage(this);
+            }
+            else if (m_Tracked)
+            {
+                UnTrackImage(this);
+            }
+        }
+
+        private static void RebuildImage(SpriteAtlas spriteAtlas)
+        {
+            for (int i = s_TrackedTexturelessImages.Count - 1; i >= 0; i--)
+            {
+                var image = s_TrackedTexturelessImages[i];
+                if (image == null)
+                {
+                    s_TrackedTexturelessImages.RemoveAt(i);
+                    continue;
+                }
+                var sp = image.activeSprite;
+                if (sp != null && spriteAtlas != null && spriteAtlas.CanBindTo(sp))
+                {
+                    image.SetAllDirty();
+                    if (sp.texture != null)
+                    {
+                        s_TrackedTexturelessImages.RemoveAt(i);
+                        image.m_Tracked = false;
+                    }
+                }
+            }
+        }
+
+        private static void TrackImage(Image g)
+        {
+            if (!s_InitializedAtlasTracking)
+            {
+                SpriteAtlasManager.atlasRegistered += RebuildImage;
+                s_InitializedAtlasTracking = true;
+            }
+            if (!g.m_Tracked)
+            {
+                s_TrackedTexturelessImages.Add(g);
+                g.m_Tracked = true;
+            }
+        }
+
+        private static void UnTrackImage(Image g)
+        {
+            s_TrackedTexturelessImages.Remove(g);
+            g.m_Tracked = false;
+        }
+
+        internal static void ResetStaticsForDomainReload()
+        {
+            if (s_InitializedAtlasTracking)
+            {
+                SpriteAtlasManager.atlasRegistered -= RebuildImage;
+                s_InitializedAtlasTracking = false;
+            }
+            s_TrackedTexturelessImages.Clear();
         }
 
         protected override void OnDidApplyAnimationProperties()
         {
             SetAllDirty();
+            TrackSprite();
         }
 
         protected override void OnValidate()
