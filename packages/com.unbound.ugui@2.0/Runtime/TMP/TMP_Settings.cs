@@ -17,6 +17,7 @@ namespace TMPro
         }
 
         private static TMP_Settings s_Instance;
+        private static bool s_HasAttemptedLoad;
 
         [SerializeField] internal string assetVersion = "2";
         [FormerlySerializedAs("m_enableWordWrapping")]
@@ -63,13 +64,24 @@ namespace TMPro
         {
             get
             {
-                if (s_Instance == null)
+                if (s_Instance == null && !s_HasAttemptedLoad)
+                {
+                    s_HasAttemptedLoad = true;
                     s_Instance = Resources.Load<TMP_Settings>("TMP Settings");
+                }
                 return s_Instance;
             }
         }
 
-        public static TMP_Settings LoadDefaultSettings() => instance;
+        public static TMP_Settings LoadDefaultSettings()
+        {
+            if (s_Instance == null)
+            {
+                s_HasAttemptedLoad = true;
+                s_Instance = Resources.Load<TMP_Settings>("TMP Settings");
+            }
+            return s_Instance;
+        }
         public static TMP_Settings GetSettings() => instance;
         public static TMP_FontAsset GetFontAsset() => instance != null ? instance.m_defaultFontAsset : null;
         public static TMP_SpriteAsset GetSpriteAsset() => instance != null ? instance.m_defaultSpriteAsset : null;
@@ -162,6 +174,7 @@ namespace TMPro
         internal static void ResetStaticsForDomainReload()
         {
             s_Instance = null;
+            s_HasAttemptedLoad = false;
         }
     }
 }

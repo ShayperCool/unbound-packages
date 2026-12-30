@@ -203,20 +203,21 @@ namespace TMPro
             return null;
         }
 
-        internal override void SyncSubMeshes(int materialCount, TMP_FontAsset[] fonts, Material[] materials, int[] atlasIndices)
+        internal override void SyncSubMeshes(int materialCount, TMP_FontAsset[] fonts, TMP_SpriteAsset[] spriteAssets, Material[] materials, int[] atlasIndices)
         {
             if (m_subTextObjects == null || m_subTextObjects.Length < materialCount)
                 Array.Resize(ref m_subTextObjects, Mathf.Max(8, materialCount));
 
             for (int m = 1; m < materialCount; m++)
             {
+                TMP_SpriteAsset slotSprite = spriteAssets != null && m < spriteAssets.Length ? spriteAssets[m] : null;
                 TMP_SubMesh sub = m_subTextObjects[m];
                 if (sub == null)
                 {
                     sub = FindUnassignedChildSubMesh(m_subTextObjects.Length);
                     if (sub == null)
                     {
-                        var matRef = new MaterialReference(m, fonts[m], null, materials[m], 0f);
+                        var matRef = new MaterialReference(m, fonts[m], slotSprite, materials[m], 0f);
                         sub = TMP_SubMesh.AddSubTextObject(this, matRef);
                     }
                     m_subTextObjects[m] = sub;
@@ -224,7 +225,7 @@ namespace TMPro
                 if (sub != null)
                 {
                     int slotAtlasIdx = atlasIndices != null && m < atlasIndices.Length ? atlasIndices[m] : 0;
-                    sub.ConfigureForSlot(this, fonts[m], materials[m], slotAtlasIdx);
+                    sub.ConfigureForSlot(this, fonts[m], slotSprite, materials[m], slotAtlasIdx);
                     if (!sub.gameObject.activeSelf)
                         sub.gameObject.SetActive(true);
                     if (sub.renderer != null && sub.renderer.enabled != enabled)

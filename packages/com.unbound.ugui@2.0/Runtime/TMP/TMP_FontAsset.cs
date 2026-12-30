@@ -445,9 +445,50 @@ namespace TMPro
 
             if (m_FontFeatureTable == null)
                 m_FontFeatureTable = new TMP_FontFeatureTable();
+            ImportLegacyKerningTableIfNeeded();
             m_FontFeatureTable.RebuildGlyphPairLookup();
 
             m_LookupInitialized = true;
+        }
+
+        private void ImportLegacyKerningTableIfNeeded()
+        {
+            if (m_KerningTable == null || m_KerningTable.kerningPairs == null || m_KerningTable.kerningPairs.Count == 0)
+                return;
+            if (m_FontFeatureTable.glyphPairAdjustmentRecords != null && m_FontFeatureTable.glyphPairAdjustmentRecords.Count > 0)
+                return;
+
+            var pairs = m_KerningTable.kerningPairs;
+            for (int i = 0; i < pairs.Count; i++)
+            {
+                var kp = pairs[i];
+                if (kp == null) continue;
+
+                if (!m_CharacterLookupDictionary.TryGetValue(kp.firstGlyph, out var c1))
+                    continue;
+                uint firstGlyphIdx = c1.glyphIndex;
+
+                if (!m_CharacterLookupDictionary.TryGetValue(kp.secondGlyph, out var c2))
+                    continue;
+                uint secondGlyphIdx = c2.glyphIndex;
+
+                var fAdj = kp.firstGlyphAdjustments;
+                var sAdj = kp.secondGlyphAdjustments;
+                bool hasModernAdj = fAdj.xPlacement != 0f || fAdj.yPlacement != 0f || fAdj.xAdvance != 0f || fAdj.yAdvance != 0f ||
+                                    sAdj.xPlacement != 0f || sAdj.yPlacement != 0f || sAdj.xAdvance != 0f || sAdj.yAdvance != 0f;
+
+                var firstVal = hasModernAdj
+                    ? new GlyphValueRecord(fAdj.xPlacement, fAdj.yPlacement, fAdj.xAdvance, fAdj.yAdvance)
+                    : new GlyphValueRecord(0f, 0f, kp.xOffset, 0f);
+                var secondVal = hasModernAdj
+                    ? new GlyphValueRecord(sAdj.xPlacement, sAdj.yPlacement, sAdj.xAdvance, sAdj.yAdvance)
+                    : default;
+
+                var rec = new GlyphPairAdjustmentRecord(
+                    new GlyphAdjustmentRecord(firstGlyphIdx, firstVal),
+                    new GlyphAdjustmentRecord(secondGlyphIdx, secondVal));
+                m_FontFeatureTable.TryAddGlyphPairAdjustmentRecord(rec);
+            }
         }
 
         private void FetchFontFeaturesForGlyphs(List<uint> glyphIndices)

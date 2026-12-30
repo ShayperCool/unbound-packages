@@ -36,6 +36,8 @@ namespace TMPro
         {
             get
             {
+                if (m_spriteAsset != null && m_spriteAsset.spriteSheet != null)
+                    return m_spriteAsset.spriteSheet;
                 if (m_fontAsset != null)
                 {
                     Texture atlasTex = m_fontAsset.GetAtlasTexture(m_atlasIndex);
@@ -63,7 +65,10 @@ namespace TMPro
             }
         }
 
-        public override Material materialForRendering => GetModifiedMaterial(m_sharedMaterial ?? m_material ?? (m_fontAsset != null ? m_fontAsset.material : null));
+        public override Material materialForRendering => GetModifiedMaterial(
+            m_sharedMaterial ?? m_material
+            ?? (m_spriteAsset != null ? m_spriteAsset.material : null)
+            ?? (m_fontAsset != null ? m_fontAsset.material : null));
 
         public Mesh mesh
         {
@@ -116,7 +121,9 @@ namespace TMPro
 
             string matName = materialReference.material != null
                 ? materialReference.material.name
-                : (materialReference.fontAsset != null ? materialReference.fontAsset.name : "SubMesh");
+                : (materialReference.spriteAsset != null
+                    ? materialReference.spriteAsset.name
+                    : (materialReference.fontAsset != null ? materialReference.fontAsset.name : "SubMesh"));
             var go = new GameObject("TMP SubMeshUI [" + matName + "]", typeof(RectTransform), typeof(CanvasRenderer), typeof(TMP_SubMeshUI));
             go.layer = textComponent.gameObject.layer;
 
@@ -136,7 +143,9 @@ namespace TMPro
             sub.m_TextComponent = textComponent;
             sub.m_fontAsset = materialReference.fontAsset;
             sub.m_spriteAsset = materialReference.spriteAsset;
-            sub.m_sharedMaterial = materialReference.material ?? (materialReference.fontAsset != null ? materialReference.fontAsset.material : null);
+            sub.m_sharedMaterial = materialReference.material
+                ?? (materialReference.spriteAsset != null ? materialReference.spriteAsset.material : null)
+                ?? (materialReference.fontAsset != null ? materialReference.fontAsset.material : null);
             sub.m_isDefaultMaterial = materialReference.isDefaultMaterial;
             sub.m_materialReferenceIndex = materialReference.index;
             sub.m_padding = materialReference.padding;
@@ -145,21 +154,23 @@ namespace TMPro
             return sub;
         }
 
-        internal void ConfigureForSlot(TextMeshProUGUI owner, int slotIndex, TMP_FontAsset font, Material mat, int atlasIndex = 0)
+        internal void ConfigureForSlot(TextMeshProUGUI owner, int slotIndex, TMP_FontAsset font, TMP_SpriteAsset spriteAsset, Material mat, int atlasIndex = 0)
         {
             m_TextComponent = owner;
             m_materialReferenceIndex = slotIndex;
             m_fontAsset = font;
             m_atlasIndex = atlasIndex;
-            m_spriteAsset = null;
+            m_spriteAsset = spriteAsset;
             m_material = null;
-            Material resolved = mat ?? (font != null ? font.material : null);
+            Material resolved = mat
+                ?? (spriteAsset != null ? spriteAsset.material : null)
+                ?? (font != null ? font.material : null);
             if (!ReferenceEquals(m_sharedMaterial, resolved))
             {
                 m_sharedMaterial = resolved;
-                m_ratiosOffCached = resolved != null && ShaderUtilities.HasRatiosOff(resolved);
+                m_ratiosOffCached = resolved != null && spriteAsset == null && ShaderUtilities.HasRatiosOff(resolved);
             }
-            m_padding = m_sharedMaterial != null
+            m_padding = (spriteAsset == null && m_sharedMaterial != null)
                 ? ShaderUtilities.GetPaddingCore(m_sharedMaterial, m_TextComponent != null && m_TextComponent.extraPadding,
                     m_ratiosOffCached || m_sharedMaterial.IsKeywordEnabled(ShaderUtilities.Keyword_Ratios))
                 : 0f;
@@ -182,18 +193,22 @@ namespace TMPro
                 cr.SetMesh(targetMesh);
         }
 
-        internal void UploadToCanvasRenderer(Mesh targetMesh, Material mat, TMP_FontAsset font, int atlasIndex = 0)
+        internal void UploadToCanvasRenderer(Mesh targetMesh, Material mat, TMP_FontAsset font, TMP_SpriteAsset spriteAsset = null, int atlasIndex = 0)
         {
             if (!IsActive()) return;
             var cr = LocalCanvasRenderer;
             if (cr == null) return;
             cr.SetMesh(targetMesh);
-            Material useMat = mat ?? m_sharedMaterial ?? (font != null ? font.material : null);
+            Material useMat = mat
+                ?? m_sharedMaterial
+                ?? (spriteAsset != null ? spriteAsset.material : null)
+                ?? (font != null ? font.material : null);
             if (useMat != null)
             {
                 cr.materialCount = 1;
                 cr.SetMaterial(GetModifiedMaterial(useMat), 0);
-                Texture tex = (font != null ? (Texture)font.GetAtlasTexture(atlasIndex) : null)
+                Texture tex = (spriteAsset != null ? spriteAsset.spriteSheet : null)
+                    ?? (font != null ? (Texture)font.GetAtlasTexture(atlasIndex) : null)
                     ?? (useMat.HasProperty(ShaderUtilities.ID_MainTex) ? useMat.GetTexture(ShaderUtilities.ID_MainTex) : null)
                     ?? mainTexture;
                 if (tex != null)
@@ -275,7 +290,9 @@ namespace TMPro
         {
             var cr = LocalCanvasRenderer;
             if (cr == null) return;
-            Material mat = m_sharedMaterial ?? m_material ?? (m_fontAsset != null ? m_fontAsset.material : null);
+            Material mat = m_sharedMaterial ?? m_material
+                ?? (m_spriteAsset != null ? m_spriteAsset.material : null)
+                ?? (m_fontAsset != null ? m_fontAsset.material : null);
             if (mat != null)
             {
                 cr.materialCount = 1;

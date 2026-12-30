@@ -19,14 +19,26 @@ namespace TMPro
         private global::TMPro.GlyphValueRecord_Legacy m_SecondGlyphAdjustments;
         [global::UnityEngine.SerializeField]
         private bool m_IgnoreSpacingAdjustments;
-        public uint firstGlyph { get { return default(uint); } set { } }
-        public global::TMPro.GlyphValueRecord_Legacy firstGlyphAdjustments { get { return default(global::TMPro.GlyphValueRecord_Legacy); } }
-        public bool ignoreSpacingAdjustments { get { return default(bool); } }
-        public uint secondGlyph { get { return default(uint); } set { } }
-        public global::TMPro.GlyphValueRecord_Legacy secondGlyphAdjustments { get { return default(global::TMPro.GlyphValueRecord_Legacy); } }
+        public uint firstGlyph { get => m_FirstGlyph; set => m_FirstGlyph = value; }
+        public global::TMPro.GlyphValueRecord_Legacy firstGlyphAdjustments => m_FirstGlyphAdjustments;
+        public bool ignoreSpacingAdjustments => m_IgnoreSpacingAdjustments;
+        public uint secondGlyph { get => m_SecondGlyph; set => m_SecondGlyph = value; }
+        public global::TMPro.GlyphValueRecord_Legacy secondGlyphAdjustments => m_SecondGlyphAdjustments;
         public KerningPair() { }
-        public KerningPair(uint left, uint right, float offset) { }
-        public KerningPair(uint firstGlyph, global::TMPro.GlyphValueRecord_Legacy firstGlyphAdjustments, uint secondGlyph, global::TMPro.GlyphValueRecord_Legacy secondGlyphAdjustments) { }
+        public KerningPair(uint left, uint right, float offset)
+        {
+            m_FirstGlyph = left;
+            m_SecondGlyph = right;
+            xOffset = offset;
+            m_FirstGlyphAdjustments.xAdvance = offset;
+        }
+        public KerningPair(uint firstGlyph, global::TMPro.GlyphValueRecord_Legacy firstGlyphAdjustments, uint secondGlyph, global::TMPro.GlyphValueRecord_Legacy secondGlyphAdjustments)
+        {
+            m_FirstGlyph = firstGlyph;
+            m_FirstGlyphAdjustments = firstGlyphAdjustments;
+            m_SecondGlyph = secondGlyph;
+            m_SecondGlyphAdjustments = secondGlyphAdjustments;
+        }
     }
 }
 #pragma warning restore 0108, 0109, 0114, 0169, 0414, 0649, 0618, 0628

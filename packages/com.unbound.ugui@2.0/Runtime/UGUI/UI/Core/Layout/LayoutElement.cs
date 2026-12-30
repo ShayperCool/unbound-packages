@@ -38,7 +38,7 @@ namespace UnityEngine.UI
 
         protected override void OnEnable() { base.OnEnable(); SetDirty(); }
         protected override void OnTransformParentChanged() { SetDirty(); }
-        protected override void OnDisable() { SetDirty(); base.OnDisable(); }
+        protected override void OnDisable() { LayoutRebuilder.MarkLayoutForRebuild(transform as RectTransform); base.OnDisable(); }
         protected override void OnDidApplyAnimationProperties() { SetDirty(); }
         protected override void OnBeforeTransformParentChanged() { SetDirty(); }
         protected override void OnValidate() { SetDirty(); }

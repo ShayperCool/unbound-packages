@@ -238,6 +238,11 @@ namespace TMPro
         public virtual event Action<TMP_TextInfo> OnPreRenderText;
         public static event Func<int, string, TMP_SpriteAsset> OnSpriteAssetRequest;
 
+        internal static TMP_SpriteAsset InvokeSpriteAssetRequest(int hashCode, string name)
+        {
+            return OnSpriteAssetRequest != null ? OnSpriteAssetRequest.Invoke(hashCode, name) : null;
+        }
+
         internal void ConvertLegacyAlignmentIfNeeded()
         {
             if (m_textAlignment == TextAlignmentOptions.Converted)
@@ -599,7 +604,7 @@ namespace TMPro
             for (int c = 0; c < charCount; c++)
             {
                 ref var ci = ref m_textInfo.characterInfo[c];
-                if (!ci.isVisible) continue;
+                if (!ci.isVisible || ci.elementType == TMP_TextElementType.Sprite) continue;
                 int matIdx = ci.materialReferenceIndex;
                 if (matIdx < 0 || matIdx >= matCount) continue;
                 ref var mi = ref m_textInfo.meshInfo[matIdx];
@@ -747,7 +752,9 @@ namespace TMPro
                 m_parseCtrlCharacters,
                 m_overrideHtmlColors,
                 m_StyleSheet ?? TMP_Settings.defaultStyleSheet,
-                m_fontWeight);
+                m_fontWeight,
+                m_spriteAsset ?? TMP_Settings.defaultSpriteAsset,
+                m_tintAllSprites || TMP_Settings.enableTintAllSprites);
             m_isUsingBold = m_Engine.HasBoldGlyphs;
 
             bool kerningEnabled = IsKerningEnabled();
@@ -837,7 +844,7 @@ namespace TMPro
 
         protected virtual void UploadMeshToRenderer(Mesh mesh, Material mat) { }
         internal virtual void UploadUpdatedMeshGeometry(Mesh mesh, int slotIndex) { }
-        internal virtual void SyncSubMeshes(int materialCount, TMP_FontAsset[] fonts, Material[] materials, int[] atlasIndices) { }
+        internal virtual void SyncSubMeshes(int materialCount, TMP_FontAsset[] fonts, TMP_SpriteAsset[] spriteAssets, Material[] materials, int[] atlasIndices) { }
         internal virtual Mesh GetSubMesh(int slotIndex) => null;
         internal virtual void UploadSubMeshesToRenderers(TMP_TextInfo info) { }
 
@@ -906,11 +913,8 @@ namespace TMPro
             m_havePropertiesChanged = true;
             m_isPreferredWidthDirty = true;
             m_isPreferredHeightDirty = true;
-            if (IsActive())
-            {
-                SetVerticesDirty();
-                SetLayoutDirty();
-            }
+            SetVerticesDirty();
+            SetLayoutDirty();
         }
 
         private readonly TMP_TextEngine m_MeasureEngine = new TMP_TextEngine();
@@ -940,7 +944,20 @@ namespace TMPro
                 ? (m_fontSizeMax > 0f ? m_fontSizeMax : (m_fontSize > 0f ? m_fontSize : 36f))
                 : (m_fontSize > 0f ? m_fontSize : 36f);
             bool kerningEnabled = IsKerningEnabled();
-            m_MeasureEngine.ParseBuffer(buffer, length, activeFont, m_fontColor32, m_fontStyle, fs, m_isRichText, m_parseCtrlCharacters, m_overrideHtmlColors, m_StyleSheet ?? TMP_Settings.defaultStyleSheet, m_fontWeight);
+            m_MeasureEngine.ParseBuffer(
+                buffer,
+                length,
+                activeFont,
+                m_fontColor32,
+                m_fontStyle,
+                fs,
+                m_isRichText,
+                m_parseCtrlCharacters,
+                m_overrideHtmlColors,
+                m_StyleSheet ?? TMP_Settings.defaultStyleSheet,
+                m_fontWeight,
+                m_spriteAsset ?? TMP_Settings.defaultSpriteAsset,
+                m_tintAllSprites || TMP_Settings.enableTintAllSprites);
             if (m_MeasureEngine.ParsedCount <= 0)
                 return Vector2.zero;
             Vector2 sz = m_MeasureEngine.LayoutLines(activeFont, fs, width, height, m_TextWrappingMode, TextOverflowModes.Overflow, m_characterSpacing, m_wordSpacing, m_lineSpacing, kerningEnabled, out _, out _, out _, TextUnitScale);

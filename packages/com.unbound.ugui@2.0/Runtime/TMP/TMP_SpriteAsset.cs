@@ -42,12 +42,44 @@ namespace TMPro
 
         private void Awake()
         {
+            if (hashCode == 0 && !string.IsNullOrEmpty(name))
+                hashCode = TMP_TextUtilities.GetSimpleHashCode(name);
             if (m_Material != null && materialHashCode == 0)
                 materialHashCode = TMP_TextUtilities.GetSimpleHashCode(m_Material.name);
         }
 
         public void UpdateLookupTables()
         {
+            if (hashCode == 0 && !string.IsNullOrEmpty(name))
+                hashCode = TMP_TextUtilities.GetSimpleHashCode(name);
+
+            if ((m_SpriteCharacterTable == null || m_SpriteCharacterTable.Count == 0) &&
+                spriteInfoList != null && spriteInfoList.Count > 0)
+            {
+                if (m_SpriteCharacterTable == null) m_SpriteCharacterTable = new List<TMP_SpriteCharacter>(spriteInfoList.Count);
+                if (m_GlyphTable == null) m_GlyphTable = new List<TMP_SpriteGlyph>(spriteInfoList.Count);
+                for (int i = 0; i < spriteInfoList.Count; i++)
+                {
+                    var legacy = spriteInfoList[i];
+                    if (legacy == null) continue;
+                    var glyph = new TMP_SpriteGlyph(
+                        (uint)i,
+                        new UnityEngine.TextCore.GlyphMetrics(legacy.width, legacy.height, legacy.xOffset, legacy.yOffset, legacy.xAdvance),
+                        new UnityEngine.TextCore.GlyphRect((int)legacy.x, (int)legacy.y, (int)legacy.width, (int)legacy.height),
+                        legacy.scale > 0f ? legacy.scale : 1f,
+                        0,
+                        legacy.sprite);
+                    m_GlyphTable.Add(glyph);
+                    uint legacyUnicode = legacy.unicode > 0 ? (uint)legacy.unicode : 0u;
+                    var spChar = new TMP_SpriteCharacter(legacyUnicode, this, glyph)
+                    {
+                        name = legacy.name,
+                        scale = 1f
+                    };
+                    m_SpriteCharacterTable.Add(spChar);
+                }
+            }
+
             if (m_GlyphIndexLookup == null) m_GlyphIndexLookup = new Dictionary<uint, int>();
             else m_GlyphIndexLookup.Clear();
 
@@ -70,6 +102,7 @@ namespace TMPro
                 {
                     var ch = m_SpriteCharacterTable[i];
                     if (ch == null) continue;
+                    ch.textAsset = this;
                     int h = TMP_TextUtilities.GetSimpleHashCode(ch.name);
                     if (!m_NameLookup.ContainsKey(h)) m_NameLookup[h] = i;
                     if (ch.unicode != 0u && !m_SpriteCharacterLookup.ContainsKey(ch.unicode))
@@ -79,6 +112,24 @@ namespace TMPro
                 }
             }
             m_IsSpriteAssetLookupTablesDirty = false;
+        }
+
+        internal TMP_SpriteCharacter GetSpriteCharacterByIndex(int spriteIndex)
+        {
+            if (m_NameLookup == null || m_IsSpriteAssetLookupTablesDirty)
+                UpdateLookupTables();
+            if (m_SpriteCharacterTable != null && (uint)spriteIndex < (uint)m_SpriteCharacterTable.Count)
+            {
+                var ch = m_SpriteCharacterTable[spriteIndex];
+                if (ch != null)
+                {
+                    if (ch.glyph == null && m_GlyphIndexLookup != null && m_GlyphIndexLookup.TryGetValue(ch.glyphIndex, out int gIdx))
+                        ch.glyph = m_GlyphTable[gIdx];
+                    ch.textAsset = this;
+                    return ch;
+                }
+            }
+            return null;
         }
 
         public int GetSpriteIndexFromHashcode(int hashCode)

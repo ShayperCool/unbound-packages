@@ -206,20 +206,21 @@ namespace TMPro
             return null;
         }
 
-        internal override void SyncSubMeshes(int materialCount, TMP_FontAsset[] fonts, Material[] materials, int[] atlasIndices)
+        internal override void SyncSubMeshes(int materialCount, TMP_FontAsset[] fonts, TMP_SpriteAsset[] spriteAssets, Material[] materials, int[] atlasIndices)
         {
             if (m_subTextObjects == null || m_subTextObjects.Length < materialCount)
                 Array.Resize(ref m_subTextObjects, Mathf.Max(8, materialCount));
 
             for (int m = 1; m < materialCount; m++)
             {
+                TMP_SpriteAsset slotSprite = spriteAssets != null && m < spriteAssets.Length ? spriteAssets[m] : null;
                 TMP_SubMeshUI sub = m_subTextObjects[m];
                 if (sub == null)
                 {
                     sub = FindUnassignedChildSubMesh(m_subTextObjects.Length);
                     if (sub == null)
                     {
-                        var matRef = new MaterialReference(m, fonts[m], null, materials[m], 0f);
+                        var matRef = new MaterialReference(m, fonts[m], slotSprite, materials[m], 0f);
                         sub = TMP_SubMeshUI.AddSubTextObject(this, matRef);
                     }
                     m_subTextObjects[m] = sub;
@@ -227,7 +228,7 @@ namespace TMPro
                 if (sub != null)
                 {
                     int slotAtlasIdx = atlasIndices != null && m < atlasIndices.Length ? atlasIndices[m] : 0;
-                    sub.ConfigureForSlot(this, m, fonts[m], materials[m], slotAtlasIdx);
+                    sub.ConfigureForSlot(this, m, fonts[m], slotSprite, materials[m], slotAtlasIdx);
                     if (!sub.gameObject.activeSelf)
                         sub.gameObject.SetActive(true);
                     if (sub.enabled != enabled)
@@ -257,11 +258,11 @@ namespace TMPro
                 if (info != null && m < activeCount && info.meshInfo != null && m < info.meshInfo.Length)
                 {
                     ref var slotMi = ref info.meshInfo[m];
-                    sub.UploadToCanvasRenderer(slotMi.mesh ?? sub.mesh, slotMi.material ?? sub.sharedMaterial, sub.fontAsset, sub.AtlasIndex);
+                    sub.UploadToCanvasRenderer(slotMi.mesh ?? sub.mesh, slotMi.material ?? sub.sharedMaterial, sub.fontAsset, sub.spriteAsset, sub.AtlasIndex);
                 }
                 else
                 {
-                    sub.UploadToCanvasRenderer(sub.mesh, sub.sharedMaterial, sub.fontAsset, sub.AtlasIndex);
+                    sub.UploadToCanvasRenderer(sub.mesh, sub.sharedMaterial, sub.fontAsset, sub.spriteAsset, sub.AtlasIndex);
                 }
             }
         }
@@ -392,21 +393,21 @@ namespace TMPro
         public override void SetAllDirty() { SetLayoutDirty(); SetVerticesDirty(); SetMaterialDirty(); }
         protected override void SetCulling() => base.SetCulling();
         protected override void SetFaceColor(Color32 color) => base.SetFaceColor(color);
-        public override void SetLayoutDirty() { m_isLayoutDirty = true; base.SetLayoutDirty(); }
-        public override void SetMaterialDirty() { m_isMaterialDirty = true; base.SetMaterialDirty(); }
+        public override void SetLayoutDirty() { if (this == null) return; m_isLayoutDirty = true; base.SetLayoutDirty(); }
+        public override void SetMaterialDirty() { if (this == null) return; m_isMaterialDirty = true; base.SetMaterialDirty(); }
         protected override void SetOutlineColor(Color32 color) => base.SetOutlineColor(color);
         protected override void SetOutlineThickness(float thickness) => base.SetOutlineThickness(thickness);
         protected override void SetShaderDepth() => base.SetShaderDepth();
         protected override void SetSharedMaterial(Material mat) { m_baseMaterial = mat; base.SetSharedMaterial(mat); }
         protected override void SetSharedMaterials(Material[] materials) => base.SetSharedMaterials(materials);
-        public override void SetVerticesDirty() { m_havePropertiesChanged = true; base.SetVerticesDirty(); }
+        public override void SetVerticesDirty() { if (this == null) return; m_havePropertiesChanged = true; base.SetVerticesDirty(); }
         public void UpdateFontAsset() => LoadFontAsset();
         public override void UpdateGeometry(Mesh mesh, int index)
         {
             if (index == 0)
                 UploadMeshToRenderer(mesh, fontSharedMaterial);
             else if (m_subTextObjects != null && index > 0 && index < m_subTextObjects.Length && m_subTextObjects[index] != null)
-                m_subTextObjects[index].UploadToCanvasRenderer(mesh, m_subTextObjects[index].sharedMaterial, m_subTextObjects[index].fontAsset, m_subTextObjects[index].AtlasIndex);
+                m_subTextObjects[index].UploadToCanvasRenderer(mesh, m_subTextObjects[index].sharedMaterial, m_subTextObjects[index].fontAsset, m_subTextObjects[index].spriteAsset, m_subTextObjects[index].AtlasIndex);
         }
         public override void UpdateMeshPadding() => base.UpdateMeshPadding();
         public override void UpdateVertexData() => base.UpdateVertexData();

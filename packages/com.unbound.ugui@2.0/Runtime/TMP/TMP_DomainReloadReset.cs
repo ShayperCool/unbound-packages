@@ -14,6 +14,7 @@ namespace TMPro
             TMP_ResourceManager.ResetStaticsForDomainReload();
             TMP_Settings.ResetStaticsForDomainReload();
             MaterialReferenceManager.ResetStaticsForDomainReload();
+            TMP_TextEngine.ResetStaticsForDomainReload();
         }
     }
 }

@@ -1,5 +1,6 @@
 // Clean-room Unbound TMP Rich-Text, Layout, Auto-Size & SDF Mesh Engine (MIT License)
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.TextCore;
 using UnityEngine.TextCore.LowLevel;
@@ -26,7 +27,12 @@ namespace TMPro
             public bool IsPageBreak;
             public bool NoBreak;
             public bool IsAlternativeTypeface;
+            public bool IsSprite;
+            public bool SpriteTint;
+            public int SpriteIndex;
             public TMP_Character FontChar;
+            public TMP_SpriteAsset SpriteAsset;
+            public TMP_SpriteCharacter SpriteChar;
         }
 
         internal struct MeasuredLine
@@ -83,6 +89,7 @@ namespace TMPro
 
         // Reusable multi-material slot scratch buffers (0 B steady-state GC)
         private TMP_FontAsset[] m_MatFonts = new TMP_FontAsset[8];
+        private TMP_SpriteAsset[] m_MatSpriteAssets = new TMP_SpriteAsset[8];
         private Material[] m_MatMaterials = new Material[8];
         private int[] m_MatAtlasIndices = new int[8];
         private int[] m_MatQuadCounts = new int[8];
@@ -96,6 +103,78 @@ namespace TMPro
         private bool[] m_MatRatiosCacheOff = new bool[8];
         private int m_MatCount;
 
+        // Cached fallback sprite shader/materials and negative named-asset lookup misses (0 B steady-state GC).
+        private static readonly Dictionary<int, Material> s_FallbackSpriteMaterials = new Dictionary<int, Material>();
+        private static readonly HashSet<int> s_MissingNamedSpriteAssets = new HashSet<int>();
+        private static Material s_UntexturedSpriteMaterial;
+        private static Shader s_FallbackSpriteShader;
+        private static bool s_FallbackSpriteShaderSearched;
+
+        internal static void ResetStaticsForDomainReload()
+        {
+            foreach (var kvp in s_FallbackSpriteMaterials)
+            {
+                if (kvp.Value != null)
+                    UnityEngine.Object.DestroyImmediate(kvp.Value);
+            }
+            s_FallbackSpriteMaterials.Clear();
+            s_MissingNamedSpriteAssets.Clear();
+            if (s_UntexturedSpriteMaterial != null)
+            {
+                UnityEngine.Object.DestroyImmediate(s_UntexturedSpriteMaterial);
+                s_UntexturedSpriteMaterial = null;
+            }
+            s_FallbackSpriteShader = null;
+            s_FallbackSpriteShaderSearched = false;
+        }
+
+        private static Shader GetFallbackSpriteShader()
+        {
+            if (s_FallbackSpriteShader == null && !s_FallbackSpriteShaderSearched)
+            {
+                s_FallbackSpriteShaderSearched = true;
+                s_FallbackSpriteShader = Shader.Find("TextMeshPro/Sprite")
+                    ?? Shader.Find("UI/Default")
+                    ?? Shader.Find("Sprites/Default");
+            }
+            return s_FallbackSpriteShader;
+        }
+
+        private static Material GetOrCreateFallbackSpriteMaterial(Texture spriteSheet)
+        {
+            if (spriteSheet == null)
+            {
+                if (s_UntexturedSpriteMaterial != null)
+                    return s_UntexturedSpriteMaterial;
+                Shader untexShader = GetFallbackSpriteShader();
+                if (untexShader == null)
+                    return null;
+                s_UntexturedSpriteMaterial = new Material(untexShader) { name = "TMP_Sprite_Fallback" };
+                s_UntexturedSpriteMaterial.hideFlags = HideFlags.HideAndDontSave;
+                return s_UntexturedSpriteMaterial;
+            }
+
+            int key = spriteSheet.GetInstanceID();
+            if (s_FallbackSpriteMaterials.TryGetValue(key, out Material cached) && cached != null)
+            {
+                if (cached.HasProperty(ShaderUtilities.ID_MainTex) && !ReferenceEquals(cached.GetTexture(ShaderUtilities.ID_MainTex), spriteSheet))
+                    cached.SetTexture(ShaderUtilities.ID_MainTex, spriteSheet);
+                return cached;
+            }
+
+            Shader shader = GetFallbackSpriteShader();
+            if (shader == null)
+                return null;
+
+            var mat = new Material(shader) { name = "TMP_Sprite_Fallback_" + spriteSheet.name };
+            mat.hideFlags = HideFlags.HideAndDontSave;
+            ShaderUtilities.GetShaderPropertyIDs();
+            if (mat.HasProperty(ShaderUtilities.ID_MainTex))
+                mat.SetTexture(ShaderUtilities.ID_MainTex, spriteSheet);
+            s_FallbackSpriteMaterials[key] = mat;
+            return mat;
+        }
+
         internal void InvalidateRatiosOffCache()
         {
             Array.Clear(m_MatRatiosCacheMat, 0, m_MatRatiosCacheMat.Length);
@@ -106,6 +185,7 @@ namespace TMPro
             if (m_MatFonts.Length >= required) return;
             int next = Mathf.NextPowerOfTwo(Mathf.Max(8, required));
             Array.Resize(ref m_MatFonts, next);
+            Array.Resize(ref m_MatSpriteAssets, next);
             Array.Resize(ref m_MatMaterials, next);
             Array.Resize(ref m_MatAtlasIndices, next);
             Array.Resize(ref m_MatQuadCounts, next);
@@ -117,6 +197,26 @@ namespace TMPro
             Array.Resize(ref m_MatBoldPad, next);
             Array.Resize(ref m_MatRatiosCacheMat, next);
             Array.Resize(ref m_MatRatiosCacheOff, next);
+        }
+
+        private int FindOrAddSpriteMaterialSlot(TMP_SpriteAsset spriteAsset)
+        {
+            if (spriteAsset == null)
+                return 0;
+            for (int m = 1; m < m_MatCount; m++)
+            {
+                if (ReferenceEquals(m_MatSpriteAssets[m], spriteAsset))
+                    return m;
+            }
+            Material slotMat = spriteAsset.material ?? GetOrCreateFallbackSpriteMaterial(spriteAsset.spriteSheet);
+            int idx = m_MatCount++;
+            EnsureMaterialSlotCapacity(m_MatCount);
+            m_MatFonts[idx] = null;
+            m_MatSpriteAssets[idx] = spriteAsset;
+            m_MatMaterials[idx] = slotMat;
+            m_MatAtlasIndices[idx] = 0;
+            m_MatQuadCounts[idx] = 0;
+            return idx;
         }
 
         private static int GetGlyphAtlasIndex(in ParsedGlyph pg, TMP_FontAsset resolvedFont)
@@ -138,7 +238,7 @@ namespace TMPro
                 return 0;
             for (int m = 1; m < m_MatCount; m++)
             {
-                if (ReferenceEquals(m_MatFonts[m], resolvedFont) && m_MatAtlasIndices[m] == atlasIndex)
+                if (m_MatSpriteAssets[m] == null && ReferenceEquals(m_MatFonts[m], resolvedFont) && m_MatAtlasIndices[m] == atlasIndex)
                     return m;
             }
             Material baseMat = ReferenceEquals(resolvedFont, primaryFont)
@@ -151,6 +251,7 @@ namespace TMPro
             int idx = m_MatCount++;
             EnsureMaterialSlotCapacity(m_MatCount);
             m_MatFonts[idx] = resolvedFont;
+            m_MatSpriteAssets[idx] = null;
             m_MatMaterials[idx] = slotMat;
             m_MatAtlasIndices[idx] = atlasIndex;
             m_MatQuadCounts[idx] = 0;
@@ -344,7 +445,9 @@ namespace TMPro
             bool parseEscapeChars,
             bool overrideHtmlColors,
             TMP_StyleSheet styleSheet,
-            FontWeight baseFontWeight = FontWeight.Regular)
+            FontWeight baseFontWeight = FontWeight.Regular,
+            TMP_SpriteAsset defaultSpriteAsset = null,
+            bool tintAllSprites = false)
         {
             m_ParsedCount = 0;
             m_LinkCount = 0;
@@ -430,6 +533,46 @@ namespace TMPro
                                     ref boldDepth, ref italicDepth, ref underlineDepth, ref strikeDepth,
                                     ref upperDepth, ref lowerDepth, ref smallCapsDepth, ref supDepth, ref subDepth,
                                     ref nobrDepth, ref inNoParse, ref activeLink);
+                            }
+                            i = closeIdx;
+                            continue;
+                        }
+                        else if (StartsWithCI(buf, tagStart, tagLen, "sprite") &&
+                                 (tagLen == 6 || buf[tagStart + 6] == '=' || buf[tagStart + 6] == ' '))
+                        {
+                            Color32 curTextColor = overrideHtmlColors ? baseColor : m_ColorStack[colorTop];
+                            float spSizeScale = m_SizeStack[sizeTop];
+                            if (supDepth > 0 || subDepth > 0)
+                                spSizeScale *= 0.5f;
+                            if (TryParseSpriteTag(
+                                buf, tagStart, tagLen, defaultSpriteAsset, curTextColor,
+                                overrideHtmlColors, tintAllSprites,
+                                out TMP_SpriteAsset resolvedSpriteAsset, out TMP_SpriteCharacter resolvedSpriteChar,
+                                out int resolvedSpriteIndex, out Color32 resolvedSpriteColor,
+                                out bool resolvedSpriteTint))
+                            {
+                                AddParsed(new ParsedGlyph
+                                {
+                                    Character = '\uE000',
+                                    SourceIndex = i,
+                                    Style = ComposeStyle(boldDepth, italicDepth, underlineDepth, strikeDepth, upperDepth, lowerDepth, smallCapsDepth, supDepth, subDepth),
+                                    Weight = baseFontWeight,
+                                    Color = resolvedSpriteColor,
+                                    SizeScale = spSizeScale,
+                                    ExtraCharSpace = m_CSpaceStack[cspaceTop],
+                                    MonoSpace = m_MSpaceStack[mspaceTop],
+                                    VOffset = m_VOffsetStack[voffTop] + (supDepth > 0 ? 0.35f : (subDepth > 0 ? -0.2f : 0f)),
+                                    LinkIndex = activeLink,
+                                    IsWhitespace = false,
+                                    NoBreak = nobrDepth > 0,
+                                    IsSprite = true,
+                                    SpriteTint = resolvedSpriteTint,
+                                    SpriteIndex = resolvedSpriteIndex,
+                                    SpriteAsset = resolvedSpriteAsset,
+                                    SpriteChar = resolvedSpriteChar
+                                });
+                                if (activeLink >= 0)
+                                    m_Links[activeLink].CharLen++;
                             }
                             i = closeIdx;
                             continue;
@@ -538,6 +681,237 @@ namespace TMPro
             {
                 TMP_FontAsset.EndAtlasUploadBatch();
             }
+        }
+
+        private static int ComputeSimpleHash(char[] buf, int start, int len)
+        {
+            int h = 0;
+            for (int i = 0; i < len; i++)
+                h = ((h << 5) + h) ^ buf[start + i];
+            return h;
+        }
+
+        private static bool TryParseInt(char[] buf, int start, int len, out int value)
+        {
+            value = 0;
+            if (len <= 0) return false;
+            int i = start;
+            int end = start + len;
+            bool neg = false;
+            if (buf[i] == '-' || buf[i] == '+')
+            {
+                neg = buf[i] == '-';
+                i++;
+            }
+            if (i >= end) return false;
+            int accum = 0;
+            for (; i < end; i++)
+            {
+                char c = buf[i];
+                if (c < '0' || c > '9') return false;
+                int digit = c - '0';
+                if (accum > (int.MaxValue - digit) / 10) return false;
+                accum = accum * 10 + digit;
+            }
+            value = neg ? -accum : accum;
+            return true;
+        }
+
+        private static void ReadTagTokenValue(char[] buf, int start, int end, out int valStart, out int valLen, out int nextPos)
+        {
+            int p = start;
+            if (p < end && (buf[p] == '"' || buf[p] == '\''))
+            {
+                char quote = buf[p++];
+                valStart = p;
+                while (p < end && buf[p] != quote) p++;
+                valLen = p - valStart;
+                nextPos = p < end ? p + 1 : p;
+                return;
+            }
+            valStart = p;
+            while (p < end && buf[p] != ' ' && buf[p] != '\t') p++;
+            valLen = p - valStart;
+            nextPos = p;
+        }
+
+        private static TMP_SpriteAsset ResolveNamedSpriteAsset(char[] buf, int nameStart, int nameLen)
+        {
+            if (nameLen <= 0) return null;
+            int hash = ComputeSimpleHash(buf, nameStart, nameLen);
+            if (MaterialReferenceManager.TryGetSpriteAsset(hash, out var cached) && cached != null)
+            {
+                s_MissingNamedSpriteAssets.Remove(hash);
+                return cached;
+            }
+            if (s_MissingNamedSpriteAssets.Contains(hash))
+                return null;
+
+            string assetName = new string(buf, nameStart, nameLen);
+            TMP_SpriteAsset loaded = Resources.Load<TMP_SpriteAsset>(TMP_Settings.defaultSpriteAssetPath + assetName)
+                ?? Resources.Load<TMP_SpriteAsset>(assetName)
+                ?? TMP_Text.InvokeSpriteAssetRequest(hash, assetName);
+            if (loaded != null)
+                MaterialReferenceManager.AddSpriteAsset(hash, loaded);
+            else
+                s_MissingNamedSpriteAssets.Add(hash);
+            return loaded;
+        }
+
+        private static bool TryParseSpriteTag(
+            char[] buf,
+            int tagStart,
+            int tagLen,
+            TMP_SpriteAsset defaultSpriteAsset,
+            Color32 currentTextColor,
+            bool overrideHtmlColors,
+            bool tintAllSprites,
+            out TMP_SpriteAsset resolvedAsset,
+            out TMP_SpriteCharacter resolvedChar,
+            out int resolvedIndex,
+            out Color32 resolvedColor,
+            out bool resolvedSpriteTint)
+        {
+            resolvedAsset = null;
+            resolvedChar = null;
+            resolvedIndex = -1;
+            resolvedColor = new Color32(255, 255, 255, currentTextColor.a);
+            resolvedSpriteTint = false;
+
+            int end = tagStart + tagLen;
+            int pos = tagStart + 6; // right after "sprite"
+
+            TMP_SpriteAsset targetAsset = defaultSpriteAsset ?? TMP_Settings.defaultSpriteAsset;
+            bool hasName = false;
+            int nameHash = 0;
+            bool hasIndex = false;
+            int requestedIndex = -1;
+            bool hasTintAttr = false;
+            bool tintValue = false;
+            bool hasExplicitColor = false;
+            Color32 explicitColor = default;
+
+            if (pos < end && buf[pos] == '=')
+            {
+                pos++;
+                ReadTagTokenValue(buf, pos, end, out int vStart, out int vLen, out pos);
+                if (vLen > 0)
+                {
+                    if (TryParseInt(buf, vStart, vLen, out int directIdx))
+                    {
+                        hasIndex = true;
+                        requestedIndex = directIdx;
+                    }
+                    else
+                    {
+                        targetAsset = ResolveNamedSpriteAsset(buf, vStart, vLen);
+                    }
+                }
+            }
+
+            while (pos < end)
+            {
+                while (pos < end && (buf[pos] == ' ' || buf[pos] == '\t')) pos++;
+                if (pos >= end) break;
+
+                int attrStart = pos;
+                while (pos < end && buf[pos] != '=' && buf[pos] != ' ' && buf[pos] != '\t') pos++;
+                int attrLen = pos - attrStart;
+
+                int valStart = 0;
+                int valLen = 0;
+                bool hasVal = false;
+                if (pos < end && buf[pos] == '=')
+                {
+                    pos++;
+                    ReadTagTokenValue(buf, pos, end, out valStart, out valLen, out pos);
+                    hasVal = true;
+                }
+
+                if (MatchTagCI(buf, attrStart, attrLen, "name") && hasVal && valLen > 0)
+                {
+                    hasName = true;
+                    nameHash = ComputeSimpleHash(buf, valStart, valLen);
+                }
+                else if (MatchTagCI(buf, attrStart, attrLen, "index") && hasVal && TryParseInt(buf, valStart, valLen, out int idxVal))
+                {
+                    hasIndex = true;
+                    requestedIndex = idxVal;
+                }
+                else if (MatchTagCI(buf, attrStart, attrLen, "tint"))
+                {
+                    hasTintAttr = true;
+                    if (!hasVal)
+                        tintValue = true;
+                    else if (TryParseInt(buf, valStart, valLen, out int tv))
+                        tintValue = tv != 0;
+                    else
+                        tintValue = MatchTagCI(buf, valStart, valLen, "true");
+                }
+                else if (MatchTagCI(buf, attrStart, attrLen, "color") && hasVal && valLen > 0)
+                {
+                    if (TryParseColor(buf, valStart, valLen, currentTextColor.a, out Color32 parsedCol))
+                    {
+                        hasExplicitColor = true;
+                        explicitColor = parsedCol;
+                    }
+                }
+                else if (MatchTagCI(buf, attrStart, attrLen, "anim") && hasVal && valLen > 0 && !hasIndex && !hasName)
+                {
+                    int comma = valStart;
+                    int valEnd = valStart + valLen;
+                    while (comma < valEnd && buf[comma] != ',') comma++;
+                    if (TryParseInt(buf, valStart, comma - valStart, out int animStart))
+                    {
+                        hasIndex = true;
+                        requestedIndex = animStart;
+                    }
+                }
+            }
+
+            if (targetAsset == null)
+                return false;
+
+            if (hasName)
+            {
+                resolvedAsset = TMP_SpriteAsset.SearchForSpriteByHashCode(targetAsset, nameHash, true, out resolvedIndex);
+                if (resolvedAsset == null && TMP_Settings.defaultSpriteAsset != null && !ReferenceEquals(targetAsset, TMP_Settings.defaultSpriteAsset))
+                    resolvedAsset = TMP_SpriteAsset.SearchForSpriteByHashCode(TMP_Settings.defaultSpriteAsset, nameHash, true, out resolvedIndex);
+            }
+            else if (hasIndex && requestedIndex >= 0)
+            {
+                resolvedAsset = targetAsset;
+                resolvedIndex = requestedIndex;
+            }
+            else
+            {
+                return false;
+            }
+
+            if (resolvedAsset == null || resolvedIndex < 0)
+                return false;
+
+            resolvedChar = resolvedAsset.GetSpriteCharacterByIndex(resolvedIndex);
+            if (resolvedChar == null || resolvedChar.glyph == null)
+                return false;
+
+            if (hasExplicitColor && !overrideHtmlColors)
+            {
+                resolvedColor = explicitColor;
+                resolvedSpriteTint = false;
+            }
+            else if (hasTintAttr ? tintValue : tintAllSprites)
+            {
+                resolvedColor = currentTextColor;
+                resolvedSpriteTint = true;
+            }
+            else
+            {
+                resolvedColor = new Color32(255, 255, 255, currentTextColor.a);
+                resolvedSpriteTint = false;
+            }
+
+            return true;
         }
 
         private static int ComputeUpperHash(char[] buf, int start, int len)
@@ -882,15 +1256,35 @@ namespace TMPro
             float charSpacing)
         {
             if (pg.IsLineBreak || pg.IsPageBreak || pg.MonoSpace > 0f) return 0f;
-            var glyphFont = GetGlyphFont(pg, font);
-            bool isSynthBold = IsSyntheticBold(pg);
             float styleSpacing = 0f;
-            if (glyphFont != null)
-                styleSpacing = glyphFont.normalSpacingOffset + (isSynthBold ? glyphFont.boldSpacing : 0f);
-            else if (isSynthBold)
-                styleSpacing = 7f;
+            if (!pg.IsSprite)
+            {
+                var glyphFont = GetGlyphFont(pg, font);
+                bool isSynthBold = IsSyntheticBold(pg);
+                if (glyphFont != null)
+                    styleSpacing = glyphFont.normalSpacingOffset + (isSynthBold ? glyphFont.boldSpacing : 0f);
+                else if (isSynthBold)
+                    styleSpacing = 7f;
+            }
             float emUnit = effectiveFontSize * pg.SizeScale * 0.01f;
             return (styleSpacing + charSpacing + pg.ExtraCharSpace) * emUnit;
+        }
+
+        private static float GetSpriteScale(in ParsedGlyph pg, TMP_FontAsset font, float baseScale)
+        {
+            if (pg.SpriteChar == null || pg.SpriteChar.glyph == null)
+                return baseScale * pg.SizeScale;
+            float fontAscent = (font != null && font.faceInfo.ascentLine > 0f)
+                ? font.faceInfo.ascentLine
+                : ((font != null && font.faceInfo.pointSize > 0f ? font.faceInfo.pointSize : 36f) * 0.85f);
+            float spriteH = pg.SpriteChar.glyph.metrics.height;
+            float heightRatio = spriteH > 0f ? (fontAscent / spriteH) : 1f;
+            float spriteAssetScale = (pg.SpriteAsset != null && pg.SpriteAsset.faceInfo.scale > 0f)
+                ? pg.SpriteAsset.faceInfo.scale
+                : 1f;
+            float charScale = pg.SpriteChar.scale > 0f ? pg.SpriteChar.scale : 1f;
+            float glyphScale = pg.SpriteChar.glyph.scale > 0f ? pg.SpriteChar.glyph.scale : 1f;
+            return baseScale * pg.SizeScale * heightRatio * spriteAssetScale * charScale * glyphScale;
         }
 
         private static float GetCharAdvance(
@@ -904,6 +1298,15 @@ namespace TMPro
         {
             if (pg.IsLineBreak || pg.IsPageBreak) return 0f;
             if (pg.MonoSpace > 0f) return pg.MonoSpace * baseScale;
+            if (pg.IsSprite)
+            {
+                float spScale = GetSpriteScale(pg, font, baseScale);
+                float spAdv = (pg.SpriteChar != null && pg.SpriteChar.glyph != null)
+                    ? pg.SpriteChar.glyph.metrics.horizontalAdvance * spScale
+                    : fallbackAdvance * baseScale * pg.SizeScale;
+                spAdv += GetCharTrailingSpacing(pg, font, effectiveFontSize, charSpacing);
+                return spAdv;
+            }
             float glyphBaseScale = GetGlyphBaseScale(pg, font, effectiveFontSize, baseScale);
             float scale = glyphBaseScale * pg.SizeScale;
             float adv;
@@ -925,6 +1328,7 @@ namespace TMPro
             out GlyphPairAdjustmentRecord record)
         {
             if (first.IsLineBreak || first.IsPageBreak || second.IsLineBreak || second.IsPageBreak ||
+                first.IsSprite || second.IsSprite ||
                 first.MonoSpace > 0f || first.FontChar == null || second.FontChar == null)
             {
                 record = default;
@@ -1292,6 +1696,11 @@ namespace TMPro
                             rep.FontChar = ellChar;
                             rep.IsAlternativeTypeface = ellAlt;
                             rep.IsWhitespace = false;
+                            rep.IsSprite = false;
+                            rep.SpriteTint = false;
+                            rep.SpriteAsset = null;
+                            rep.SpriteChar = null;
+                            rep.SpriteIndex = -1;
                         }
                     }
                 }
@@ -1400,15 +1809,21 @@ namespace TMPro
                 textInfo.linkInfo[li].SetLinkID(CharBuffer, m_Links[li].IdStart, m_Links[li].IdLen);
             }
 
-            // Discover active material slots (0 = primary font/atlas 0; 1..N = multi-atlas/fallback/weight-table slots)
+            // Discover active material slots (0 = primary font/atlas 0; 1..N = multi-atlas/fallback/weight-table/sprite slots)
             m_MatCount = 1;
             m_MatFonts[0] = font;
+            m_MatSpriteAssets[0] = null;
             m_MatMaterials[0] = material ?? (font != null ? font.material : null);
             m_MatAtlasIndices[0] = 0;
             m_MatQuadCounts[0] = 0;
 
             for (int idx = 0; idx < fittedCharCount; idx++)
             {
+                if (m_Parsed[idx].IsSprite && m_Parsed[idx].SpriteAsset != null)
+                {
+                    m_Parsed[idx].MaterialIndex = FindOrAddSpriteMaterialSlot(m_Parsed[idx].SpriteAsset);
+                    continue;
+                }
                 if (m_Parsed[idx].IsLineBreak || m_Parsed[idx].IsPageBreak || m_Parsed[idx].IsWhitespace || m_Parsed[idx].FontChar == null)
                 {
                     m_Parsed[idx].MaterialIndex = 0;
@@ -1433,7 +1848,7 @@ namespace TMPro
                 }
             }
 
-            owner.SyncSubMeshes(m_MatCount, m_MatFonts, m_MatMaterials, m_MatAtlasIndices);
+            owner.SyncSubMeshes(m_MatCount, m_MatFonts, m_MatSpriteAssets, m_MatMaterials, m_MatAtlasIndices);
 
             if (textInfo.meshInfo == null || textInfo.meshInfo.Length < m_MatCount)
                 Array.Resize(ref textInfo.meshInfo, Math.Max(1, m_MatCount));
@@ -1450,6 +1865,22 @@ namespace TMPro
 
                 textInfo.meshInfo[m].material = m_MatMaterials[m];
                 textInfo.meshInfo[m].vertexCount = 0;
+
+                TMP_SpriteAsset slotSprite = m_MatSpriteAssets[m];
+                if (slotSprite != null)
+                {
+                    Texture sheet = slotSprite.spriteSheet
+                        ?? (m_MatMaterials[m] != null && m_MatMaterials[m].HasProperty(ShaderUtilities.ID_MainTex)
+                            ? m_MatMaterials[m].GetTexture(ShaderUtilities.ID_MainTex)
+                            : null);
+                    m_MatAtlasW[m] = sheet != null && sheet.width > 0 ? sheet.width : 1f;
+                    m_MatAtlasH[m] = sheet != null && sheet.height > 0 ? sheet.height : 1f;
+                    m_MatMaxAtlasPad[m] = 0f;
+                    m_MatQuadPad[m] = 0f;
+                    m_MatNormalPad[m] = 0f;
+                    m_MatBoldPad[m] = 0f;
+                    continue;
+                }
 
                 TMP_FontAsset slotFont = m_MatFonts[m] ?? font;
                 Material slotMat = m_MatMaterials[m];
@@ -1629,7 +2060,14 @@ namespace TMPro
                             if (pg.IsWhitespace) continue;
                             float gTop;
                             float gBot;
-                            if (pg.FontChar != null && pg.FontChar.glyph != null)
+                            if (pg.IsSprite && pg.SpriteChar != null && pg.SpriteChar.glyph != null)
+                            {
+                                var sm = pg.SpriteChar.glyph.metrics;
+                                float spScale = GetSpriteScale(pg, font, baseScale);
+                                gTop = gl.BaselineY + sm.horizontalBearingY * spScale + yPlace + pg.VOffset * effectiveFontSize;
+                                gBot = gTop - sm.height * spScale;
+                            }
+                            else if (pg.FontChar != null && pg.FontChar.glyph != null)
                             {
                                 var gm = pg.FontChar.glyph.metrics;
                                 float s2 = GetGlyphBaseScale(pg, font, effectiveFontSize, baseScale) * pg.SizeScale * pg.FontChar.scale;
@@ -1736,7 +2174,14 @@ namespace TMPro
                             float glyphOrigX = relCursorX + xPlace;
                             float gx0 = glyphOrigX;
                             float gx1 = glyphOrigX + adv;
-                            if (pg.FontChar != null && pg.FontChar.glyph != null)
+                            if (pg.IsSprite && pg.SpriteChar != null && pg.SpriteChar.glyph != null)
+                            {
+                                var sm = pg.SpriteChar.glyph.metrics;
+                                float spScale = GetSpriteScale(pg, font, baseScale);
+                                gx0 = glyphOrigX + sm.horizontalBearingX * spScale;
+                                gx1 = gx0 + sm.width * spScale;
+                            }
+                            else if (pg.FontChar != null && pg.FontChar.glyph != null)
                             {
                                 var gm = pg.FontChar.glyph.metrics;
                                 float s2 = GetGlyphBaseScale(pg, font, effectiveFontSize, baseScale) * pg.SizeScale * pg.FontChar.scale;
@@ -1828,9 +2273,27 @@ namespace TMPro
                     float y0 = baselineY + line.Descender + yPlace;
                     float y1 = baselineY + line.Ascender + yPlace;
 
-                    bool isSynthBold = IsSyntheticBold(pg);
+                    bool isSynthBold = !pg.IsSprite && IsSyntheticBold(pg);
                     float uvX0 = 0f, uvY0 = 0f, uvX1 = 1f, uvY1 = 1f;
-                    if (pg.FontChar != null && pg.FontChar.glyph != null)
+                    if (pg.IsSprite && pg.SpriteChar != null && pg.SpriteChar.glyph != null)
+                    {
+                        var sm = pg.SpriteChar.glyph.metrics;
+                        var sr = pg.SpriteChar.glyph.glyphRect;
+                        scale = GetSpriteScale(pg, font, baseScale);
+                        x0 = glyphOriginX + sm.horizontalBearingX * scale;
+                        x1 = x0 + sm.width * scale;
+                        float top = sm.horizontalBearingY * scale + yPlace + pg.VOffset * effectiveFontSize;
+                        y0 = (top - sm.height * scale) + baselineY;
+                        y1 = top + baselineY;
+
+                        float sheetW = m_MatAtlasW[matIdx];
+                        float sheetH = m_MatAtlasH[matIdx];
+                        uvX0 = sr.x / sheetW;
+                        uvY0 = sr.y / sheetH;
+                        uvX1 = (sr.x + sr.width) / sheetW;
+                        uvY1 = (sr.y + sr.height) / sheetH;
+                    }
+                    else if (pg.FontChar != null && pg.FontChar.glyph != null)
                     {
                         var gm = pg.FontChar.glyph.metrics;
                         var gr = pg.FontChar.glyph.glyphRect;
@@ -1863,8 +2326,8 @@ namespace TMPro
                     ci.character = pg.Character;
                     ci.index = pg.SourceIndex;
                     ci.stringLength = 1;
-                    ci.elementType = TMP_TextElementType.Character;
-                    ci.textElement = pg.FontChar;
+                    ci.elementType = pg.IsSprite ? TMP_TextElementType.Sprite : TMP_TextElementType.Character;
+                    ci.textElement = pg.IsSprite ? (TMP_TextElement)pg.SpriteChar : pg.FontChar;
                     ci.fontAsset = m_MatFonts[matIdx] ?? font;
                     ci.material = m_MatMaterials[matIdx];
                     ci.materialReferenceIndex = matIdx;
@@ -1888,9 +2351,17 @@ namespace TMPro
                     if (visible)
                     {
                         ref var mi = ref textInfo.meshInfo[matIdx];
-                        float charScale = pg.FontChar != null ? pg.FontChar.scale : 1f;
-                        float sdfScale = scale * charScale * lossyScaleY;
-                        float uvScale = isSynthBold ? -sdfScale : sdfScale;
+                        float uvScale;
+                        if (pg.IsSprite)
+                        {
+                            uvScale = 1f;
+                        }
+                        else
+                        {
+                            float charScale = pg.FontChar != null ? pg.FontChar.scale : 1f;
+                            float sdfScale = scale * charScale * lossyScaleY;
+                            uvScale = isSynthBold ? -sdfScale : sdfScale;
+                        }
 
                         int vIdx = mi.vertexCount;
                         ci.vertexIndex = vIdx;
@@ -1914,7 +2385,7 @@ namespace TMPro
                             mi.uvs2[vIdx + 3] = new Vector2(PackFaceUV(1f, 0f), uvScale);
                         }
 
-                        if (useGradient)
+                        if (useGradient && (!pg.IsSprite || pg.SpriteTint))
                         {
                             mi.colors32[vIdx] = MultiplyColor32(pg.Color, grad.bottomLeft);
                             mi.colors32[vIdx + 1] = MultiplyColor32(pg.Color, grad.topLeft);
