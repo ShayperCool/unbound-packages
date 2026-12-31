@@ -359,9 +359,10 @@ namespace UnityEngine.ResourceManagement.ResourceProviders
             }
             if (m_RequestOperation is AssetBundleCreateRequest abReq)
             {
-                m_AssetBundle = abReq.assetBundle;
                 m_RequestCompletedCallbackCalled = true;
-                CompleteBundleLoad(m_AssetBundle, m_AssetBundle == null ? new ProviderException($"Unable to load AssetBundle from {m_TransformedInternalId}", m_ProvideHandle.Location) : null);
+                m_AssetBundle = abReq.assetBundle;
+                if (!m_Completed)
+                    CompleteBundleLoad(m_AssetBundle, m_AssetBundle == null ? new ProviderException($"Unable to load AssetBundle from {m_TransformedInternalId}", m_ProvideHandle.Location) : null);
                 return true;
             }
             if (m_WebRequestQueueOperation != null && !m_WebRequestQueueOperation.IsDone)
@@ -483,12 +484,27 @@ namespace UnityEngine.ResourceManagement.ResourceProviders
                 if (requestedType.IsArray)
                 {
                     var all = bundle.LoadAssetWithSubAssets(id);
+                    if ((all == null || all.Length == 0 || !HasMatchingType(all, requestedType.GetElementType()))
+                        && typeof(Sprite).IsAssignableFrom(requestedType.GetElementType()))
+                    {
+                        var atlasSprites = LoadAtlasSprites(bundle, id);
+                        if (atlasSprites != null)
+                            all = atlasSprites;
+                    }
                     result = ResourceManagerConfig.CreateArrayResult(requestedType, all);
                 }
                 else if (requestedType.IsGenericType
                     && (requestedType.GetGenericTypeDefinition() == typeof(IList<>) || typeof(System.Collections.IList).IsAssignableFrom(requestedType)))
                 {
+                    var elemType = requestedType.GetGenericArguments()[0];
                     var all = bundle.LoadAssetWithSubAssets(id);
+                    if ((all == null || all.Length == 0 || !HasMatchingType(all, elemType))
+                        && typeof(Sprite).IsAssignableFrom(elemType))
+                    {
+                        var atlasSprites = LoadAtlasSprites(bundle, id);
+                        if (atlasSprites != null)
+                            all = atlasSprites;
+                    }
                     result = ResourceManagerConfig.CreateListResult(requestedType, all);
                 }
                 else if (ResourceManagerConfig.ExtractKeyAndSubKey(id, out var mainKey, out var subKey))
@@ -505,6 +521,12 @@ namespace UnityEngine.ResourceManagement.ResourceProviders
                             }
                         }
                     }
+                    if (result == null && requestedType.IsAssignableFrom(typeof(Sprite)))
+                    {
+                        var atlas = bundle.LoadAsset<UnityEngine.U2D.SpriteAtlas>(mainKey);
+                        if (atlas != null)
+                            result = atlas.GetSprite(subKey);
+                    }
                 }
                 else
                 {
@@ -517,6 +539,33 @@ namespace UnityEngine.ResourceManagement.ResourceProviders
             {
                 provideHandle.Complete<object>(null, false, ex);
             }
+        }
+
+        private static bool HasMatchingType(UnityEngine.Object[] objects, Type elemType)
+        {
+            if (objects == null || elemType == null)
+                return false;
+            for (int i = 0; i < objects.Length; i++)
+            {
+                if (objects[i] != null && elemType.IsAssignableFrom(objects[i].GetType()))
+                    return true;
+            }
+            return false;
+        }
+
+        private static UnityEngine.Object[] LoadAtlasSprites(AssetBundle bundle, string id)
+        {
+            var atlas = bundle.LoadAsset<UnityEngine.U2D.SpriteAtlas>(id);
+            if (atlas == null || atlas.spriteCount <= 0)
+                return null;
+            var sprites = new Sprite[atlas.spriteCount];
+            int count = atlas.GetSprites(sprites);
+            if (count <= 0)
+                return null;
+            var result = new UnityEngine.Object[count];
+            for (int i = 0; i < count; i++)
+                result[i] = sprites[i];
+            return result;
         }
     }
 }

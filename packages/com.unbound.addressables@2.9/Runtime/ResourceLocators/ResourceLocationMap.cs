@@ -173,13 +173,44 @@ namespace UnityEngine.AddressableAssets.ResourceLocators
                     && m_Locations.TryGetValue(mainKey, out var mainLocations)
                     && mainLocations != null && mainLocations.Count > 0)
                 {
+                    bool filterByType = type != null && type != typeof(object);
+                    bool anyTypeMatch = false;
+                    if (filterByType)
+                    {
+                        for (int i = 0; i < mainLocations.Count; i++)
+                        {
+                            var baseLoc = mainLocations[i];
+                            if (baseLoc != null && baseLoc.ResourceType != null && type.IsAssignableFrom(baseLoc.ResourceType))
+                            {
+                                anyTypeMatch = true;
+                                break;
+                            }
+                        }
+                    }
+
                     var subLocs = new List<IResourceLocation>(mainLocations.Count);
                     for (int i = 0; i < mainLocations.Count; i++)
                     {
                         var baseLoc = mainLocations[i];
                         if (baseLoc == null)
                             continue;
+                        if (anyTypeMatch && (baseLoc.ResourceType == null || !type.IsAssignableFrom(baseLoc.ResourceType)))
+                            continue;
                         var subType = type ?? baseLoc.ResourceType;
+                        string subInternalId = $"{baseLoc.InternalId}[{subKey}]";
+                        bool duplicate = false;
+                        for (int j = 0; j < subLocs.Count; j++)
+                        {
+                            if (string.Equals(subLocs[j].InternalId, subInternalId, StringComparison.Ordinal)
+                                && string.Equals(subLocs[j].ProviderId, baseLoc.ProviderId, StringComparison.Ordinal)
+                                && subLocs[j].ResourceType == subType)
+                            {
+                                duplicate = true;
+                                break;
+                            }
+                        }
+                        if (duplicate)
+                            continue;
                         IResourceLocation[] deps = null;
                         if (baseLoc.HasDependencies && baseLoc.Dependencies != null && baseLoc.Dependencies.Count > 0)
                         {
@@ -187,7 +218,7 @@ namespace UnityEngine.AddressableAssets.ResourceLocators
                             for (int d = 0; d < baseLoc.Dependencies.Count; d++)
                                 deps[d] = baseLoc.Dependencies[d];
                         }
-                        var subLoc = new ResourceLocationBase(strKey, $"{baseLoc.InternalId}[{subKey}]", baseLoc.ProviderId, subType, deps);
+                        var subLoc = new ResourceLocationBase(strKey, subInternalId, baseLoc.ProviderId, subType, deps);
                         subLoc.Data = baseLoc.Data;
                         subLocs.Add(subLoc);
                     }

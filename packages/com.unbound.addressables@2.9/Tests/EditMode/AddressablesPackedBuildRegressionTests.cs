@@ -2195,5 +2195,174 @@ namespace UnityEngine.AddressableAssets.RegressionTests
             Assert.AreEqual("d", taskOut.Locations[2].InternalId);
             Assert.AreEqual("de", taskOut.Locations[3].InternalId);
         }
+
+        private string CreateSpriteTgaAsset(string tgaPath, byte r, byte g, byte b)
+        {
+            byte[] tga = new byte[18 + 16 * 16 * 4];
+            tga[2] = 2; // uncompressed true-color
+            tga[12] = 16; // width
+            tga[14] = 16; // height
+            tga[16] = 32; // 32-bit BGRA
+            tga[17] = 0x28;
+            for (int i = 0; i < 16 * 16; i++)
+            {
+                int o = 18 + i * 4;
+                tga[o + 0] = b;
+                tga[o + 1] = g;
+                tga[o + 2] = r;
+                tga[o + 3] = 255;
+            }
+            string guid = Guid.NewGuid().ToString("N");
+            File.WriteAllBytes(tgaPath, tga);
+            File.WriteAllText(tgaPath + ".meta",
+                "fileFormatVersion: 2\n" +
+                $"guid: {guid}\n" +
+                "TextureImporter:\n" +
+                "  serializedVersion: 13\n" +
+                "  textureType: 8\n" +
+                "  textureShape: 1\n" +
+                "  spriteMode: 1\n" +
+                "  spriteMeshType: 0\n" +
+                "  spritePixelsToUnits: 100\n" +
+                "  mipmaps:\n" +
+                "    enableMipMap: 0\n" +
+                "    sRGBTexture: 1\n" +
+                "  nPOTScale: 0\n" +
+                "  isReadable: 1\n");
+            m_CreatedAssetPaths.Add(tgaPath);
+            AssetDatabase.Refresh();
+            AssetDatabase.ImportAsset(tgaPath, ImportAssetOptions.ForceUpdate);
+            return AssetDatabase.AssetPathToGUID(tgaPath);
+        }
+
+        [Test]
+        public void PackedSpriteAtlasV2_SubObjectSpriteAndArrayLoads_ResolveWithoutProviderException()
+        {
+            string dir = m_TempFolder + "/AtlasSubSprites";
+            AssetDatabase.CreateFolder(m_TempFolder, "AtlasSubSprites");
+
+            string iconAPath = dir + "/IconA.tga";
+            string iconBPath = dir + "/IconB.tga";
+            string iconAGuid = CreateSpriteTgaAsset(iconAPath, 240, 40, 40);
+            string iconBGuid = CreateSpriteTgaAsset(iconBPath, 40, 220, 80);
+
+            string atlasPath = dir + "/CommonIcons.spriteatlasv2";
+            string atlasGuid = Guid.NewGuid().ToString("N");
+            File.WriteAllText(atlasPath,
+                "%YAML 1.1\n" +
+                "%TAG !u! tag:unity3d.com,2011:\n" +
+                "--- !u!612988286 &1\n" +
+                "SpriteAtlasAsset:\n" +
+                "  m_Name: \n" +
+                "  serializedVersion: 2\n" +
+                "  m_ImporterData:\n" +
+                "    packables:\n" +
+                $"    - {{fileID: 2800000, guid: {iconAGuid}, type: 3}}\n" +
+                $"    - {{fileID: 2800000, guid: {iconBGuid}, type: 3}}\n" +
+                "  m_IsVariant: 0\n");
+            File.WriteAllText(atlasPath + ".meta",
+                "fileFormatVersion: 2\n" +
+                $"guid: {atlasGuid}\n" +
+                "SpriteAtlasImporter:\n" +
+                "  textureSettings:\n" +
+                "    serializedVersion: 2\n" +
+                "    maxTextureSize: 512\n" +
+                "    textureCompression: 0\n" +
+                "    filterMode: 1\n" +
+                "    generateMipMaps: 0\n" +
+                "    readable: 1\n" +
+                "    sRGB: 1\n" +
+                "  packingSettings:\n" +
+                "    padding: 4\n" +
+                "    enableRotation: 0\n" +
+                "    enableTightPacking: 0\n" +
+                "  bindAsDefault: 1\n");
+            m_CreatedAssetPaths.Add(atlasPath);
+            AssetDatabase.Refresh();
+            AssetDatabase.ImportAsset(atlasPath, ImportAssetOptions.ForceUpdate);
+
+            m_Settings = ScriptableObject.CreateInstance<AddressableAssetSettings>();
+            m_PackedBuilder = ScriptableObject.CreateInstance<BuildScriptPackedMode>();
+            m_PackedPlayModeBuilder = ScriptableObject.CreateInstance<BuildScriptPackedPlayMode>();
+            m_Settings.DataBuilders.Add(m_PackedBuilder);
+            m_Settings.DataBuilders.Add(m_PackedPlayModeBuilder);
+            m_Settings.ActivePlayerDataBuilderIndex = 0;
+            m_Settings.ActivePlayModeDataBuilderIndex = 1;
+
+            var group = m_Settings.CreateGroup("AtlasGroup", setAsDefaultGroup: true, readOnly: false, postEvent: false, schemasToCopy: null);
+            var schema = group.AddSchema<BundledAssetGroupSchema>(false);
+            schema.BundleMode = BundledAssetGroupSchema.BundlePackingMode.PackTogether;
+            schema.InternalIdNamingMode = BundledAssetGroupSchema.AssetNamingMode.GUID;
+
+            var entry = m_Settings.CreateOrMoveEntry(atlasGuid, group, readOnly: false, postEvent: false);
+            entry.SetAddress("atlases/common", false);
+
+            AddressableAssetSettingsDefaultObject.Settings = m_Settings;
+            AddressableAssetSettings.BuildPlayerContent(out AddressablesPlayerBuildResult buildResult);
+            Assert.IsTrue(string.IsNullOrEmpty(buildResult.Error), $"BuildPlayerContent failed: {buildResult.Error}");
+
+            string catalogPath = Path.Combine(Addressables.BuildPath, "catalog.bin");
+            Assert.IsTrue(File.Exists(catalogPath), $"Catalog missing at {catalogPath}");
+            var catalog = ContentCatalogData.DeserializeFromByteArray(File.ReadAllBytes(catalogPath));
+            var locator = catalog.CreateLocator();
+
+            // Catalog exposes SpriteAtlas, Sprite, and Sprite[] for SpriteAtlas entries, and
+            // sub-object Locate(key[sub], typeof(Sprite)) deduplicates to a single location.
+            Assert.IsTrue(locator.Locate($"{atlasGuid}[IconA]", typeof(Sprite), out var subByGuidLocs));
+            Assert.AreEqual(1, subByGuidLocs.Count, "Sub-object Locate by GUID[sub] must return 1 deduplicated location.");
+            Assert.AreEqual($"{atlasGuid}[IconA]", subByGuidLocs[0].InternalId);
+
+            Assert.IsTrue(locator.Locate("atlases/common[IconB]", typeof(Sprite), out var subByAddrLocs));
+            Assert.AreEqual(1, subByAddrLocs.Count, "Sub-object Locate by address[sub] must return 1 deduplicated location.");
+
+            var initOp = Addressables.InitializeAsync();
+            initOp.WaitForCompletion();
+            Assert.AreEqual(AsyncOperationStatus.Succeeded, initOp.Status);
+
+            var atlasOp = Addressables.LoadAssetAsync<UnityEngine.U2D.SpriteAtlas>(atlasGuid);
+            var atlas = atlasOp.WaitForCompletion();
+            Assert.AreEqual(AsyncOperationStatus.Succeeded, atlasOp.Status, $"LoadAssetAsync<SpriteAtlas> failed: {atlasOp.OperationException}");
+            Assert.IsNotNull(atlas, "Loaded SpriteAtlas was null.");
+            Assert.AreEqual(2, atlas.spriteCount, $"Unexpected SpriteAtlas.spriteCount={atlas.spriteCount}, name={atlas.name}");
+
+            var spriteAOp = Addressables.LoadAssetAsync<Sprite>($"{atlasGuid}[IconA]");
+            var spriteA = spriteAOp.WaitForCompletion();
+            Assert.AreEqual(AsyncOperationStatus.Succeeded, spriteAOp.Status, $"LoadAssetAsync<Sprite>(guid[IconA]) failed: {spriteAOp.OperationException}");
+            Assert.IsNotNull(spriteA);
+            Assert.IsNotNull(spriteA.texture, "Loaded atlased sprite must have a bound atlas page texture.");
+            Assert.AreEqual(16f, spriteA.rect.width, 0.5f);
+            Assert.AreEqual(16f, spriteA.rect.height, 0.5f);
+
+            var spriteBOp = Addressables.LoadAssetAsync<Sprite>("atlases/common[IconB]");
+            var spriteB = spriteBOp.WaitForCompletion();
+            Assert.AreEqual(AsyncOperationStatus.Succeeded, spriteBOp.Status, $"LoadAssetAsync<Sprite>(addr[IconB]) failed: {spriteBOp.OperationException}");
+            Assert.IsNotNull(spriteB);
+            Assert.IsNotNull(spriteB.texture);
+
+            var atlasRef = new AssetReferenceAtlasedSprite(atlasGuid) { SubObjectName = "IconA" };
+            var refOp = atlasRef.LoadAssetAsync<Sprite>();
+            var refSprite = refOp.WaitForCompletion();
+            Assert.AreEqual(AsyncOperationStatus.Succeeded, refOp.Status, $"AssetReferenceAtlasedSprite failed: {refOp.OperationException}");
+            Assert.IsNotNull(refSprite);
+            Assert.IsNotNull(refSprite.texture);
+
+            var allSpritesOp = Addressables.LoadAssetAsync<Sprite[]>(atlasGuid);
+            var allSprites = allSpritesOp.WaitForCompletion();
+            Assert.AreEqual(AsyncOperationStatus.Succeeded, allSpritesOp.Status, $"LoadAssetAsync<Sprite[]>(atlas) failed: {allSpritesOp.OperationException}");
+            Assert.IsNotNull(allSprites);
+            Assert.AreEqual(2, allSprites.Length);
+
+            // Control: missing sub-sprite name must fail cleanly with ProviderException rather than returning null as success.
+            var missingOp = Addressables.LoadAssetAsync<Sprite>($"{atlasGuid}[DoesNotExist]");
+            missingOp.WaitForCompletion();
+            Assert.AreEqual(AsyncOperationStatus.Failed, missingOp.Status, "Missing sub-sprite must report Failed status.");
+
+            Addressables.Release(missingOp);
+            Addressables.Release(allSpritesOp);
+            atlasRef.ReleaseAsset();
+            Addressables.Release(spriteBOp);
+            Addressables.Release(spriteAOp);
+            Addressables.Release(atlasOp);
+        }
     }
 }
