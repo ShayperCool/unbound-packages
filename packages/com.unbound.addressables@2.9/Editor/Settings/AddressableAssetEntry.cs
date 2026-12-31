@@ -440,8 +440,11 @@ namespace UnityEditor.AddressableAssets.Settings
 
             entries.Add(new ContentCatalogDataEntry(mainType, loadPath, actualProvider, keys, dependencies, extraData));
 
-            // Emit Sprite / Sprite[] sub-asset entries for Sprite-imported textures and SpriteAtlas assets
-            // so LoadAssetAsync<Sprite> and LoadAssetAsync<Sprite[]> match in catalog lookups.
+            // Emit Sprite / Sprite[] sub-asset entries for Sprite-imported textures so
+            // LoadAssetAsync<Sprite> and LoadAssetAsync<Sprite[]> match in catalog lookups.
+            // For SpriteAtlas assets, only emit Sprite[] on the bare key (matching Unity's
+            // catalog): individual sub-sprites are resolved via `key[subName]` synthesis in
+            // ResourceLocationMap, so bare-key Locate(atlasGuid, typeof(Sprite)) returns false.
             if (!isScene && mainType == typeof(Texture2D) && !string.IsNullOrEmpty(assetPath))
             {
                 if (AssetImporter.GetAtPath(assetPath) is TextureImporter ti && ti.textureType == TextureImporterType.Sprite)
@@ -452,7 +455,6 @@ namespace UnityEditor.AddressableAssets.Settings
             }
             else if (!isScene && mainType == typeof(UnityEngine.U2D.SpriteAtlas))
             {
-                entries.Add(new ContentCatalogDataEntry(typeof(Sprite), loadPath, actualProvider, keys, dependencies, extraData));
                 entries.Add(new ContentCatalogDataEntry(typeof(Sprite[]), loadPath, actualProvider, keys, dependencies, extraData));
             }
         }

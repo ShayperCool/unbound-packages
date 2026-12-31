@@ -2297,6 +2297,10 @@ namespace UnityEngine.AddressableAssets.RegressionTests
             var entry = m_Settings.CreateOrMoveEntry(atlasGuid, group, readOnly: false, postEvent: false);
             entry.SetAddress("atlases/common", false);
 
+            // Control: a standalone Sprite-imported Texture2D must still locate typeof(Sprite) on its bare key.
+            var spriteTexEntry = m_Settings.CreateOrMoveEntry(iconAGuid, group, readOnly: false, postEvent: false);
+            spriteTexEntry.SetAddress("sprites/icon_a", false);
+
             AddressableAssetSettingsDefaultObject.Settings = m_Settings;
             AddressableAssetSettings.BuildPlayerContent(out AddressablesPlayerBuildResult buildResult);
             Assert.IsTrue(string.IsNullOrEmpty(buildResult.Error), $"BuildPlayerContent failed: {buildResult.Error}");
@@ -2306,8 +2310,25 @@ namespace UnityEngine.AddressableAssets.RegressionTests
             var catalog = ContentCatalogData.DeserializeFromByteArray(File.ReadAllBytes(catalogPath));
             var locator = catalog.CreateLocator();
 
-            // Catalog exposes SpriteAtlas, Sprite, and Sprite[] for SpriteAtlas entries, and
-            // sub-object Locate(key[sub], typeof(Sprite)) deduplicates to a single location.
+            // Bare SpriteAtlas keys must expose SpriteAtlas and Sprite[] ONLY (never UnityEngine.Sprite),
+            // matching Unity's packed catalog so callers probing Locate(bareKey, typeof(Sprite)) before
+            // falling back to atlased sub-object loading do not receive a bare SpriteAtlas location that
+            // throws ProviderException.
+            Assert.IsFalse(locator.Locate(atlasGuid, typeof(Sprite), out var bareGuidSpriteLocs),
+                $"Bare SpriteAtlas GUID must not locate typeof(Sprite); got {bareGuidSpriteLocs?.Count ?? 0} location(s).");
+            Assert.IsFalse(locator.Locate("atlases/common", typeof(Sprite), out var bareAddrSpriteLocs),
+                $"Bare SpriteAtlas address must not locate typeof(Sprite); got {bareAddrSpriteLocs?.Count ?? 0} location(s).");
+            Assert.IsTrue(locator.Locate(atlasGuid, typeof(UnityEngine.U2D.SpriteAtlas), out var bareAtlasLocs));
+            Assert.AreEqual(1, bareAtlasLocs.Count);
+            Assert.IsTrue(locator.Locate(atlasGuid, typeof(Sprite[]), out var bareSpriteArrayLocs));
+            Assert.AreEqual(1, bareSpriteArrayLocs.Count);
+
+            // Control: standalone Sprite-imported Texture2D still locates typeof(Sprite) on its bare key.
+            Assert.IsTrue(locator.Locate(iconAGuid, typeof(Sprite), out var standaloneSpriteLocs),
+                "Standalone Sprite-imported Texture2D must still locate typeof(Sprite) on its bare GUID.");
+            Assert.AreEqual(1, standaloneSpriteLocs.Count);
+
+            // Sub-object Locate(key[sub], typeof(Sprite)) synthesizes and deduplicates to a single location.
             Assert.IsTrue(locator.Locate($"{atlasGuid}[IconA]", typeof(Sprite), out var subByGuidLocs));
             Assert.AreEqual(1, subByGuidLocs.Count, "Sub-object Locate by GUID[sub] must return 1 deduplicated location.");
             Assert.AreEqual($"{atlasGuid}[IconA]", subByGuidLocs[0].InternalId);
@@ -2318,6 +2339,13 @@ namespace UnityEngine.AddressableAssets.RegressionTests
             var initOp = Addressables.InitializeAsync();
             initOp.WaitForCompletion();
             Assert.AreEqual(AsyncOperationStatus.Succeeded, initOp.Status);
+
+            var bareSpriteLocOp = Addressables.LoadResourceLocationsAsync(atlasGuid, typeof(Sprite));
+            var bareSpriteRuntimeLocs = bareSpriteLocOp.WaitForCompletion();
+            Assert.AreEqual(AsyncOperationStatus.Succeeded, bareSpriteLocOp.Status);
+            Assert.AreEqual(0, bareSpriteRuntimeLocs?.Count ?? 0,
+                "Runtime LoadResourceLocationsAsync(bareAtlasGuid, typeof(Sprite)) must return 0 locations.");
+            Addressables.Release(bareSpriteLocOp);
 
             var atlasOp = Addressables.LoadAssetAsync<UnityEngine.U2D.SpriteAtlas>(atlasGuid);
             var atlas = atlasOp.WaitForCompletion();
