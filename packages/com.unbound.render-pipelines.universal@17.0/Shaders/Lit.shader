@@ -181,6 +181,12 @@ Shader "Universal Render Pipeline/Lit"
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
+            #pragma multi_compile_instancing
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
+            #pragma shader_feature_local _ALPHATEST_ON
+            #pragma shader_feature_local _SURFACE_TYPE_TRANSPARENT
+            #pragma shader_feature_local _ALPHAPREMULTIPLY_ON
+            #include "Packages/com.unity.render-pipelines.universal/Shaders/LitInput.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/Utils/Universal2D.hlsl"
             ENDHLSL
         }

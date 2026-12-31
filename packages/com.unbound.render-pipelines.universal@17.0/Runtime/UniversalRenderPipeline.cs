@@ -551,7 +551,9 @@ namespace UnityEngine.Rendering.Universal
                         else
                         {
                             // Render overlay geometry directly onto activeTarget without clearing base camera's deferred post-processing pass queue
-                            RenderOverlayOnSameRenderer(context, m_SharedCmd, baseCamera, overlayCam, overlayData, currentAsset, ref overlayCull, renderer, useIntermediate, scaledW, scaledH);
+                            var oCamData = m_OverlayFrameData.GetOrCreate<UniversalCameraData>();
+                            oCamData.cameraTargetDescriptor = uCamData.cameraTargetDescriptor;
+                            renderer.RenderOverlaySameRenderer(context, m_SharedCmd, m_OverlayFrameData, baseCamera, overlayCam, overlayData, currentAsset, ref overlayCull, activeTarget, useIntermediate, scaledW, scaledH);
                         }
                     }
                     EndCameraRendering(context, overlayCam);
@@ -673,11 +675,6 @@ namespace UnityEngine.Rendering.Universal
             return desc;
         }
 
-        private static readonly ShaderTagId s_OverlayForwardTag = new ShaderTagId("UniversalForward");
-        private static readonly ShaderTagId s_OverlayForwardOnlyTag = new ShaderTagId("UniversalForwardOnly");
-        private static readonly ShaderTagId s_OverlayUnlitTag = new ShaderTagId("SRPDefaultUnlit");
-        private static readonly ShaderTagId s_Overlay2DTag = new ShaderTagId("Universal2D");
-
         internal static Rect SetupOverlayCameraPropertiesAndGlobals(
             ScriptableRenderContext context,
             CommandBuffer cmd,
@@ -707,55 +704,6 @@ namespace UnityEngine.Rendering.Universal
             bool renderIntoTexture = useIntermediate || (baseCam != null ? baseCam.targetTexture != null : overlayCam.targetTexture != null);
             UploadCameraFrameGlobals(cmd, overlayCam.worldToCameraMatrix, overlayProj, rtW, rtH, renderIntoTexture, (float)rtW / baseW);
             return viewport;
-        }
-
-        private static void RenderOverlayOnSameRenderer(
-            ScriptableRenderContext context,
-            CommandBuffer cmd,
-            Camera baseCam,
-            Camera overlayCam,
-            UniversalAdditionalCameraData overlayData,
-            UniversalRenderPipelineAsset asset,
-            ref CullingResults overlayCull,
-            ScriptableRenderer renderer,
-            bool useIntermediate,
-            int scaledW,
-            int scaledH)
-        {
-            Rect viewport = SetupOverlayCameraPropertiesAndGlobals(context, cmd, baseCam, overlayCam, useIntermediate, scaledW, scaledH);
-            renderer.BindCameraTarget(cmd);
-            cmd.SetViewport(viewport);
-            if (overlayData == null || overlayData.clearDepth)
-                cmd.ClearRenderTarget(true, false, Color.clear);
-            context.ExecuteCommandBuffer(cmd);
-            cmd.Clear();
-
-            var opSort = new SortingSettings(overlayCam) { criteria = SortingCriteria.CommonOpaque };
-            var overlayPerObj = UniversalRenderer.GetPerObjectLightFlags(0, false, asset != null && asset.reflectionProbeBlending);
-            var opDraw = new DrawingSettings(s_OverlayForwardTag, opSort)
-            {
-                enableDynamicBatching = asset != null && asset.supportsDynamicBatching,
-                enableInstancing = true,
-                perObjectData = overlayPerObj,
-            };
-            opDraw.SetShaderPassName(1, s_OverlayForwardOnlyTag);
-            opDraw.SetShaderPassName(2, s_OverlayUnlitTag);
-            opDraw.SetShaderPassName(3, s_Overlay2DTag);
-            var opFilter = new FilteringSettings(RenderQueueRange.opaque, overlayCam.cullingMask);
-            context.DrawRenderers(overlayCull, ref opDraw, ref opFilter);
-
-            var trSort = new SortingSettings(overlayCam) { criteria = SortingCriteria.CommonTransparent };
-            var trDraw = new DrawingSettings(s_OverlayForwardTag, trSort)
-            {
-                enableDynamicBatching = asset != null && asset.supportsDynamicBatching,
-                enableInstancing = true,
-                perObjectData = overlayPerObj,
-            };
-            trDraw.SetShaderPassName(1, s_OverlayForwardOnlyTag);
-            trDraw.SetShaderPassName(2, s_OverlayUnlitTag);
-            trDraw.SetShaderPassName(3, s_Overlay2DTag);
-            var trFilter = new FilteringSettings(RenderQueueRange.transparent, overlayCam.cullingMask);
-            context.DrawRenderers(overlayCull, ref trDraw, ref trFilter);
         }
 
         public static void RenderSingleCamera(ScriptableRenderContext context, Camera camera)

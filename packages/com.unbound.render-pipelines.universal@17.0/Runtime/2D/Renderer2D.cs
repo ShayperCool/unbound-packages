@@ -1670,48 +1670,19 @@ namespace UnityEngine.Rendering.Universal
                 cmd.Clear();
 
                 // 5. Draw 2D Opaques (Universal2D & SRPDefaultUnlit ONLY - never UniversalForward!)
-                var sortOpaque = new SortingSettings(camera) { criteria = SortingCriteria.CommonOpaque };
-                ApplyTransparencySortMode(m_Data, camera, ref sortOpaque);
-                var drawOpaque = new DrawingSettings(s_Universal2DTag, sortOpaque) { enableInstancing = true };
-                drawOpaque.SetShaderPassName(1, s_SrpDefaultUnlitTag);
+                var drawOpaque = Create2DDrawingSettings(camera, SortingCriteria.CommonOpaque);
                 var filterOpaque = new FilteringSettings(RenderQueueRange.opaque, camera.cullingMask);
                 context.DrawRenderers(cullResults, ref drawOpaque, ref filterOpaque);
 
                 // Capture _CameraSortingLayerTexture when requested by Renderer2DData (e.g. 2D water reflections)
                 if (m_Data != null && m_Data.useCameraSortingLayerTexture)
-                {
-                    var sortRT = EnsureSortingLayerTexture(uCam.cameraTargetDescriptor);
-                    if (m_CoreBlitMat != null)
-                    {
-                        cmd.SetRenderTarget(sortRT);
-                        cmd.SetViewport(new Rect(0, 0, sortRT.width, sortRT.height));
-                        cmd.SetGlobalTexture(s_BlitTextureId, colorTarget);
-                        cmd.SetGlobalVector(s_BlitScaleBiasId, new Vector4(1f, 1f, 0f, 0f));
-                        cmd.DrawProcedural(Matrix4x4.identity, m_CoreBlitMat, 0, MeshTopology.Triangles, 3);
-                    }
-                    else
-                    {
-                        cmd.Blit(colorTarget, sortRT);
-                    }
-                    cmd.SetGlobalTexture(s_CameraSortingLayerTexId, sortRT);
-                    cmd.SetGlobalVector(s_CameraSortingLayerTexelSizeId, new Vector4(1f / sortRT.width, 1f / sortRT.height, sortRT.width, sortRT.height));
-                    BindCameraTarget(cmd);
-                    cmd.SetViewport(viewport);
-                    context.ExecuteCommandBuffer(cmd);
-                    cmd.Clear();
-                }
+                    CaptureCameraSortingLayerTexture(context, cmd, colorTarget, uCam.cameraTargetDescriptor, viewport);
 
                 // 6. AfterRenderingOpaques .. BeforeRenderingTransparents
                 ExecuteQueuedPassesInRange(context, cmd, renderGraph, frameData, ref renderingData, (int)RenderPassEvent.AfterRenderingOpaques, (int)RenderPassEvent.AfterRenderingTransparents, useRenderGraph);
 
                 // 7. Draw 2D Transparents (sprites, tilemaps, particle sprites)
-                var sortTrans = new SortingSettings(camera)
-                {
-                    criteria = SortingCriteria.CommonTransparent,
-                };
-                ApplyTransparencySortMode(m_Data, camera, ref sortTrans);
-                var drawTrans = new DrawingSettings(s_Universal2DTag, sortTrans) { enableInstancing = true };
-                drawTrans.SetShaderPassName(1, s_SrpDefaultUnlitTag);
+                var drawTrans = Create2DDrawingSettings(camera, SortingCriteria.CommonTransparent);
                 var filterTrans = new FilteringSettings(RenderQueueRange.transparent, camera.cullingMask);
                 context.DrawRenderers(cullResults, ref drawTrans, ref filterTrans);
 
@@ -1740,23 +1711,14 @@ namespace UnityEngine.Rendering.Universal
                     context.ExecuteCommandBuffer(cmd);
                     cmd.Clear();
 
-                    var sortOpaque = new SortingSettings(camera) { criteria = SortingCriteria.CommonOpaque };
-                    ApplyTransparencySortMode(m_Data, camera, ref sortOpaque);
-                    var drawOpaque = new DrawingSettings(s_Universal2DTag, sortOpaque) { enableInstancing = true };
-                    drawOpaque.SetShaderPassName(1, s_SrpDefaultUnlitTag);
+                    var drawOpaque = Create2DDrawingSettings(camera, SortingCriteria.CommonOpaque);
                     var filterOpaque = new FilteringSettings(RenderQueueRange.opaque, camera.cullingMask)
                     {
                         sortingLayerRange = layerRange,
                     };
                     context.DrawRenderers(cullResults, ref drawOpaque, ref filterOpaque);
 
-                    var sortTrans = new SortingSettings(camera)
-                    {
-                        criteria = SortingCriteria.CommonTransparent,
-                    };
-                    ApplyTransparencySortMode(m_Data, camera, ref sortTrans);
-                    var drawTrans = new DrawingSettings(s_Universal2DTag, sortTrans) { enableInstancing = true };
-                    drawTrans.SetShaderPassName(1, s_SrpDefaultUnlitTag);
+                    var drawTrans = Create2DDrawingSettings(camera, SortingCriteria.CommonTransparent);
                     var filterTrans = new FilteringSettings(RenderQueueRange.transparent, camera.cullingMask)
                     {
                         sortingLayerRange = layerRange,
@@ -1767,25 +1729,7 @@ namespace UnityEngine.Rendering.Universal
 
                     if (wantsSortingTex && !capturedSortingTex && batch.endLayerIndex >= captureAfterIdx)
                     {
-                        var sortRT = EnsureSortingLayerTexture(uCam.cameraTargetDescriptor);
-                        if (m_CoreBlitMat != null)
-                        {
-                            cmd.SetRenderTarget(sortRT);
-                            cmd.SetViewport(new Rect(0, 0, sortRT.width, sortRT.height));
-                            cmd.SetGlobalTexture(s_BlitTextureId, colorTarget);
-                            cmd.SetGlobalVector(s_BlitScaleBiasId, new Vector4(1f, 1f, 0f, 0f));
-                            cmd.DrawProcedural(Matrix4x4.identity, m_CoreBlitMat, 0, MeshTopology.Triangles, 3);
-                        }
-                        else
-                        {
-                            cmd.Blit(colorTarget, sortRT);
-                        }
-                        cmd.SetGlobalTexture(s_CameraSortingLayerTexId, sortRT);
-                        cmd.SetGlobalVector(s_CameraSortingLayerTexelSizeId, new Vector4(1f / sortRT.width, 1f / sortRT.height, sortRT.width, sortRT.height));
-                        BindCameraTarget(cmd);
-                        cmd.SetViewport(viewport);
-                        context.ExecuteCommandBuffer(cmd);
-                        cmd.Clear();
+                        CaptureCameraSortingLayerTexture(context, cmd, colorTarget, uCam.cameraTargetDescriptor, viewport);
                         capturedSortingTex = true;
                     }
                 }
@@ -1806,6 +1750,180 @@ namespace UnityEngine.Rendering.Universal
             {
                 ExecuteQueuedPassesInRange(context, cmd, renderGraph, frameData, ref renderingData, (int)RenderPassEvent.BeforeRenderingPostProcessing, int.MaxValue, useRenderGraph);
                 ClearPasses();
+            }
+        }
+
+        private void CaptureCameraSortingLayerTexture(
+            ScriptableRenderContext context,
+            CommandBuffer cmd,
+            RenderTargetIdentifier colorTarget,
+            RenderTextureDescriptor descriptor,
+            Rect viewport)
+        {
+            var sortRT = EnsureSortingLayerTexture(descriptor);
+            if (m_CoreBlitMat != null)
+            {
+                cmd.SetRenderTarget(sortRT);
+                cmd.SetViewport(new Rect(0, 0, sortRT.width, sortRT.height));
+                cmd.SetGlobalTexture(s_BlitTextureId, colorTarget);
+                cmd.SetGlobalVector(s_BlitScaleBiasId, new Vector4(1f, 1f, 0f, 0f));
+                cmd.DrawProcedural(Matrix4x4.identity, m_CoreBlitMat, 0, MeshTopology.Triangles, 3);
+            }
+            else
+            {
+                cmd.Blit(colorTarget, sortRT);
+            }
+            cmd.SetGlobalTexture(s_CameraSortingLayerTexId, sortRT);
+            cmd.SetGlobalVector(s_CameraSortingLayerTexelSizeId, new Vector4(1f / sortRT.width, 1f / sortRT.height, sortRT.width, sortRT.height));
+            BindCameraTarget(cmd);
+            cmd.SetViewport(viewport);
+            context.ExecuteCommandBuffer(cmd);
+            cmd.Clear();
+        }
+
+        private DrawingSettings Create2DDrawingSettings(Camera camera, SortingCriteria criteria)
+        {
+            var sort = new SortingSettings(camera) { criteria = criteria };
+            ApplyTransparencySortMode(m_Data, camera, ref sort);
+            var draw = new DrawingSettings(s_Universal2DTag, sort) { enableInstancing = true };
+            draw.SetShaderPassName(1, s_SrpDefaultUnlitTag);
+            return draw;
+        }
+
+        private void Draw2DBatch(
+            ScriptableRenderContext context,
+            CommandBuffer cmd,
+            Camera baseCam,
+            Camera overlayCam,
+            ref CullingResults overlayCull,
+            RenderTargetIdentifier colorTarget,
+            Rect viewport,
+            bool useIntermediate,
+            int scaledW,
+            int scaledH,
+            int rtW,
+            int rtH,
+            bool filterBySortingLayer,
+            int sortingLayerId,
+            int endLayerIndex,
+            SortingLayerRange? layerRange,
+            bool multiBatch,
+            bool captureSortingTexAfterOpaque,
+            RenderTextureDescriptor targetDescriptor)
+        {
+            Render2DLightsForBatch(context, cmd, overlayCam, ref overlayCull, rtW, rtH,
+                filterBySortingLayer: filterBySortingLayer, sortingLayerId: sortingLayerId, batchLayerRange: layerRange);
+
+            UniversalRenderPipeline.SetupOverlayCameraPropertiesAndGlobals(
+                context, cmd, baseCam, overlayCam, useIntermediate, scaledW, scaledH);
+            SetCurrentShaderTimeValues(cmd);
+            BindCameraTarget(cmd);
+            cmd.SetViewport(viewport);
+            context.ExecuteCommandBuffer(cmd);
+            cmd.Clear();
+
+            var drawOpaque = Create2DDrawingSettings(overlayCam, SortingCriteria.CommonOpaque);
+            var filterOpaque = new FilteringSettings(RenderQueueRange.opaque, overlayCam.cullingMask);
+            if (layerRange.HasValue)
+                filterOpaque.sortingLayerRange = layerRange.Value;
+            context.DrawRenderers(overlayCull, ref drawOpaque, ref filterOpaque);
+
+            if (captureSortingTexAfterOpaque)
+                CaptureCameraSortingLayerTexture(context, cmd, colorTarget, targetDescriptor, viewport);
+
+            var drawTrans = Create2DDrawingSettings(overlayCam, SortingCriteria.CommonTransparent);
+            var filterTrans = new FilteringSettings(RenderQueueRange.transparent, overlayCam.cullingMask);
+            if (layerRange.HasValue)
+                filterTrans.sortingLayerRange = layerRange.Value;
+            context.DrawRenderers(overlayCull, ref drawTrans, ref filterTrans);
+
+            Render2DVolumetricLightsForBatch(context, cmd, overlayCam, colorTarget, viewport,
+                filterBySortingLayer: filterBySortingLayer, sortingLayerId: sortingLayerId, batchEndLayerIndex: endLayerIndex, multiBatch: multiBatch);
+        }
+
+        internal override void RenderOverlaySameRenderer(
+            ScriptableRenderContext context,
+            CommandBuffer cmd,
+            ContextContainer overlayFrameData,
+            Camera baseCam,
+            Camera overlayCam,
+            UniversalAdditionalCameraData overlayData,
+            UniversalRenderPipelineAsset asset,
+            ref CullingResults overlayCull,
+            RenderTargetIdentifier colorTarget,
+            bool useIntermediate,
+            int scaledW,
+            int scaledH)
+        {
+            if (overlayCam.TryGetComponent<PixelPerfectCamera>(out var ppc) && ppc.isActiveAndEnabled)
+                ppc.ApplyToCamera();
+
+            CollectVisibleLights(overlayCam);
+            BuildLayerBatches(out int captureAfterLayerIdx);
+            bool multiBatch = m_LayerBatches.Count > 1;
+            bool hasSortingLayers = m_CachedSortingLayers != null && m_CachedSortingLayers.Length > 0;
+            bool wantsSortingTex = m_Data != null && m_Data.useCameraSortingLayerTexture;
+
+            int baseW = baseCam != null ? Mathf.Max(1, baseCam.pixelWidth) : Mathf.Max(1, overlayCam.pixelWidth);
+            int baseH = baseCam != null ? Mathf.Max(1, baseCam.pixelHeight) : Mathf.Max(1, overlayCam.pixelHeight);
+            int rtW = (useIntermediate && scaledW > 0) ? scaledW : baseW;
+            int rtH = (useIntermediate && scaledH > 0) ? scaledH : baseH;
+            var targetDescriptor = overlayFrameData != null && overlayFrameData.Contains<UniversalCameraData>()
+                ? overlayFrameData.Get<UniversalCameraData>().cameraTargetDescriptor
+                : new RenderTextureDescriptor(rtW, rtH);
+            if (targetDescriptor.width <= 0 || targetDescriptor.height <= 0)
+                targetDescriptor = new RenderTextureDescriptor(rtW, rtH);
+
+            Rect viewport = UniversalRenderPipeline.SetupOverlayCameraPropertiesAndGlobals(
+                context, cmd, baseCam, overlayCam, useIntermediate, scaledW, scaledH);
+            SetCurrentShaderTimeValues(cmd);
+            BindCameraTarget(cmd);
+            cmd.SetViewport(viewport);
+            if (overlayData == null || overlayData.clearDepth)
+                cmd.ClearRenderTarget(true, false, Color.clear);
+            context.ExecuteCommandBuffer(cmd);
+            cmd.Clear();
+
+            try
+            {
+                if (!multiBatch)
+                {
+                    int repId = m_LayerBatches.Count > 0 ? m_LayerBatches[0].representativeLayerId : 0;
+                    int endIdx = m_LayerBatches.Count > 0 ? m_LayerBatches[0].endLayerIndex : 0;
+                    Draw2DBatch(context, cmd, baseCam, overlayCam, ref overlayCull, colorTarget, viewport,
+                        useIntermediate, scaledW, scaledH, rtW, rtH,
+                        filterBySortingLayer: hasSortingLayers, sortingLayerId: repId, endLayerIndex: endIdx,
+                        layerRange: null, multiBatch: false, captureSortingTexAfterOpaque: wantsSortingTex,
+                        targetDescriptor: targetDescriptor);
+                }
+                else
+                {
+                    bool capturedSortingTex = false;
+                    int captureAfterIdx = captureAfterLayerIdx >= 0 ? captureAfterLayerIdx : 0;
+                    for (int b = 0; b < m_LayerBatches.Count; b++)
+                    {
+                        var batch = m_LayerBatches[b];
+                        var layerRange = new SortingLayerRange(batch.lowerBound, batch.upperBound);
+                        Draw2DBatch(context, cmd, baseCam, overlayCam, ref overlayCull, colorTarget, viewport,
+                            useIntermediate, scaledW, scaledH, rtW, rtH,
+                            filterBySortingLayer: true, sortingLayerId: batch.representativeLayerId, endLayerIndex: batch.endLayerIndex,
+                            layerRange: layerRange, multiBatch: true, captureSortingTexAfterOpaque: false,
+                            targetDescriptor: targetDescriptor);
+
+                        if (wantsSortingTex && !capturedSortingTex && batch.endLayerIndex >= captureAfterIdx)
+                        {
+                            CaptureCameraSortingLayerTexture(context, cmd, colorTarget, targetDescriptor, viewport);
+                            capturedSortingTex = true;
+                        }
+                    }
+                }
+            }
+            finally
+            {
+                for (int k = 0; k < 4; k++)
+                    cmd.DisableShaderKeyword(s_UseShapeLightKeywords[k]);
+                context.ExecuteCommandBuffer(cmd);
+                cmd.Clear();
             }
         }
 

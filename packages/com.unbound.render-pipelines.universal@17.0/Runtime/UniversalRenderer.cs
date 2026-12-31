@@ -1918,15 +1918,7 @@ namespace UnityEngine.Rendering.Universal
 
                 // 6. Draw Opaques (Forward / Forward+)
                 var opaqueSorting = new SortingSettings(camera) { criteria = SortingCriteria.CommonOpaque };
-                var opaqueDrawing = new DrawingSettings(s_UniversalForwardTag, opaqueSorting)
-                {
-                    enableDynamicBatching = asset != null && asset.supportsDynamicBatching,
-                    enableInstancing = true,
-                    perObjectData = perObjLightFlags,
-                    mainLightIndex = mainLightIndex,
-                };
-                opaqueDrawing.SetShaderPassName(1, s_UniversalForwardOnlyTag);
-                opaqueDrawing.SetShaderPassName(2, s_SrpDefaultUnlitTag);
+                var opaqueDrawing = CreateForwardDrawingSettings(opaqueSorting, asset, perObjLightFlags, mainLightIndex);
                 var opaqueFiltering = new FilteringSettings(RenderQueueRange.opaque, camera.cullingMask);
                 if (primeDepth)
                 {
@@ -2009,15 +2001,7 @@ namespace UnityEngine.Rendering.Universal
 
             // 10. Draw Transparents
             var transSorting = new SortingSettings(camera) { criteria = SortingCriteria.CommonTransparent };
-            var transDrawing = new DrawingSettings(s_UniversalForwardTag, transSorting)
-            {
-                enableDynamicBatching = asset != null && asset.supportsDynamicBatching,
-                enableInstancing = true,
-                perObjectData = perObjLightFlags,
-                mainLightIndex = mainLightIndex,
-            };
-            transDrawing.SetShaderPassName(1, s_UniversalForwardOnlyTag);
-            transDrawing.SetShaderPassName(2, s_SrpDefaultUnlitTag);
+            var transDrawing = CreateForwardDrawingSettings(transSorting, asset, perObjLightFlags, mainLightIndex);
             var transFiltering = new FilteringSettings(RenderQueueRange.transparent, camera.cullingMask);
             context.DrawRenderers(cullResults, ref transDrawing, ref transFiltering);
 
@@ -2040,6 +2024,98 @@ namespace UnityEngine.Rendering.Universal
             context.ExecuteCommandBuffer(cmd);
             cmd.Clear();
             m_UseStpMotionVectors = false;
+        }
+
+        private static DrawingSettings CreateForwardDrawingSettings(
+            SortingSettings sorting,
+            UniversalRenderPipelineAsset asset,
+            PerObjectData perObjectData,
+            int mainLightIndex)
+        {
+            var drawing = new DrawingSettings(s_UniversalForwardTag, sorting)
+            {
+                enableDynamicBatching = asset != null && asset.supportsDynamicBatching,
+                enableInstancing = true,
+                perObjectData = perObjectData,
+                mainLightIndex = mainLightIndex,
+            };
+            drawing.SetShaderPassName(1, s_UniversalForwardOnlyTag);
+            drawing.SetShaderPassName(2, s_SrpDefaultUnlitTag);
+            return drawing;
+        }
+
+        internal override void RenderOverlaySameRenderer(
+            ScriptableRenderContext context,
+            CommandBuffer cmd,
+            ContextContainer overlayFrameData,
+            Camera baseCam,
+            Camera overlayCam,
+            UniversalAdditionalCameraData overlayData,
+            UniversalRenderPipelineAsset asset,
+            ref CullingResults overlayCull,
+            RenderTargetIdentifier colorTarget,
+            bool useIntermediate,
+            int scaledW,
+            int scaledH)
+        {
+            SetCurrentShaderTimeValues(cmd);
+            cmd.DisableShaderKeyword(ShaderKeywordStrings.ScreenSpaceOcclusion);
+            cmd.DisableShaderKeyword(k_KwForwardPlus);
+            cmd.DisableShaderKeyword(k_KwGBufferNormalsOct);
+            cmd.DisableShaderKeyword(ShaderKeywordStrings.RenderPassEnabled);
+            cmd.SetGlobalTexture(s_ScreenSpaceOccTexId, Texture2D.whiteTexture);
+            cmd.SetGlobalVector(s_AmbientOccParamId, Vector4.zero);
+
+            RenderingMode actualMode = renderingModeRequested == RenderingMode.Deferred
+                ? RenderingMode.Forward
+                : renderingModeRequested;
+            bool isForwardPlus = actualMode == RenderingMode.ForwardPlus;
+            if (isForwardPlus)
+                cmd.EnableShaderKeyword(k_KwForwardPlus);
+            context.ExecuteCommandBuffer(cmd);
+            cmd.Clear();
+
+            try
+            {
+                var shadowData = overlayFrameData.GetOrCreate<UniversalShadowData>();
+                shadowData.Reset();
+                PrepareShadowData(shadowData, asset, overlayCam, overlayData, overlayCull.visibleLights);
+                SetupLightsAndShadows(context, cmd, asset, overlayCam, ref overlayCull, actualMode, shadowData, out int mainLightIndex);
+
+                PerObjectData perObjLightFlags = GetPerObjectLightFlags(
+                    m_LastAddLightCount,
+                    isForwardPlus,
+                    asset != null && asset.reflectionProbeBlending);
+
+                Rect viewport = UniversalRenderPipeline.SetupOverlayCameraPropertiesAndGlobals(
+                    context, cmd, baseCam, overlayCam, useIntermediate, scaledW, scaledH);
+                SetCurrentShaderTimeValues(cmd);
+                BindCameraTarget(cmd);
+                cmd.SetViewport(viewport);
+                if (overlayData == null || overlayData.clearDepth)
+                    cmd.ClearRenderTarget(true, false, Color.clear);
+                context.ExecuteCommandBuffer(cmd);
+                cmd.Clear();
+
+                var opSort = new SortingSettings(overlayCam) { criteria = SortingCriteria.CommonOpaque };
+                var opDraw = CreateForwardDrawingSettings(opSort, asset, perObjLightFlags, mainLightIndex);
+                var opFilter = new FilteringSettings(RenderQueueRange.opaque, overlayCam.cullingMask);
+                context.DrawRenderers(overlayCull, ref opDraw, ref opFilter);
+
+                var trSort = new SortingSettings(overlayCam) { criteria = SortingCriteria.CommonTransparent };
+                var trDraw = CreateForwardDrawingSettings(trSort, asset, perObjLightFlags, mainLightIndex);
+                var trFilter = new FilteringSettings(RenderQueueRange.transparent, overlayCam.cullingMask);
+                context.DrawRenderers(overlayCull, ref trDraw, ref trFilter);
+            }
+            finally
+            {
+                if (isForwardPlus)
+                {
+                    cmd.DisableShaderKeyword(k_KwForwardPlus);
+                    context.ExecuteCommandBuffer(cmd);
+                    cmd.Clear();
+                }
+            }
         }
 
         protected override void Dispose(bool disposing)

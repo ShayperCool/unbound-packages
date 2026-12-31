@@ -376,6 +376,59 @@ namespace UnityEngine.Rendering.Universal
             Execute(context, ref renderingData);
         }
 
+        private static readonly ShaderTagId s_DefaultOverlayForwardTag = new ShaderTagId("UniversalForward");
+        private static readonly ShaderTagId s_DefaultOverlayForwardOnlyTag = new ShaderTagId("UniversalForwardOnly");
+        private static readonly ShaderTagId s_DefaultOverlayUnlitTag = new ShaderTagId("SRPDefaultUnlit");
+
+        internal virtual void RenderOverlaySameRenderer(
+            ScriptableRenderContext context,
+            CommandBuffer cmd,
+            ContextContainer overlayFrameData,
+            Camera baseCam,
+            Camera overlayCam,
+            UniversalAdditionalCameraData overlayData,
+            UniversalRenderPipelineAsset asset,
+            ref CullingResults overlayCull,
+            RenderTargetIdentifier colorTarget,
+            bool useIntermediate,
+            int scaledW,
+            int scaledH)
+        {
+            Rect viewport = UniversalRenderPipeline.SetupOverlayCameraPropertiesAndGlobals(
+                context, cmd, baseCam, overlayCam, useIntermediate, scaledW, scaledH);
+            BindCameraTarget(cmd);
+            cmd.SetViewport(viewport);
+            if (overlayData == null || overlayData.clearDepth)
+                cmd.ClearRenderTarget(true, false, Color.clear);
+            context.ExecuteCommandBuffer(cmd);
+            cmd.Clear();
+
+            var opSort = new SortingSettings(overlayCam) { criteria = SortingCriteria.CommonOpaque };
+            var overlayPerObj = UniversalRenderer.GetPerObjectLightFlags(0, false, asset != null && asset.reflectionProbeBlending);
+            var opDraw = new DrawingSettings(s_DefaultOverlayForwardTag, opSort)
+            {
+                enableDynamicBatching = asset != null && asset.supportsDynamicBatching,
+                enableInstancing = true,
+                perObjectData = overlayPerObj,
+            };
+            opDraw.SetShaderPassName(1, s_DefaultOverlayForwardOnlyTag);
+            opDraw.SetShaderPassName(2, s_DefaultOverlayUnlitTag);
+            var opFilter = new FilteringSettings(RenderQueueRange.opaque, overlayCam.cullingMask);
+            context.DrawRenderers(overlayCull, ref opDraw, ref opFilter);
+
+            var trSort = new SortingSettings(overlayCam) { criteria = SortingCriteria.CommonTransparent };
+            var trDraw = new DrawingSettings(s_DefaultOverlayForwardTag, trSort)
+            {
+                enableDynamicBatching = asset != null && asset.supportsDynamicBatching,
+                enableInstancing = true,
+                perObjectData = overlayPerObj,
+            };
+            trDraw.SetShaderPassName(1, s_DefaultOverlayForwardOnlyTag);
+            trDraw.SetShaderPassName(2, s_DefaultOverlayUnlitTag);
+            var trFilter = new FilteringSettings(RenderQueueRange.transparent, overlayCam.cullingMask);
+            context.DrawRenderers(overlayCull, ref trDraw, ref trFilter);
+        }
+
         protected void SetupRenderPasses(in RenderingData renderingData)
         {
             for (int i = 0; i < m_RendererFeatures.Count; i++)

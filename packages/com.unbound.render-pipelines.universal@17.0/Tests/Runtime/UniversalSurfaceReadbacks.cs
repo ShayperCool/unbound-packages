@@ -540,6 +540,217 @@ namespace UnityEngine.Rendering.Universal.Tests
             Assert.IsNotNull(source.GetValue(renderer));
         }
 
+        [UnityTest]
+        public IEnumerator SameRenderer3DOverlayLitMeshMatchesBaseForwardPass()
+        {
+            const int n = 64;
+            var data = Own(ScriptableObject.CreateInstance<UniversalRendererData>());
+            var baseCam = SetCamera(data, n, out var asset);
+            asset.supportsHDR = false;
+            baseCam.allowHDR = false;
+            baseCam.allowMSAA = false;
+            baseCam.orthographic = true;
+            baseCam.orthographicSize = 1f;
+            baseCam.transform.position = new Vector3(0f, 0f, -5f);
+            baseCam.clearFlags = CameraClearFlags.SolidColor;
+            var bg = new Color(0.05f, 0.08f, 0.18f, 1f);
+            baseCam.backgroundColor = bg;
+            baseCam.cullingMask = 1 << 0;
+
+            var overlayCam = Own(new GameObject("SameRenderer3DOverlay")).AddComponent<Camera>();
+            overlayCam.orthographic = true;
+            overlayCam.orthographicSize = 1f;
+            overlayCam.transform.position = baseCam.transform.position;
+            overlayCam.nearClipPlane = baseCam.nearClipPlane;
+            overlayCam.farClipPlane = baseCam.farClipPlane;
+            overlayCam.cullingMask = 1 << 14;
+            var overlayData = overlayCam.GetUniversalAdditionalCameraData();
+            overlayData.renderType = CameraRenderType.Overlay;
+            baseCam.GetUniversalAdditionalCameraData().cameraStack.Add(overlayCam);
+
+            // Overlay-only directional light (culled out of Base camera layer 0)
+            var lightGo = Own(new GameObject("OverlayDirLight"));
+            lightGo.layer = 14;
+            lightGo.transform.rotation = Quaternion.identity;
+            var light = lightGo.AddComponent<Light>();
+            light.type = LightType.Directional;
+            light.color = Color.white;
+            light.intensity = 1.0f;
+            light.shadows = LightShadows.None;
+            light.cullingMask = 1 << 14;
+
+            // Split two-tone BaseMap texture on URP/Lit (which defines both UniversalForward and Universal2D passes)
+            var tex = Pattern(n, n, i => (i % n) < n / 2
+                ? new Color(0.15f, 0.55f, 0.70f, 1f)
+                : new Color(0.80f, 0.45f, 0.15f, 1f));
+            tex.filterMode = FilterMode.Point;
+            var litMat = Mat("Universal Render Pipeline/Lit");
+            litMat.SetTexture("_BaseMap", tex);
+            litMat.SetColor("_BaseColor", Color.white);
+            litMat.SetFloat("_Smoothness", 0.1f);
+
+            var litQuad = Own(GameObject.CreatePrimitive(PrimitiveType.Quad));
+            litQuad.layer = 14;
+            litQuad.transform.position = Vector3.zero;
+            litQuad.transform.localScale = new Vector3(2.2f, 2.2f, 1f);
+            litQuad.GetComponent<Renderer>().sharedMaterial = litMat;
+
+            // 1. Render Base + Same-Renderer Overlay stack
+            baseCam.Render();
+            yield return null;
+            var overlayPixels = Read(baseCam.targetTexture);
+
+            // 2. Render identical geometry + light on a Base camera as ground-truth UniversalForward control
+            var refRt = Target(n, n, 24);
+            baseCam.GetUniversalAdditionalCameraData().cameraStack.Clear();
+            overlayCam.enabled = false;
+            baseCam.cullingMask = 1 << 14;
+            baseCam.targetTexture = refRt;
+            baseCam.Render();
+            yield return null;
+            var refPixels = Read(refRt);
+
+            // Both halves must match the UniversalForward lit control (never overwritten solid white by Universal2D)
+            Check("Same-renderer 3D overlay Lit matches Base UniversalForward", n, n,
+                i => Rgb(overlayPixels[i], refPixels[i]), .03f, .08f);
+
+            var leftCenter = overlayPixels[(n / 2) * n + (n / 4)];
+            var rightCenter = overlayPixels[(n / 2) * n + (3 * n / 4)];
+            Assert.Less(leftCenter.r, 0.50f, $"Left Lit half must not be overwritten white, got {leftCenter}");
+            Assert.Greater(leftCenter.b, leftCenter.r + 0.15f, $"Left Lit half must preserve teal albedo, got {leftCenter}");
+            Assert.Greater(rightCenter.r, rightCenter.b + 0.25f, $"Right Lit half must preserve warm albedo, got {rightCenter}");
+            Assert.Less(rightCenter.b, 0.45f, $"Right Lit half must not be overwritten white, got {rightCenter}");
+
+            // 3. Control: semi-transparent Sprite-Unlit-Default (which has BOTH Universal2D and UniversalForward passes)
+            // on a 3D overlay camera must blend ONCE over the base background, never double-drawn.
+            litQuad.SetActive(false);
+            var spriteGo = Own(new GameObject("OverlayAlphaSprite"));
+            spriteGo.layer = 14;
+            spriteGo.transform.position = Vector3.zero;
+            spriteGo.transform.localScale = new Vector3(4f, 4f, 1f);
+            var sr = spriteGo.AddComponent<SpriteRenderer>();
+            sr.sprite = Own(Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, Texture2D.whiteTexture.width, Texture2D.whiteTexture.height), Vector2.one * 0.5f, Texture2D.whiteTexture.width));
+            var spriteColor = new Color(0.80f, 0.10f, 0.10f, 0.50f);
+            sr.color = spriteColor;
+            sr.sharedMaterial = Mat("Universal Render Pipeline/2D/Sprite-Unlit-Default");
+
+            var blendRt = Target(n, n, 24);
+            baseCam.targetTexture = blendRt;
+            baseCam.cullingMask = 1 << 0;
+            overlayCam.enabled = true;
+            baseCam.GetUniversalAdditionalCameraData().cameraStack.Add(overlayCam);
+            baseCam.Render();
+            yield return null;
+            var blendPixels = Read(blendRt);
+            bool isLinear = QualitySettings.activeColorSpace == ColorSpace.Linear;
+            Color bgW = isLinear ? bg.linear : bg;
+            Color spW = isLinear ? spriteColor.linear : spriteColor;
+            var expectedOnce = new Color(
+                bgW.r * (1f - spriteColor.a) + spW.r * spriteColor.a,
+                bgW.g * (1f - spriteColor.a) + spW.g * spriteColor.a,
+                bgW.b * (1f - spriteColor.a) + spW.b * spriteColor.a,
+                1f);
+            Check("Same-renderer 3D overlay transparent sprite draws once", n, n,
+                i => Rgb(blendPixels[i], expectedOnce), .05f, .10f);
+        }
+
+        [UnityTest]
+        public IEnumerator SameRenderer2DOverlayUsesUniversal2DPassAndLitUniversal2DSamplesBaseMap()
+        {
+            const int n = 64;
+            var data = Own(ScriptableObject.CreateInstance<Renderer2DData>());
+            var baseCam = SetCamera(data, n, out var asset);
+            asset.supportsHDR = false;
+            baseCam.allowHDR = false;
+            baseCam.allowMSAA = false;
+            baseCam.orthographic = true;
+            baseCam.orthographicSize = 1f;
+            baseCam.transform.position = new Vector3(0f, 0f, -5f);
+            baseCam.clearFlags = CameraClearFlags.SolidColor;
+            var bg = new Color(0.05f, 0.10f, 0.25f, 1f);
+            baseCam.backgroundColor = bg;
+            baseCam.cullingMask = 1 << 0;
+
+            var overlayCam = Own(new GameObject("SameRenderer2DOverlay")).AddComponent<Camera>();
+            overlayCam.orthographic = true;
+            overlayCam.orthographicSize = 1f;
+            overlayCam.transform.position = baseCam.transform.position;
+            overlayCam.nearClipPlane = baseCam.nearClipPlane;
+            overlayCam.farClipPlane = baseCam.farClipPlane;
+            overlayCam.cullingMask = 1 << 5;
+            var overlayData = overlayCam.GetUniversalAdditionalCameraData();
+            overlayData.renderType = CameraRenderType.Overlay;
+            baseCam.GetUniversalAdditionalCameraData().cameraStack.Add(overlayCam);
+
+            // Left half: semi-transparent Sprite-Unlit-Default (must blend ONCE via Universal2D, never double-drawn)
+            var spriteColor = new Color(0.85f, 0.15f, 0.10f, 0.50f);
+            var spriteGo = Own(new GameObject("Overlay2DAlphaSprite"));
+            spriteGo.layer = 5;
+            spriteGo.transform.position = new Vector3(-0.5f, 0f, 0f);
+            spriteGo.transform.localScale = new Vector3(1.0f, 2.0f, 1f);
+            var sr = spriteGo.AddComponent<SpriteRenderer>();
+            sr.sprite = Own(Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, Texture2D.whiteTexture.width, Texture2D.whiteTexture.height), Vector2.one * 0.5f, Texture2D.whiteTexture.width));
+            sr.color = spriteColor;
+            sr.sharedMaterial = Mat("Universal Render Pipeline/2D/Sprite-Unlit-Default");
+
+            // Right half: URP/Lit quad rendered under Renderer2D must run Universal2D and sample _BaseMap * _BaseColor (not solid white)
+            var greenTex = Pattern(8, 8, _ => new Color(0.40f, 0.90f, 0.50f, 1f));
+            var tint = new Color(0.50f, 0.80f, 0.60f, 1f);
+            var litMat = Mat("Universal Render Pipeline/Lit");
+            litMat.SetTexture("_BaseMap", greenTex);
+            litMat.SetColor("_BaseColor", tint);
+            var litQuad = Own(GameObject.CreatePrimitive(PrimitiveType.Quad));
+            litQuad.layer = 5;
+            litQuad.transform.position = new Vector3(0.5f, 0f, 0f);
+            litQuad.transform.localScale = new Vector3(1.0f, 2.0f, 1f);
+            litQuad.GetComponent<Renderer>().sharedMaterial = litMat;
+
+            baseCam.Render();
+            yield return null;
+            var pixels = Read(baseCam.targetTexture);
+
+            bool isLinear = QualitySettings.activeColorSpace == ColorSpace.Linear;
+            Color bgW = isLinear ? bg.linear : bg;
+            Color spW = isLinear ? spriteColor.linear : spriteColor;
+            Color tintW = isLinear ? tint.linear : tint;
+            var expectedLeft = new Color(
+                bgW.r * (1f - spriteColor.a) + spW.r * spriteColor.a,
+                bgW.g * (1f - spriteColor.a) + spW.g * spriteColor.a,
+                bgW.b * (1f - spriteColor.a) + spW.b * spriteColor.a,
+                1f);
+            var expectedRight = new Color(0.40f * tintW.r, 0.90f * tintW.g, 0.50f * tintW.b, 1f);
+
+            // Exclude the 2px seam at x == n/2
+            Check("Same-renderer 2D overlay draws Universal2D once and samples Lit _BaseMap*_BaseColor", n, n, i =>
+            {
+                int x = i % n;
+                if (x >= n / 2 - 1 && x <= n / 2 + 1) return 0f;
+                return Rgb(pixels[i], x < n / 2 ? expectedLeft : expectedRight);
+            }, .05f, .10f);
+
+            // Control: Light2D + Sprite-Lit-Default on same-renderer 2D overlay exercises 2D lighting & keyword cleanup
+            litQuad.SetActive(false);
+            spriteGo.transform.position = Vector3.zero;
+            spriteGo.transform.localScale = new Vector3(2.2f, 2.2f, 1f);
+            sr.color = Color.white;
+            sr.sharedMaterial = Mat("Universal Render Pipeline/2D/Sprite-Lit-Default");
+            var globalLightGo = Own(new GameObject("Overlay2DGlobalLight"));
+            globalLightGo.layer = 5;
+            var light2D = globalLightGo.AddComponent<Light2D>();
+            light2D.lightType = Light2D.LightType.Global;
+            var lightColor = new Color(0.20f, 0.70f, 0.35f, 1f);
+            light2D.color = lightColor;
+            light2D.intensity = 1f;
+
+            baseCam.Render();
+            yield return null;
+            var lit2DPixels = Read(baseCam.targetTexture);
+            Color expectedLit2D = isLinear ? lightColor.linear : lightColor;
+            // 2D light texture is 8-bit ARGB32 in LDR, so allow ~1.5/255 quantization error.
+            Check("Same-renderer 2D overlay Light2D illuminates Sprite-Lit-Default", n, n,
+                i => Rgb(lit2DPixels[i], expectedLit2D), 1.5f, 2.0f);
+        }
+
 #if UNITY_EDITOR
         [UnityTest]
         public IEnumerator SpriteGraphScreenGradientAndVertexScale()
