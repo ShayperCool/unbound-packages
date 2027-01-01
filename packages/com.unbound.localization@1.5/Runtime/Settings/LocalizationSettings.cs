@@ -5,12 +5,15 @@ using UnityEngine.AddressableAssets;
 using UnityEngine.Localization.Metadata;
 using UnityEngine.ResourceManagement.AsyncOperations;
 
+#if UNITY_EDITOR
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Unity.Localization.Editor")]
+#endif
+
 namespace UnityEngine.Localization.Settings
 {
     [Serializable]
     public partial class LocalizationSettings : ScriptableObject, IDisposable, IReset
     {
-        private const string k_EditorConfigKey = "com.unity.localization.settings";
         private static LocalizationSettings s_Instance;
 
         [SerializeField]
@@ -78,10 +81,22 @@ namespace UnityEngine.Localization.Settings
             }
         }
 
+#if UNITY_EDITOR
+        internal const string EditorConfigKey = "com.unity.localization.settings";
+
+        internal static LocalizationSettings GetEditorSettings()
+        {
+            if (UnityEditor.EditorBuildSettings.TryGetConfigObject(EditorConfigKey, out LocalizationSettings config))
+                return config;
+            return s_Instance != null ? s_Instance : null;
+        }
+#endif
+
         private static LocalizationSettings DiscoverActiveInstance()
         {
 #if UNITY_EDITOR
-            if (UnityEditor.EditorBuildSettings.TryGetConfigObject(k_EditorConfigKey, out LocalizationSettings config) && config != null)
+            var config = GetEditorSettings();
+            if (config != null)
                 return config;
 #endif
             var loaded = Resources.FindObjectsOfTypeAll<LocalizationSettings>();
@@ -100,34 +115,21 @@ namespace UnityEngine.Localization.Settings
         {
             get
             {
-                if (s_Instance == null)
-                {
-                    s_Instance = DiscoverActiveInstance();
-                    if (s_Instance == null)
-                        s_Instance = CreateInstance<LocalizationSettings>();
-                }
+                if (GetInstanceDontCreateDefault() == null)
+                    s_Instance = CreateInstance<LocalizationSettings>();
                 return s_Instance;
             }
             set => s_Instance = value;
         }
 
-        public static bool HasSettings
-        {
-            get
-            {
-                if (s_Instance != null)
-                    return true;
-                var discovered = DiscoverActiveInstance();
-                if (discovered != null)
-                {
-                    s_Instance = discovered;
-                    return true;
-                }
-                return false;
-            }
-        }
+        public static bool HasSettings => GetInstanceDontCreateDefault() != null;
 
-        public static LocalizationSettings GetInstanceDontCreateDefault() => s_Instance;
+        public static LocalizationSettings GetInstanceDontCreateDefault()
+        {
+            if (s_Instance == null)
+                s_Instance = DiscoverActiveInstance();
+            return s_Instance;
+        }
 
         public static LocalizedStringDatabase StringDatabase
         {
