@@ -84,18 +84,15 @@ namespace UnityEngine.Localization.Settings
 #if UNITY_EDITOR
         internal const string EditorConfigKey = "com.unity.localization.settings";
 
-        internal static LocalizationSettings GetEditorSettings()
-        {
-            if (UnityEditor.EditorBuildSettings.TryGetConfigObject(EditorConfigKey, out LocalizationSettings config))
-                return config;
-            return s_Instance != null ? s_Instance : null;
-        }
+        internal static LocalizationSettings ConfiguredSettings =>
+            UnityEditor.EditorBuildSettings.TryGetConfigObject(EditorConfigKey, out LocalizationSettings config)
+                ? config : null;
 #endif
 
         private static LocalizationSettings DiscoverActiveInstance()
         {
 #if UNITY_EDITOR
-            var config = GetEditorSettings();
+            var config = ConfiguredSettings;
             if (config != null)
                 return config;
 #endif

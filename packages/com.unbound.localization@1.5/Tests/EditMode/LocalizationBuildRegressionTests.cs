@@ -1,5 +1,6 @@
 // Copyright (c) Unbound Contributors. Licensed under the MIT License.
 using System;
+using System.Reflection;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.Build;
@@ -11,30 +12,44 @@ namespace UnityEngine.Localization.RegressionTests
     public class LocalizationBuildRegressionTests
     {
         private const string ConfigKey = "com.unity.localization.settings";
+        // Reading the public singleton can discover and cache settings before a cold-start test.
+        private static readonly FieldInfo s_Instance = typeof(LocalizationSettings)
+            .GetField("s_Instance", BindingFlags.NonPublic | BindingFlags.Static);
+        private static readonly FieldInfo s_Override = typeof(LocalizationEditorSettings)
+            .GetField("s_ActiveSettings", BindingFlags.NonPublic | BindingFlags.Static);
         private Object[] m_Preloaded;
         private Object m_Config;
         private LocalizationSettings m_PreviousInstance;
+        private LocalizationSettings m_PreviousOverride;
         private string m_AssetPath;
         private LocalizationSettings m_Asset;
 
         [SetUp]
         public void SetUp()
         {
+            m_PreviousInstance = (LocalizationSettings)s_Instance.GetValue(null);
+            m_PreviousOverride = (LocalizationSettings)s_Override.GetValue(null);
+            if (!EditorBuildSettings.TryGetConfigObject(ConfigKey, out m_Config) &&
+                Array.IndexOf(EditorBuildSettings.GetConfigObjectNames(), ConfigKey) >= 0)
+                Assert.Ignore("Cannot restore an unresolved project config reference.");
+
             m_Preloaded = PlayerSettings.GetPreloadedAssets();
-            EditorBuildSettings.TryGetConfigObject(ConfigKey, out m_Config);
-            m_PreviousInstance = LocalizationSettings.GetInstanceDontCreateDefault();
             LocalizationEditorSettings.ActiveLocalizationSettings = null;
         }
 
         [TearDown]
         public void TearDown()
         {
+            if (m_Preloaded == null)
+                return;
             PlayerSettings.SetPreloadedAssets(m_Preloaded);
+            m_Preloaded = null;
             LocalizationEditorSettings.ActiveLocalizationSettings = null;
             if (m_Config != null)
                 EditorBuildSettings.AddConfigObject(ConfigKey, m_Config, true);
             else
                 EditorBuildSettings.RemoveConfigObject(ConfigKey);
+            s_Override.SetValue(null, m_PreviousOverride);
             LocalizationSettings.Instance = m_PreviousInstance;
             if (m_AssetPath != null)
                 AssetDatabase.DeleteAsset(m_AssetPath);
@@ -61,19 +76,24 @@ namespace UnityEngine.Localization.RegressionTests
             return settings;
         }
 
+        private static void PreprocessBuild()
+        {
+            var type = typeof(LocalizationEditorSettings).Assembly.GetType(
+                "UnityEditor.Localization.LocalizationBuildPlayer", true);
+            var callback = (IPreprocessBuildWithReport)Activator.CreateInstance(type, true);
+            callback.OnPreprocessBuild(null);
+        }
+
         [Test]
         public void PreprocessBuild_DiscoversConfiguredAssetOnceAndPreservesOtherPreloads()
         {
             var settings = ConfigureFreshDomain();
             PlayerSettings.SetPreloadedAssets(new Object[] { null });
-            var type = typeof(LocalizationEditorSettings).Assembly.GetType(
-                "UnityEditor.Localization.LocalizationBuildPlayer", true);
-            var callback = (IPreprocessBuildWithReport)Activator.CreateInstance(type, true);
-            callback.OnPreprocessBuild(null);
+            PreprocessBuild();
             var expected = new Object[] { null, settings };
             CollectionAssert.AreEqual(expected, PlayerSettings.GetPreloadedAssets());
 
-            callback.OnPreprocessBuild(null);
+            PreprocessBuild();
             CollectionAssert.AreEqual(expected, PlayerSettings.GetPreloadedAssets());
         }
 
@@ -97,7 +117,12 @@ namespace UnityEngine.Localization.RegressionTests
 
             LocalizationEditorSettings.ActiveLocalizationSettings = null;
             Assert.IsFalse(EditorBuildSettings.TryGetConfigObject(ConfigKey, out config));
+            // Clearing the project selection does not unload the asset. A runtime lookup
+            // can still find loaded settings, but must not reselect them for the build.
+            Assert.IsNotNull(LocalizationSettings.GetInstanceDontCreateDefault());
             Assert.IsNull(LocalizationEditorSettings.ActiveLocalizationSettings);
+            PreprocessBuild();
+            CollectionAssert.AreEqual(m_Preloaded, PlayerSettings.GetPreloadedAssets());
         }
 
         [Test]
@@ -109,6 +134,7 @@ namespace UnityEngine.Localization.RegressionTests
             {
                 LocalizationSettings.Instance = temporary;
                 Assert.AreSame(temporary, LocalizationSettings.GetInstanceDontCreateDefault());
+                Assert.AreSame(settings, LocalizationEditorSettings.ActiveLocalizationSettings);
             }
             finally
             {
@@ -119,12 +145,21 @@ namespace UnityEngine.Localization.RegressionTests
         }
 
         [Test]
-        public void NonCreatingLookup_WithoutConfigOrLoadedSettings_LeavesSingletonEmpty()
+        public void NonCreatingLookup_WithoutConfig_DoesNotCreateSettings()
         {
-            Assert.IsEmpty(Resources.FindObjectsOfTypeAll<LocalizationSettings>());
-            Assert.IsNull(LocalizationSettings.GetInstanceDontCreateDefault());
-            Assert.IsFalse(LocalizationSettings.HasSettings);
-            Assert.IsEmpty(Resources.FindObjectsOfTypeAll<LocalizationSettings>());
+            var loaded = Resources.FindObjectsOfTypeAll<LocalizationSettings>();
+            var found = LocalizationSettings.GetInstanceDontCreateDefault();
+            if (loaded.Length == 0)
+            {
+                Assert.IsNull(found);
+                Assert.IsFalse(LocalizationSettings.HasSettings);
+            }
+            else
+            {
+                CollectionAssert.Contains(loaded, found);
+                Assert.IsTrue(LocalizationSettings.HasSettings);
+            }
+            CollectionAssert.AreEquivalent(loaded, Resources.FindObjectsOfTypeAll<LocalizationSettings>());
         }
     }
 }

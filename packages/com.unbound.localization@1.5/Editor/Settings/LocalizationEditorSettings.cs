@@ -13,15 +13,16 @@ namespace UnityEditor.Localization
     public partial class LocalizationEditorSettings
     {
         private static readonly LocalizationEditorEvents s_EditorEvents = new LocalizationEditorEvents();
-        private static LocalizationSettings s_TransientSettings;
+        private static LocalizationSettings s_ActiveSettings;
         private static readonly List<Locale> s_Locales = new List<Locale>();
         private static readonly List<StringTableCollection> s_StringCollections = new List<StringTableCollection>();
         private static readonly List<AssetTableCollection> s_AssetCollections = new List<AssetTableCollection>();
 
         public static LocalizationSettings ActiveLocalizationSettings
         {
-            // A player build can start before the runtime singleton has been initialized.
-            get => s_TransientSettings != null ? s_TransientSettings : LocalizationSettings.GetEditorSettings();
+            // The project selection survives domain reloads. A runtime singleton can instead
+            // be a default or a previously selected asset that is still loaded.
+            get => s_ActiveSettings != null ? s_ActiveSettings : LocalizationSettings.ConfiguredSettings;
             set
             {
                 // Only project assets can be persisted. In-memory overrides last for this domain.
@@ -31,7 +32,7 @@ namespace UnityEditor.Localization
                 else if (!transient)
                     EditorBuildSettings.AddConfigObject(LocalizationSettings.EditorConfigKey, value, true);
 
-                s_TransientSettings = transient ? value : null;
+                s_ActiveSettings = transient ? value : null;
                 LocalizationSettings.Instance = value;
             }
         }
