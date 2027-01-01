@@ -3,6 +3,7 @@
     "rootNamespace": "UnityEngine.Localization.RegressionTests",
     "references": [
         "Unity.Localization",
+        "Unity.Localization.Editor",
         "Unity.Addressables",
         "Unity.ResourceManager",
         "UnityEngine.TestRunner",
